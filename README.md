@@ -1,0 +1,17 @@
+# Tangle pour la télé
+
+Un jeu de mots pour Google TV et Android TV : la télé montre la grille, chacun joue avec son téléphone sur le même Wi-Fi.
+
+- `tangle-tv-*.apk` : l'application à installer.
+- `latest.txt` : la version la plus récente. L'application le lit pour proposer ses mises à jour.
+
+*A word game for Google TV and Android TV. The app reads `latest.txt` to offer its own updates.*
+
+## Sources et licences / Credits
+
+- Mots anglais / English words: `word-list` (MIT).
+- Mots français / French words: `an-array-of-french-words` (MIT); Grammalecte 7.7, via `word-arena-lexicon` and `ozlemo-lexique` (MPL 2.0); Wiktionary, Québec words (CC BY-SA).
+- Mots courants / Everyday words: FrequencyWords, Hermit Dave (CC BY-SA 4.0).
+- Musique et effets / Music and effects: made with FluidR3 GM, Frank Wen (MIT).
+- Polices / Fonts: Lilita One and Nunito (SIL Open Font License).
+- Code QR: `qrcode-generator` 1.4.4 (MIT).

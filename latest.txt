@@ -1,0 +1,7 @@
+code=6
+name=1.5
+file=tangle-tv-1.5.apk
+size=10821802
+sha256=5cf8aa97fb523b0214a282b34c15477316aef220a54f9fbd6229878b9b2c3964
+notes.fr=Tangle se met à jour directement sur la télé.
+notes.en=Tangle now updates itself on the TV.
