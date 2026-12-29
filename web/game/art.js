@@ -98,10 +98,15 @@ const Art = (() => {
     const [w, h] = tall ? [1000, 1875] : [1920, 1080], shape = tall ? 'tall' : 'wide', [cx, cy, k] = tall ? [592, 440, .62] : [306, 232, .84], [sx, sy, sw, sh] = tall ? [420, 330, 470, 520] : [130, 120, 520, 530];
     // Each light is its own layer, so that changing the scene is only a fade between finished pictures.
     const lay = name => `<div class="lay ${name}" style="background-image:url(room-${name}-${shape}.webp)"></div>`;
+    // The cloud and the stars are outside: they only show through the two upper panes, between the curtains (see room.py).
+    const mid = sx + sw / 2, low = sy + .47 * sh - 11, levels = Array.from({ length: 9 }, (_, i) => sy + (low - sy) * i / 8);
+    const curtain = y => { const u = (y - sy + 62) / (sh + 107); return 155 - 70 * u - 50 * Math.exp(-(((u - .62) / .16) ** 2)) - 62 + 4; };
+    const pane = (bar, edge) => `M${bar} ${low}V${sy}${levels.map(y => `L${edge(y).toFixed(1)} ${y.toFixed(1)}`).join('')}Z`;
+    const glass = `<clipPath id="glass"><path d="${pane(mid - 11, y => sx + curtain(y))}${pane(mid + 11, y => sx + sw - curtain(y))}"/></clipPath>`;
     const cloud = c => `<g transform="translate(${cx} ${cy}) scale(${k})"><g class="cloud">${part('bits', c)}</g></g>`;
-    const stars = `<g class="stars">${[[.1, .09, 16], [.41, .16, 15], [.6, .07, 12], [.25, .06, 11]].map(([x, y, r], i) => twinkle(Math.round(sx + x * sw), Math.round(sy + y * sh), r, i)).join('')}</g>`;
+    const stars = `<g class="stars">${[[.58, .36, 13], [.41, .16, 15], [.6, .07, 12], [.25, .06, 11]].map(([x, y, r], i) => twinkle(Math.round(sx + x * sw), Math.round(sy + y * sh), r, i)).join('')}</g>`;
     const defs = `<defs><radialGradient id="bulb"><stop stop-color="#fff0b0" stop-opacity=".85"/><stop offset=".4" stop-color="#ffe49a" stop-opacity=".35"/><stop offset="1" stop-color="#ffe49a" stop-opacity="0"/></radialGradient></defs>`;
-    return `${lay('day')}${lay('night')}${lay('party')}<svg class="sky" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g class="lay day">${cloud('cloud')}</g><g class="lay night party">${cloud('cloudn')}${stars}</g></svg><svg class="garland" viewBox="0 0 ${w} 170" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${defs}${garland(w, 26, 58, tall ? 9 : 17)}</svg>`;
+    return `${lay('day')}${lay('night')}${lay('party')}<svg class="sky" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${glass}<g clip-path="url(#glass)"><g class="lay day">${cloud('cloud')}</g><g class="lay night party">${stars}${cloud('cloudn')}</g></g></svg><svg class="garland" viewBox="0 0 ${w} 170" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${defs}${garland(w, 26, 58, tall ? 9 : 17)}</svg>`;
   }
 
   // The first screen waits for these, so that nothing pops in half drawn.
