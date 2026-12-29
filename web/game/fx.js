@@ -4,7 +4,7 @@ const Fx = (() => {
   const cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.id = 'fx'; cv.setAttribute('aria-hidden', 'true');
   let bits = [], last = 0, on = false, dpr = 1;
   document.body.append(cv);
-  const fit = () => { dpr = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; };
+  const fit = () => { dpr = window.TANGLE_SERVER?.tv ? 1 : Math.min(2, devicePixelRatio || 1); /* a TV box has better things to do than fine edges */ cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; };
   addEventListener('resize', fit); fit();
   const rnd = (a, b) => a + Math.random() * (b - a), any = a => a[Math.floor(Math.random() * a.length)];
   const sprites = {};
@@ -13,9 +13,26 @@ const Fx = (() => {
     const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 64; x.translate(32, 32); x.fillStyle = x.strokeStyle = color; x.lineCap = 'round';
     if (kind === 'pom') { x.lineWidth = 3; for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283; x.beginPath(); x.moveTo(0, 0); x.lineTo(Math.cos(a) * rnd(22, 28), Math.sin(a) * rnd(22, 28)); x.stroke(); } x.beginPath(); x.arc(0, 0, 20, 0, 7); x.fill(); x.fillStyle = '#ffffff55'; x.beginPath(); x.arc(-7, -8, 7, 0, 7); x.fill(); }
     if (kind === 'scrap') { x.lineWidth = 8; x.beginPath(); x.moveTo(-24, 8); x.bezierCurveTo(-12, -22, 8, 24, 24, -8); x.stroke(); x.strokeStyle = '#ffffff66'; x.lineWidth = 2.5; x.setLineDash([3, 6]); x.stroke(); }
+    if (kind === 'ball') { x.beginPath(); x.arc(0, 0, 27, 0, 7); x.fill(); x.save(); x.clip(); x.lineWidth = 3; for (const [c, dx, dy] of [['#00000030', 1.5, 1.5], ['#ffffff70', 0, 0]]) { x.strokeStyle = c; for (let i = -3; i < 4; i++) { x.beginPath(); x.arc(-34 + dx, i * 10 + dy, 40, -.9, .9); x.stroke(); x.beginPath(); x.arc(i * 10 + dx, 38 + dy, 34, 3.6, 5.8); x.stroke(); } } x.restore(); }
     if (kind === 'heart') { x.beginPath(); x.moveTo(0, 24); x.bezierCurveTo(-44, -6, -20, -36, 0, -12); x.bezierCurveTo(20, -36, 44, -6, 0, 24); x.fill(); }
     if (kind === 'star') { x.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283 - 1.571, r = i % 2 ? 11 : 27; x.lineTo(Math.cos(a) * r, Math.sin(a) * r); } x.fill(); }
     return sprites[k] = c;
+  }
+  // A ball of wool on its way: thrown in an arc or rolled along the floor, with its thread behind it.
+  let balls = [];
+  const go = b => { if (still.matches) return b.done?.(); balls.push(b); if (!on) { on = true; last = performance.now(); requestAnimationFrame(frame); } };
+  const toss = (x, y, a, b, color, size, done) => go({ x, y, a, b, color, size, done, t: 0, ms: 620, up: 120 + Math.abs(b - y) * .25 });
+  const roll = (x, y, a, b, color, size, done) => go({ x, y, a, b, color, size, done, t: 0, ms: 900, up: 0 });
+  function drawBalls(dt) {
+    balls = balls.filter(o => {
+      o.t += dt * 1000 / o.ms; const t = Math.min(1, o.t), at = t => [o.x + (o.a - o.x) * t, o.y + (o.b - o.y) * t - Math.sin(Math.PI * t) * o.up];
+      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.strokeStyle = o.color; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); for (let i = 0, from = Math.max(0, t - .45); i <= 8; i++) g.lineTo(...at(from + (t - from) * i / 8)); g.stroke();
+      const [x, y] = at(t), s = o.size * dpr / 64, r = t * 9 * Math.sign(o.a - o.x || 1);
+      g.setTransform(Math.cos(r) * s, Math.sin(r) * s, -Math.sin(r) * s, Math.cos(r) * s, x * dpr, y * dpr); g.drawImage(sprite('ball', o.color), -32, -32);
+      if (t < 1) return true;
+      if (o.up) { bits.push(make(x, y, rnd(-2.2, -.9), rnd(160, 300), 'ball', o.color, { size: o.size, life: 1.5, drag: .3 })); burst(x, y, 6, [o.color, '#fffaf0'], ['scrap', 'pom'], .5); }
+      o.done?.(); return false;
+    });
   }
   function frame(now) {
     const dt = Math.min(.04, (now - last) / 1000); last = now;
@@ -26,7 +43,8 @@ const Fx = (() => {
       const s = b.size * Math.min(1, b.life * 4) * dpr, flip = b.kind === 'scrap' ? Math.cos(now / 160 + b.ph) : 1;
       g.setTransform(Math.cos(b.a) * s / 64, Math.sin(b.a) * s / 64, -Math.sin(b.a) * s / 64 * flip, Math.cos(b.a) * s / 64 * flip, b.x * dpr, b.y * dpr); g.drawImage(b.img, -32, -32);
     }
-    if (bits.length) requestAnimationFrame(frame); else on = false;
+    drawBalls(dt);
+    if (bits.length || balls.length) requestAnimationFrame(frame); else on = false;
   }
   function add(list) { if (still.matches) return; bits.push(...list); if (bits.length > 420) bits.splice(0, bits.length - 420); if (!on) { on = true; last = performance.now(); requestAnimationFrame(frame); } }
   const make = (x, y, a, v, kind, color, o = {}) => ({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, kind, img: sprite(kind, color), size: rnd(14, 30), g: 900, drag: 1.2, sway: 0, a: rnd(0, 6), spin: rnd(-6, 6), life: rnd(.7, 1.3), ph: rnd(0, 6), ...o });
@@ -43,6 +61,6 @@ const Fx = (() => {
   }
   function anim(el, frames, o) { if (el && !still.matches && el.animate) return el.animate(frames, { easing: 'cubic-bezier(.3,1.6,.5,1)', duration: 300, ...o }); }
   const shake = (el, px = 8) => anim(el, [0, -px, px, -px * .6, px * .5, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 320, easing: 'linear' });
-  const clear = () => { bits = []; document.querySelectorAll('.float,.flying,.thread').forEach(f => f.remove()); };
-  return { clear, burst, confetti, cannon, at, float, mid, anim, shake, still };
+  const clear = () => { bits = []; balls = []; document.querySelectorAll('.float,.flying,.thread').forEach(f => f.remove()); };
+  return { toss, roll, clear, burst, confetti, cannon, at, float, mid, anim, shake, still };
 })();

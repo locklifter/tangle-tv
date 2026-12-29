@@ -1,0 +1,88 @@
+// The big screen while a round runs: what the companions get up to, and what the whole table is cheered for.
+// It never shows a word, a letter that was used, or a score: those stay secret until the reveal.
+const Live = (app, mood) => {
+  const rnd = (a, b) => a + Math.random() * (b - a), any = a => a[Math.floor(Math.random() * a.length)];
+  const seats = () => [...app.querySelectorAll('.couch .seat[data-pid]:not(.away)')], catOf = s => s?.querySelector('.cat');
+  const free = s => { const c = catOf(s); return c && (!c.dataset.rest || c.dataset.mood === c.dataset.rest); };
+  let key = '', nextAct = 0, total = 0, last = {}, runs = {}, saidAt = 0, stage = 0;
+  const calm = () => document.body.classList.contains('calm');
+
+  function begin(k) { key = k; total = 0; stage = 0; last = {}; runs = {}; saidAt = 0; nextAct = Date.now() + 2500; }
+
+  /* ---------- A word was found ---------- */
+  // The companion throws a ball of its own wool at the board. The tile it hits is picked at random.
+  function toss(seat, color, big) {
+    const svg = app.querySelector('.stage .board'), cat = catOf(seat); if (!svg || !cat) return;
+    const tiles = [...svg.querySelectorAll('.tile')], n = Math.sqrt(tiles.length), low = tiles.slice(-2 * n), i = tiles.indexOf(any(low));
+    const [x, y] = Fx.mid(cat), [a, b] = Fx.mid(tiles[i]);
+    Fx.toss(x, y - 20, a, b, color, big ? 46 : 34, () => {
+      if (!svg.isConnected) return;
+      for (const j of [i, i - 1, i + 1, i - n]) {
+        if (!tiles[j] || (Math.abs(j % n - i % n) > 1)) continue;
+        const k = j === i ? 1 : .45, frames = [{ transform: 'none' }, { transform: `scale(${1 - .14 * k}) rotate(${rnd(-7, 7) * k}deg)` }, { transform: `scale(${1 + .07 * k})` }, { transform: 'none' }];
+        [tiles[j], svg.querySelector(`[data-t="${j}"]`)].forEach(e => Fx.anim(e, frames, { duration: 380, easing: 'ease-out' }));
+      }
+      if (big) Fx.anim(svg, [{ transform: 'none' }, { transform: 'scale(1.03) rotate(-.8deg)' }, { transform: 'none' }], { duration: 340 });
+    });
+  }
+  function wave(m, ms = 1500, from = 0) { seats().forEach((s, i) => setTimeout(() => mood(catOf(s), m, ms), Math.abs(i - from) * 90)); }
+  function banner(html, cls = '') {
+    app.querySelectorAll('.cheer').forEach(e => e.remove());
+    const d = document.createElement('div'); d.className = 'cheer ' + cls; document.querySelectorAll('.float.streak').forEach(f => f.remove()); d.setAttribute('role', 'status'); d.innerHTML = html; app.querySelector('.tv')?.append(d);
+    saidAt = Date.now(); setTimeout(() => d.remove(), 2600);
+  }
+  // pid found a word of this many letters. words: how many everyone has now.
+  function found({ pid, name, length, words, color }) {
+    const now = Date.now(), all = seats(), at = all.findIndex(s => s.dataset.pid === pid), seat = all[at]; if (!seat) return;
+    last[pid] = now; toss(seat, color, length >= 5);
+    const run = runs[pid] = (runs[pid] || []).filter(t => now - t < 9000); run.push(now);
+    const steps = [10, 25, 50, 75, 100, 150, 200, 250, 300], mark = steps.filter(s => s > total && s <= words).at(-1); total = Math.max(total, words);
+    if (mark) { banner(T('{0} words, all of you!', mark), 'all'); wave('love', 1700, at); Fx.confetti(calm() ? 24 : 60); Sound.play('go'); return; }
+    if (now - saidAt < 5000) return;
+    if (length >= 7) { banner(T('{0} finds a word of {1} letters!', name, length), 'long'); all.forEach((s, i) => { if (i !== at) mood(catOf(s), 'shock', 1500); }); Sound.play('crash'); }
+    else if (run.length >= 4) { runs[pid] = []; banner(T('{0} is on a roll!', name), 'run'); look(at); Sound.play('chime'); }
+  }
+
+  /* ---------- Between words ---------- */
+  const headOf = s => s && s.querySelector('.cat .head');
+  function look(at, ms = 1500) { seats().forEach((s, i) => { if (i !== at) Fx.anim(headOf(s), [{ transform: 'none' }, { transform: `translateX(${i < at ? 5 : -5}px) rotate(${i < at ? 9 : -9}deg)`, offset: .2 }, { transform: `translateX(${i < at ? 5 : -5}px) rotate(${i < at ? 9 : -9}deg)`, offset: .8 }, { transform: 'none' }], { duration: ms, easing: 'ease-in-out' }); }); }
+  const acts = {
+    // Looks at a neighbour, who looks back.
+    glance(s, i, all) { const j = i ? i - 1 : 1, o = all[j]; if (!o) return acts.yawn(s); const d = j > i ? 1 : -1; [[s, d], [o, -d]].forEach(([e, k], n) => Fx.anim(headOf(e), [{ transform: 'none' }, { transform: `translateX(${5 * k}px) rotate(${10 * k}deg)`, offset: .25 }, { transform: `translateX(${5 * k}px) rotate(${10 * k}deg)`, offset: .75 }, { transform: 'none' }], { duration: 1700, delay: n * 500, easing: 'ease-in-out' })); setTimeout(() => { if (free(s)) mood(catOf(s), 'happy', 900, false); }, 800); },
+    yawn(s) { mood(catOf(s), 'sleep', 1700, false); Fx.anim(catOf(s), [{ transform: 'none' }, { transform: 'scale(.95,1.07)', offset: .4 }, { transform: 'scale(1.05,.95)', offset: .75 }, { transform: 'none' }], { duration: 1700, easing: 'ease-in-out' }); },
+    // Pats a ball of wool over to someone else.
+    play(s, i, all) {
+      const o = all[i + 1] || all[i - 1]; if (!o) return acts.spin(s);
+      const [x] = Fx.mid(catOf(s)), [a] = Fx.mid(catOf(o)), y = catOf(s).getBoundingClientRect().bottom - 14; mood(catOf(s), 'happy', 900);
+      Fx.roll(x, y, a, y, s.style.getPropertyValue('--c') || '#ffab91', 38, () => { if (free(o)) mood(catOf(o), 'happy', 900); });
+    },
+    // Bumps the neighbour.
+    tease(s, i, all) {
+      const o = all[i + 1] || all[i - 1]; if (!o || !free(o)) return acts.spin(s);
+      const d = all.indexOf(o) > i ? 1 : -1; Fx.anim(catOf(s), [{ transform: 'none' }, { transform: `translateX(${-8 * d}%) rotate(${-5 * d}deg)`, offset: .4 }, { transform: `translateX(${30 * d}%) rotate(${8 * d}deg)`, offset: .6 }, { transform: 'none' }], { duration: 900, easing: 'ease-in-out' });
+      setTimeout(() => { mood(catOf(o), 'shock', 700); setTimeout(() => mood(catOf(s), 'laugh', 1300), 250); }, 520);
+    },
+    spin(s) { Fx.anim(catOf(s), [{ transform: 'none' }, { transform: 'translateY(-16%) scaleX(.1)' }, { transform: 'translateY(-16%) scaleX(-1)' }, { transform: 'translateY(-16%) scaleX(-.1)' }, { transform: 'none' }], { duration: 760, easing: 'ease-in-out' }); },
+    // Nobody has found anything for a while: a nap, until its player's next word.
+    nap(s) { mood(catOf(s), 'sleep', 5000, false); const [x, y] = Fx.mid(catOf(s)); for (let i = 0; i < 3; i++) setTimeout(() => { if (s.isConnected && !free(s)) Fx.float(x + 26 + i * 8, y - 30, 'z', 'zed'); }, 500 + i * 800); },
+  };
+  function idle() {
+    const all = seats(), list = all.filter(free); if (!list.length) return;
+    const s = any(list), i = all.indexOf(s), quiet = Date.now() - (last[s.dataset.pid] || Date.now()) > 25000;
+    acts[quiet && Math.random() < .5 ? 'nap' : any(['glance', 'glance', 'play', 'play', 'tease', 'yawn', 'spin'])](s, i, all);
+  }
+
+  /* ---------- Every tick of a round ---------- */
+  function tick(k, left) {
+    if (k !== key) begin(k);
+    document.body.classList.toggle('tense', left <= 10 && left > 0);
+    if (Fx.still.matches || document.hidden) return;
+    const now = Date.now();
+    if (left <= 10) {
+      // Nerves: they all jump at ten seconds, then one after the other.
+      if (left > 0 && stage !== left) { stage = left; if (left === 10) wave('shock', 1600); else if (left <= 5) mood(catOf(any(seats())), 'shock', 800); }
+    } else if (now > nextAct) { nextAct = now + rnd(1700, 3600) * (calm() ? 2 : 1); idle(); }
+  }
+  const stop = () => { document.body.classList.remove('tense'); };
+  return { found, tick, stop };
+};

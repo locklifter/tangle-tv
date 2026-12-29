@@ -260,3 +260,31 @@ nav .langs{border:2px solid currentColor;border-radius:12px;padding:4px 9px;marg
 @media (max-width:640px){.catpick .cat{max-width:54px}.catpick button{padding:4px 4px 1px}}
 @media (min-width:641px) and (max-height:760px){.catpick button{padding:4px 4px 1px}.panel.stack:has(.catpick){gap:12px}}
 .install{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-weight:800}.install .btn{font-size:16px;min-height:44px;padding:6px 16px 9px}
+
+/* A party on the big screen, read from the couch */
+.hosting:not([data-scene=day]) header :is([data-go],.langs){visibility:hidden}.hosting:not([data-scene=day]) header .icon{opacity:.55}.hosting header .icon:is(:hover,:focus){opacity:1}
+.stagetime>p,.at-results .stack>p:first-child,.at-count h2{font:400 1.500em/1.1 var(--round)}
+.at-play .seat .n{font-size:1.550em}.tv .seat b{font-size:1.150em}.at-play .couch,.at-count .couch,.at-collect .couch{gap:.9em}
+.cheer{position:fixed;z-index:22;left:50%;top:67.500%;translate:-50% -50%;max-width:92vw;white-space:nowrap;text-align:center;font:400 clamp(26px,4.600vw,90px)/1.05 var(--round);color:#ffdf5e;-webkit-text-stroke:.16em var(--ink);paint-order:stroke fill;pointer-events:none;animation:cheering 2.600s both}
+.cheer.long{color:#7ff0e2}.cheer.run{color:#ffb0d0}
+@keyframes cheering{0%{transform:scale(.2) rotate(-9deg);opacity:0}12%{transform:scale(1.120) rotate(-3deg);opacity:1}18%,78%{transform:scale(1) rotate(-3deg);opacity:1}to{transform:translateY(-60px) rotate(-3deg);opacity:0}}
+.float.zed{font-size:44px;color:#d9d2ff;animation:drift 2.200s ease-out both}
+/* The clock: the ball gets smaller and its wool piles up under it */
+.giant>.spool{transform:scale(calc(.42 + .58*var(--left))) rotate(calc(var(--left)*1440deg))}
+.timer>.loose{overflow:visible;transform:none}.loose path{fill:none;stroke:#e88bb0;stroke-width:3.400;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1;stroke-dashoffset:var(--left);transition:stroke-dashoffset .25s linear}.loose .under{stroke:#8d4a82;stroke-width:4.800}.loose .shine{stroke:#ffc4da;stroke-width:1;translate:-.4px -.6px}
+/* The last ten seconds */
+body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0;transition:opacity 1.200s;background:radial-gradient(ellipse at 50% 45%,#1b0f3a00 25%,#1b0f3ad9 100%)}
+.tense::before{opacity:1}
+@media(prefers-reduced-motion:no-preference){
+  .tense .bulb{animation:flash .5s calc(var(--i)*100ms) infinite alternate}@keyframes flash{from{opacity:.1}to{opacity:1}}
+  .tense .seat .bob{animation:shiver .16s linear infinite}@keyframes shiver{0%,to{transform:translateX(-1px) rotate(-.6deg)}50%{transform:translateX(1px) rotate(.6deg)}}
+}
+/* The lobby */
+.plan{display:grid;gap:.7em;justify-items:start;font-size:1.100em}.plan ul{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:.5em}.plan li{font:400 1.350em/1.1 var(--round);background:var(--tint);border-radius:.6em;padding:.35em .7em .42em;box-shadow:0 .16em 0 var(--tintlip)}
+.rules>.btn{justify-self:end}
+@media(min-width:761px){.qr{width:17em}.at-lobby .couch{margin-top:.2em}.at-lobby .seat{flex-basis:10.500em}.at-lobby .seat .cat{width:8em}.at-lobby .cushion{top:7.700em}}
+/* Words over the window get a paper label */
+.lead,.stack.center>p:not(.soft,.crownline){background:color-mix(in srgb,var(--halo) 80%,transparent);border-radius:16px;padding:.35em .9em .4em;text-shadow:none!important}
+.lead{justify-self:start;margin-left:-.4em}
+.topline.panel h1,.topline.panel p{color:var(--ink)}
+.at-lobby .ticket .soft{font-size:1em;font-weight:800}

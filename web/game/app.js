@@ -52,7 +52,7 @@ const bg = document.getElementById('room');
 const drawRoom = () => { const tall = innerHeight > innerWidth; if (bg.dataset.tall !== String(tall)) { bg.dataset.tall = tall; bg.innerHTML = Art.room(tall); } };
 drawRoom(); addEventListener('resize', drawRoom);
 // scene: day, night or party. song: lobby, play, results or none. In a party the music comes from the big screen only.
-function scene(name, song) { document.body.dataset.scene = name; Sound.music(party && !party.h ? null : song); }
+function scene(name, song) { document.body.dataset.scene = name; document.body.classList.toggle('hosting', !!party?.h && view === 'host'); if (name !== 'night') cast.stop(); Sound.music(party && !party.h ? null : song); }
 const paintSound = () => { $('#music').classList.toggle('off', !Sound.musicOn); $('#sfx').classList.toggle('off', !Sound.sfxOn); $('#music').setAttribute('aria-pressed', Sound.musicOn); $('#sfx').setAttribute('aria-pressed', Sound.sfxOn); };
 // Give a cat a mood for a moment, with a hop.
 function mood(cat, m, ms = 1500, hop = true) {
@@ -63,6 +63,7 @@ function mood(cat, m, ms = 1500, hop = true) {
     : m === 'sad' ? [{ transform: 'none' }, { transform: 'scale(1.08,.86)' }, { transform: 'none' }]
     : [{ transform: 'none' }, { transform: 'translateY(6%) scale(1.12,.84)' }, { transform: 'translateY(-26%) scale(.92,1.12)' }, { transform: 'translateY(4%) scale(1.08,.92)' }, { transform: 'none' }], { duration: 520, easing: 'ease-out' });
 }
+const cast = Live(app, mood);
 const pickCat = () => `<div class="field">${T('Your companion')}<div class="catpick">${Art.cats.map((c, i) => `<button type="button" data-cat="${i}" aria-label="${T(c.name)}" aria-pressed="${i === me.cat}" style="--c:${c.scarf}">${Art.head(i, 'idle')}</button>`).join('')}</div></div>`;
 const pop = (html, cls = '') => `<span class="chip ${cls}">${[...html].map((l, i) => `<b style="--i:${i}">${esc(l)}</b>`).join('')}</span>`;
 
@@ -662,7 +663,7 @@ function hostRoom() {
   let changed = false;
   h.cats ||= {};
   for (const [pid, p] of here) {
-    if (!h.seats.includes(pid) && h.seats.length < 8) { h.seats.push(pid); h.totals[pid] = 0; changed = true; setTimeout(() => { if (!party?.h) return; Sound.play('join', party.h.cats[pid]); const seat = app.querySelector(`[data-pid="${pid}"]`); if (seat) { Fx.at(seat, 18); mood($('.cat', seat), 'happy'); } }, 60); }
+    if (!h.seats.includes(pid) && h.seats.length < 8) { h.seats.push(pid); h.totals[pid] = 0; changed = true; setTimeout(() => { if (!party?.h) return; Sound.play('join', party.h.cats[pid]); const seat = app.querySelector(`[data-pid="${pid}"]`); if (seat) { Fx.at(seat, 24); const all = [...app.querySelectorAll('.seat[data-pid]')]; all.forEach((s, i) => setTimeout(() => mood($('.cat', s), s === seat ? 'love' : 'happy', 1400), Math.abs(i - all.indexOf(seat)) * 90)); if (!party.playing) { const [x, y] = Fx.mid($('.cat', seat)); Fx.float(x, y - 50, T('Hi, {0}!', esc(party.h.names[pid])), 'streak'); } } }, 60); }
     if (h.seats.includes(pid)) { h.names[pid] = clean(p.name) || T('Player'); { const want = Math.round(num(p.cat, 0, 15, 0)), taken = h.seats.filter(x => x !== pid).map(x => h.cats[x]); let c = want; while (taken.includes(c)) c = c & 8 | c + 1 & 7; /* the next free one, cat for cat and dog for dog */ if (h.cats[pid] === undefined || (h.phase === 'lobby' && h.cats[pid] !== c)) { h.cats[pid] = c; changed = true; } } reacted(pid, p.rx); }
     if (p.r === h.round && typeof p.words === 'string') {
       const before = (party.words[pid] || []).length, list = party.words[pid] = p.words.slice(0, 2000).split(',').filter(Boolean);
@@ -677,9 +678,10 @@ function hostRoom() {
   hostPaint();
 }
 function hostNext() {
-  document.querySelectorAll('.flying').forEach(f => f.remove());
+  document.querySelectorAll('.flying').forEach(f => f.remove()); cast.stop();
   const { h } = party;
   if (h.phase === 'lobby' && !h.seats.length) return;
+  party.tune = false;
   if (h.phase === 'results' && h.round >= h.rounds) {
     h.phase = 'reveal'; endShow();
   } else if (h.phase === 'reveal') {
@@ -708,7 +710,7 @@ function hostScore() {
 function hostTick() {
   const { h } = party, now = Date.now();
   if (h.phase === 'count' && now >= h.until) { h.phase = 'play'; h.until = now + h.secs * 1000; sendHost(); if (!party.playing) Sound.play('go'); }
-  else if (h.phase === 'play' && now >= h.until) { h.phase = 'collect'; h.until = now + 4000; sendHost(); if (!party.playing) Sound.play('over'); document.body.classList.remove('hurry'); return hostRoom(); }
+  else if (h.phase === 'play' && now >= h.until) { h.phase = 'collect'; h.until = now + 4000; sendHost(); if (!party.playing) Sound.play('over'); document.body.classList.remove('hurry'); cast.stop(); return hostRoom(); }
   else if (h.phase === 'collect' && now >= h.until) return hostScore();
   else if ((h.phase === 'play' || h.phase === 'count') && now - (party.sent || 0) > 1000) { party.sent = now; sendHost(); }
   hostPaint();
@@ -722,7 +724,8 @@ function pounced(pid, word) {
   const p = fuss(word), [x, y] = Fx.mid($('.cat', seat) || seat), cat = party.h.cats[pid];
   mood($('.cat', seat), p >= 3 ? 'love' : 'happy', 900); Sound.play('pounce', cat, p);
   Fx.burst(x, y - 30, 5 + p * 3, [Art.at(cat).scarf, '#fffaf0'], ['pom', 'scrap'], .7);
-  if (word.length >= 5) Fx.float(x, y - 40, T('{0} letters!', word.length), 'streak');
+  cast.found({ pid, name: esc(party.h.names[pid]), length: word.length, words: Object.values(party.words).reduce((n, l) => n + l.length, 0), color: Art.at(cat).scarf });
+  if (word.length >= 5 && !$('.cheer')) Fx.float(x, y - 40, T('{0} letters!', word.length), 'streak');
 }
 const moods = ['love', 'laugh', 'shock', 'angry', 'sad'];
 function reacted(pid, rx) {
@@ -744,25 +747,29 @@ function podium(r) {
   const step = x => { const n = Core.place(totals, x.total); return `<div class="step s${n}" data-pid="${x.pid}">${Art.cat(x.cat, n === 1 ? 'happy' : 'idle', n === 1 && x.total ? Math.max(1, winsOf(x)) : 0)}<div class="block"><span class="big">${n}</span><b>${esc(x.name)}</b><span>${plural(x.total, 'point')}</span><span>${plural(x.n, 'word')}</span></div></div>`; };
   return `<div class="podium ${rest.length ? 'small' : ''}">${[top[1], top[0], top[2]].filter(Boolean).map(step).join('')}</div>${rest.length ? `<div class="crowd">${rest.map(x => `<div data-pid="${x.pid}">${Art.cat(x.cat, 'idle')}<b>${esc(x.name)}</b> ${plural(x.total, 'point')}<br>${plural(x.n, 'word')}</div>`).join('')}</div>` : ''}`;
 }
+// The wool that comes off the ball as the time goes lies in loops under it.
+const unwound = () => { let d = 'M50 84C50 100 20 92 -2 103'; for (let i = 0; i <= 160; i++) { const t = i / 160, a = t * Math.PI * 14 - Math.PI / 2; d += `L${(2 + t * 98 + Math.cos(a) * 9.5).toFixed(1)} ${(111 + Math.sin(a) * 7.5).toFixed(1)}`; } return `<svg class="loose" viewBox="0 0 100 100" aria-hidden="true">${['under', 'thread', 'shine'].map(c => `<path class="${c}" pathLength="1" d="${d}"/>`).join('')}</svg>`; };
+// What will be played, in one line.
+const plan = h => [plural(h.rounds, 'round'), { 60: '1 min', 90: '1½ min', 120: '2 min', 180: '3 min' }[h.secs] || mmss(h.secs), `${h.size} × ${h.size}`, h.lang === 'fr' ? 'Français' : 'English', ...(h.strike ? [T('Shared words: no points')] : [])];
 function hostPaint() {
   const { h } = party, ms = Math.max(0, (h.until || 0) - Date.now()), left = Math.ceil(ms / 1000);
   if (party.playing && ['count', 'play', 'collect'].includes(h.phase)) { party.painted = ''; return; } // this screen shows the player's view
   const url = Net.pageUrl(), here = players();
-  const frame = JSON.stringify([h.phase, h.round, h.seats, h.names, h.cats, h.rounds, h.secs, h.size, h.strike, party.playing, h.lang]);
+  const frame = JSON.stringify([h.phase, h.round, h.seats, h.names, h.cats, h.rounds, h.secs, h.size, h.strike, party.playing, h.lang, party.tune]);
   if (party.painted !== frame || view !== 'host') {
     Core.use(h.lang);
     const news = party.shown !== `${h.phase}:${h.round}`; party.shown = `${h.phase}:${h.round}`;
     party.painted = frame; view = 'host';
     scene(...{ lobby: ['day', 'lobby'], count: ['night', 'none'], play: ['night', 'play'], collect: ['night', 'none'], results: ['party', 'lobby'], reveal: ['night', 'play'], final: ['party', 'results'] }[h.phase]);
-    const couch = `<div class="couch">${h.seats.map(p => seat(p)).join('')}${h.phase === 'lobby' ? Array.from({ length: Math.max(0, 8 - h.seats.length) }, () => '<div class="seat empty"><div class="cushion"></div></div>').join('') : ''}</div>`;
+    const couch = `<div class="couch">${h.seats.map(p => seat(p)).join('')}${h.phase === 'lobby' && !h.seats.length ? Array.from({ length: 5 }, () => '<div class="seat empty"><div class="cushion"></div></div>').join('') : ''}</div>`;
     const words = () => [...new Set((party.valid || []).flat())].sort(byValue);
     if (h.phase === 'reveal' && !show) startShow(rows(), h.log || [], h.lang, hostNext);
     app.innerHTML = `<div class="tv at-${h.phase}">${{
       lobby: () => `<div class="lobbytop"><div class="ticket">${url ? `<div class="qr">${qr(url + '#join-' + party.code)}</div>` : ''}<div><h1>${T('Join the party')}</h1><p>${url ? T('Scan with your phone, or open Tangle and enter') : T('Open Tangle on your phone and enter')}</p><div class="big roomcode">${[...party.code.toUpperCase()].join('')}</div><p class="soft">${Net.needsAccount ? T('Each phone needs a Claude sign-in and an invitation to this page.') : esc(url)}</p></div></div>
-        <div class="panel rules"><div class="field">${T('Rounds')}${seg('rounds', h.rounds, [[1, '1'], [3, '3'], [5, '5'], [7, '7']])}</div>${langField()}${sizeField(h)}${timeField(h)}<div class="field">${T('Shared words')}${seg('strike', h.strike, [[false, T('Normal points')], [true, T('No points')]])}</div><div class="field">${T('This screen')}${seg('playing', party.playing, [[false, T('Only shows')], [true, T('Plays too')]])}</div>${party.playing ? `<label class="field">${T('Your name')}<input type="text" id="hostname" maxlength="14" value="${esc(me.name)}"></label>` : ''}</div></div>
+        ${!party.tune ? `<div class="panel plan"><h3>${T('This party')}</h3><ul>${plan(h).map(x => `<li>${x}</li>`).join('')}</ul><button class="btn line" data-act="tune">${T('Change')}</button></div></div>` : `<div class="panel rules"><div class="field">${T('Rounds')}${seg('rounds', h.rounds, [[1, '1'], [3, '3'], [5, '5'], [7, '7']])}</div>${langField()}${sizeField(h)}${timeField(h)}<div class="field">${T('Shared words')}${seg('strike', h.strike, [[false, T('Normal points')], [true, T('No points')]])}</div><div class="field">${T('This screen')}${seg('playing', party.playing, [[false, T('Only shows')], [true, T('Plays too')]])}</div>${party.playing ? `<label class="field">${T('Your name')}<input type="text" id="hostname" maxlength="14" value="${esc(me.name)}"></label>` : ''}<button class="btn line" data-act="tune">${T('Done')}</button></div></div>`}
         <div class="bar call"><h2>${h.seats.length ? T('{0} in', plural(h.seats.length, 'player')) : T('Waiting for players')}</h2><div class="row"><button class="btn hot huge" data-act="next" ${h.seats.length ? '' : 'disabled'}>${T('Start round 1')}</button><button class="btn line" data-act="full">${T('Full screen')}</button>${Net.site && window.Remote?.direct ? `<button class="btn line" data-act="direct">${T('A phone can’t connect?')}</button>` : ''}<button class="btn line" data-act="leave">${T('End party')}</button></div></div>${couch}`,
       count: () => `<div class="stack center"><h2>${T('Round {0} of {1}', h.round, h.rounds)}</h2><div class="countball"><svg viewBox="-9 -8.5 117 117" aria-hidden="true">${Art.ball()}</svg><div class="big count" id="tick"></div></div></div>${couch}`,
-      play: () => `<div class="stage">${board(h.letters, h.size, [], news ? 'deal' : '')}<div class="stagetime"><p>${T('Round {0} of {1}', h.round, h.rounds)}</p><div class="timer giant" id="timer"><svg viewBox="-9 -8.5 117 117" aria-hidden="true">${Art.ball()}</svg><div class="big clock" id="tick"></div></div></div></div>${couch}`,
+      play: () => `<div class="stage">${board(h.letters, h.size, [], news ? 'deal' : '')}<div class="stagetime"><p>${T('Round {0} of {1}', h.round, h.rounds)}</p><div class="timer giant" id="timer">${unwound()}<svg class="spool" viewBox="-9 -8.5 117 117" aria-hidden="true">${Art.ball()}</svg><div class="big clock" id="tick"></div></div></div></div>${couch}`,
       collect: () => `<div class="stack center"><h1 class="slam huge1">${T('Time’s up!')}</h1><p>${T('Untangling everyone’s words')}</p></div>${couch}`,
       results: () => `<div class="stack center"><p>${T('Round {0} of {1}', h.round, h.rounds)}</p><h1 class="slam">${h.round >= h.rounds ? T('That was the last round') : T('Round over')}</h1><p>${T('Scores stay secret until the big reveal.')}</p>${between(words(), h.letters, h.size)}<div class="row"><button class="btn hot huge" data-act="next">${h.round >= h.rounds ? T('Reveal the scores') : T('Next round')}</button><button class="btn line" data-act="leave">${T('End party')}</button></div></div>${couch}`,
       reveal: () => show ? show.html() : '',
@@ -780,7 +787,7 @@ function hostPaint() {
       if (count) { Sound.play('count'); Fx.anim($('.countball'), [{ transform: 'scale(.5) rotate(-25deg)' }, { transform: 'none' }], { duration: 480 }); }
       else if (left && left <= 10) { Sound.play('tick', left); Fx.anim($('#timer'), [{ transform: 'scale(1.12)' }, { transform: 'none' }]); }
     }
-    if (!count) { $('#timer').style.setProperty('--left', Math.min(1, ms / 1000 / h.secs).toFixed(3)); $('#timer').classList.toggle('late', left <= 10); document.body.classList.toggle('hurry', left <= 10 && left > 0); Sound.heat(left <= 10 ? 2 : left <= h.secs / 2 ? 1 : 0); }
+    if (!count) { $('#timer').style.setProperty('--left', Math.min(1, ms / 1000 / h.secs).toFixed(3)); $('#timer').classList.toggle('late', left <= 10); document.body.classList.toggle('hurry', left <= 10 && left > 0); Sound.heat(left <= 10 ? 2 : left <= h.secs / 2 ? 1 : 0); cast.tick(`${party.code}:${h.t0}:${h.round}`, left); }
   }
   app.querySelectorAll('.seat[data-pid]').forEach(el => {
     const on = here.has(el.dataset.pid), n = (party.words[el.dataset.pid] || []).length, t = !on && h.phase !== 'results' ? T('Away') : h.phase === 'play' ? plural(n, 'word') : h.phase === 'lobby' ? T('Ready') : h.phase === 'results' ? plural(h.res[el.dataset.pid]?.n || 0, 'word') : '';
@@ -874,7 +881,7 @@ function phoneView() {
   const bar = `<div class="react" role="group" aria-label="${T('React on the big screen')}">${moods.map(m => `<button data-rx="${m}" aria-label="${T(m)}">${Art.head(myCat(), m)}</button>`).join('')}</div>`, crowns = num(g.crowns[g.seats.indexOf(me.pid)], 0, 999, 0), wore = num(mine[4], 0, 999, 0), mine1 = m => `<div class="bigcat">${Art.cat(myCat(), m, crowns || (g.phase === 'final' ? wore : 0))}</div>`;
   if (g.phase === 'lobby') app.innerHTML = `<div class="stack center">${mine1('happy')}<h1>${T('You’re in, {0}', esc(me.name || T('Player')))}</h1><p>${T('{0} so far. Anyone can start once you’re all here.', plural(g.seats.length, 'player'))} ${T('A word that only you find counts double.')}${g.lang !== lang ? ' ' + T(g.lang === 'fr' ? 'This party plays in French.' : 'This party plays in English.') : ''}</p>${go(T('Everyone’s here, start'))}${bar}<button class="btn line" data-act="leave">${T('Leave')}</button></div>`;
   else if (g.phase === 'count') { const n = Math.min(3, Math.ceil(g.rem / 1000)) || T('Go'); app.innerHTML = `<div class="stack center"><h2>${T('Round {0} of {1}', g.round, g.rounds)}</h2><div class="countball"><svg viewBox="-9 -8.5 117 117" aria-hidden="true">${Art.ball()}</svg><div class="big count">${n}</div></div></div>`; Fx.anim($('.countball'), [{ transform: 'scale(.5) rotate(-25deg)' }, { transform: 'none' }], { duration: 480 }); navigator.vibrate?.(15); }
-  else if (g.phase === 'results' && party.last) app.innerHTML = `<div class="stack"><div class="bar topline">${mine1('happy')}<div class="grow"><h1 class="slam">${plural(party.last.w.length, 'word')}</h1><p>${T('Round {0} of {1}', g.round, g.rounds)}. ${T('Scores stay secret until the big reveal.')}</p></div>${go(g.round >= g.rounds ? T('Reveal the scores') : T('Next round'))}</div>${bar}<div class="two top">${boardAndWords(party.last.letters, party.last.size, party.last.w.map(w => w[0]), null, false, true)}</div></div>`;
+  else if (g.phase === 'results' && party.last) app.innerHTML = `<div class="stack"><div class="bar topline panel">${mine1('happy')}<div class="grow"><h1 class="slam">${plural(party.last.w.length, 'word')}</h1><p>${T('Round {0} of {1}', g.round, g.rounds)}. ${T('Scores stay secret until the big reveal.')}</p></div>${go(g.round >= g.rounds ? T('Reveal the scores') : T('Next round'))}</div>${bar}<div class="two top">${boardAndWords(party.last.letters, party.last.size, party.last.w.map(w => w[0]), null, false, true)}</div></div>`;
   else if (g.phase === 'reveal') app.innerHTML = `<div class="stack center">${mine1('shock')}<h1>${T('The big reveal')}</h1><p>${T('Look at the big screen. Cheer your companion on!')}</p>${bar}</div>`;
   else if (g.phase === 'final') { const won = rank === 1 && my > 0; app.innerHTML = `<div class="stack center"><div class="${won ? 'crowning' : wore ? 'uncrowned' : ''}">${mine1(won ? 'love' : 'happy')}</div><h1 class="slam">${won ? (totals.filter(t => t === my).length > 1 ? T('A tie for first') : T('You win')) : T('You came number {0}', rank)}</h1><p>${T('{0} over {1}.', `${plural(my, 'point')}, ${plural(num(mine[3], 0, 1e4, 0), 'word')}`, plural(g.rounds, 'round'))}${won ? `<br><b>${crownText(crowns || 1)}</b>` : wore ? `<br>${T('Your crown has a new owner. Win it back!')}` : ''}</p>${go(T('Play again'))}${bar}<button class="btn line" data-go="stats">${T('Your statistics')}</button></div>${party.last ? `<h2 class="lastround">${T('Your last round')}</h2><div class="two top">${boardAndWords(party.last.letters, party.last.size, party.last.w.map(w => w[0]), g.seats.length > 1 ? new Set(g.dup) : null, g.strike)}</div>` : ''}`; if (won) { Fx.confetti(90); navigator.vibrate?.([40, 60, 40, 60, 120]); } }
   else wait(g.phase === 'collect' || round?.over ? T('Time’s up. Look at the big screen.') : T('You’re in from the next round.'));
@@ -946,7 +953,7 @@ const acts = {
     round.sel = []; Local.set('live', live()); drawRound();
   },
   host: () => host(), resume: () => host(Local.get('host', null)), join: () => joinForm(),
-  next: () => hostNext(),
+  next: () => hostNext(), tune: () => { party.tune = !party.tune; hostPaint(); },
   leave: () => { const was = party?.h; go('home'); if (was) { Local.del('host'); home(); } },
   go: () => { party.go = `${party.g.phase}:${party.g.round}:${party.g.t0}`; publishMine(); phoneView(); },
   full: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())?.catch?.(() => {}),
