@@ -35,4 +35,6 @@ jobs:
           context: web
           push: true
           tags: ${{ env.IMAGE }}:latest
-          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
