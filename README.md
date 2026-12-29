@@ -4,7 +4,7 @@ Un jeu de mots pour Google TV et Android TV : la télé montre la grille, chacun
 
 - `tangle-tv-*.apk` : l'application à installer.
 - `latest.txt` : la version la plus récente. L'application le lit pour proposer ses mises à jour.
-- `web/` : la version pour navigateur, avec son conteneur Docker (`ghcr.io/locklifter/tangle-web`). Elle s'installe comme une app et permet de jouer sans être sur le même Wi-Fi.
+- `web/` : la version pour navigateur, avec son conteneur Docker (`ghcr.io/locklifter/tangle-tv`). Elle s'installe comme une app et permet de jouer sans être sur le même Wi-Fi.
 
 *A word game for Google TV and Android TV. The app reads `latest.txt` to offer its own updates.*
 
