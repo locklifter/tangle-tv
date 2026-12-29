@@ -1,7 +1,7 @@
-code=11
-name=1.10
-file=tangle-tv-1.10.apk
-size=12866832
-sha256=cc65c0bd0f61d11c247e3b303e2f3bec038e18b772209301112db5f394f9d129
-notes.fr=30 accessoires à gagner, dont 9 légendaires, et le choix jour, nuit ou auto.
-notes.en=30 accessories to earn, 9 of them legendary, and a day, night or auto setting.
+code=12
+name=1.11
+file=tangle-tv-1.11.apk
+size=24424503
+sha256=1987fb99e157001f48f8bcc6793464816476832cb5888219414698692ba0042e
+notes.fr=L'application joue elle-même les petits sons, pour qu'ils suivent la manette.
+notes.en=The app now plays short sounds itself, so that they follow the remote.

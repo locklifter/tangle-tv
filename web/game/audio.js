@@ -47,17 +47,18 @@ const Sound = (() => {
     tuned = { trial: TRIAL, pick, found }; Local.set('tvSound', tuned);
     fetch('health?sound=' + found.map(f => `${f.kind}-${f.ms}-${f.base}-${f.rate}`).join('_')).catch(() => {}); // leaves the numbers in the home server's own log
   }
+  const limiter = c => { const l = c.createDynamicsCompressor(); l.threshold.value = -8; l.knee.value = 6; l.ratio.value = 12; l.attack.value = .003; l.release.value = .2; return l; };
   function build() {
     ctx = new AudioContext({ latencyHint: onTV ? tuned?.pick ?? .06 : 'interactive' });
-    const limit = ctx.createDynamicsCompressor(); limit.threshold.value = -8; limit.knee.value = 6; limit.ratio.value = 12; limit.attack.value = .003; limit.release.value = .2; limit.connect(ctx.destination);
+    const limit = limiter(ctx); limit.connect(ctx.destination);
     const bus = v => { const g = ctx.createGain(); g.gain.value = v; return g; };
     musicBus = bus(level('music')); duck = bus(1); musicBus.connect(duck).connect(limit);
     sfxBus = bus(level('sfx')); sfxBus.connect(limit);
     ambBus = bus(level('amb')); calmer = bus(1); ambBus.connect(calmer).connect(limit);
-    load('effects.mp3').then(b => { effects = b; return load('fires.mp3'); }).then(b => { fires = b; }, () => {}); around();
+    load('effects.mp3').then(b => { effects = b; return load('fires.mp3'); }).then(b => { fires = b; return hand('fx', effects); }).then(() => hand('fires', fires)).catch(() => {}); around();
   }
   // The airs of the companions, the drum roll of the winner and the clapping paws: wanted at the end of a game only.
-  const finery = () => airs || load('airs.mp3').then(b => { airs = b; }, () => {});
+  const finery = () => airs || load('airs.mp3').then(b => { airs = b; return hand('airs', b); }, () => {});
 
   /* ---------- Music ---------- */
   const loudness = i => i <= heat ? 1 : 0;
@@ -102,8 +103,8 @@ const Sound = (() => {
     endRush(); const mine = hurry = {}, until = performance.now() + secs * 1000;
     load('music-rush.mp3').then(buffer => {
       const left = (until - performance.now()) / 1000; if (hurry !== mine || left < .3) return;
-      const source = ctx.createBufferSource(), gain = ctx.createGain(), at = ctx.currentTime; source.buffer = buffer;
-      gain.gain.setValueAtTime(0, at); gain.gain.linearRampToValueAtTime(1, at + .25); source.connect(gain).connect(musicBus); source.start(at, Sounds.pad + RUSH - left);
+      const source = ctx.createBufferSource(), gain = ctx.createGain(), at = ctx.currentTime, late = Math.min(left - .2, onTV ? delay(ctx) / 1000 : 0); source.buffer = buffer; // on a slow TV it is started further in, so that it is heard on time
+      gain.gain.setValueAtTime(0, at); gain.gain.linearRampToValueAtTime(1, at + .25); source.connect(gain).connect(musicBus); source.start(at, Sounds.pad + RUSH - left + late);
       Object.assign(mine, { source, gain, end: at + left }); song(0);
     }, () => { if (hurry === mine) { hurry = null; } });
   }
@@ -134,8 +135,42 @@ const Sound = (() => {
     around(); if (moved && songs[wanted] && now && now.place !== where(wanted)) start(wanted);
   }
 
+  /* ---------- Sounds the TV app plays itself ---------- */
+  // On a TV, what the page plays can be heard up to a second late. The app has a quicker way out for short sounds: each is
+  // handed over once, as it would have sounded here, and kept there. Until a sound is there, the page plays it.
+  const App = onTV && window.TangleApp?.soundPlay ? window.TangleApp : null;
+  let handed = false, quickest = null;
+  const native = (group, name, vol, rate = 1) => {
+    if (!handed) return 0;
+    if (quickest === null) { const known = App.soundDelays(); if (known) quickest = Math.min(...known.split('_').map(x => +x.split('-')[1]).filter(n => n >= 0)); } // Infinity when the device can't tell
+    if (quickest !== null && quickest < Infinity && ctx.outputLatency && quickest > delay(ctx) - 60) return 0; // no quicker than the page
+    try { return App.soundPlay(`${group}-${name}`, Math.min(1, vol * level('sfx')), rate); } catch { handed = false; return 0; }
+  };
+  async function wav(buffer, from, long) {
+    const rate = long > 5 ? 32000 : ctx.sampleRate, n = Math.ceil(long * rate); // the app takes up to 1 MB for each
+    const off = new OfflineAudioContext(2, n, rate), s = off.createBufferSource(); s.buffer = buffer; s.connect(limiter(off)).connect(off.destination); s.start(0, from, long);
+    const out = await off.startRendering(), l = out.getChannelData(0), r = out.getChannelData(1), v = new DataView(new ArrayBuffer(44 + n * 4)), text = (at, t) => [...t].forEach((c, i) => v.setUint8(at + i, c.charCodeAt(0)));
+    text(0, 'RIFF'); v.setUint32(4, 36 + n * 4, true); text(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 2, true); v.setUint32(24, rate, true); v.setUint32(28, rate * 4, true); v.setUint16(32, 4, true); v.setUint16(34, 16, true); text(36, 'data'); v.setUint32(40, n * 4, true);
+    for (let i = 0; i < n; i++) { v.setInt16(44 + i * 4, Math.max(-1, Math.min(1, l[i])) * 32767, true); v.setInt16(46 + i * 4, Math.max(-1, Math.min(1, r[i])) * 32767, true); }
+    const b = new Uint8Array(v.buffer); let t = ''; for (let i = 0; i < b.length; i += 32768) t += String.fromCharCode.apply(null, b.subarray(i, i + 32768)); return btoa(t);
+  }
+  // Once for each TV, the numbers go to the home server's own log.
+  async function tell() {
+    for (let i = 0; i < 25 && !App.soundDelays(); i++) await nap(1000);
+    const d = App.soundDelays() || 'none'; if (Local.get('tvApp', '') !== d) { Local.set('tvApp', d); fetch(`health?sound=app_${d}_page-${delay(ctx)}`).catch(() => {}); }
+  }
+  async function hand(group, buffer) {
+    if (!App || !buffer) return;
+    try {
+      if (!handed) { let h = 5381; for (const c of JSON.stringify(Sounds) + buffer.length + ctx.sampleRate) h = (h * 33 ^ c.charCodeAt(0)) >>> 0; if (!App.soundsOpen('v1-' + h.toString(36))) return; handed = true; tell(); }
+      for (const [name, [from, long]] of Object.entries(Sounds[group])) if (!App.soundHave(`${group}-${name}`)) { App.soundTake(`${group}-${name}`, await wav(buffer, from, long)); await nap(30); }
+    } catch (e) { console.warn('sounds stay in the page', e); }
+  }
+
   /* ---------- Effects ---------- */
   function hit(name, { vol = 1, rate = 1, wait = 0 } = {}) {
+    if (handed && wait) return void setTimeout(() => { if (sfxOn && ctx.state === 'running') hit(name, { vol, rate }); }, wait * 1000);
+    if (native('fx', name, vol, rate)) return;
     const s = ctx.createBufferSource(), g = ctx.createGain(), [from, long] = Sounds.fx[name];
     s.buffer = effects; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g).connect(sfxBus); s.start(ctx.currentTime + wait, from, long);
   }
@@ -158,6 +193,7 @@ const Sound = (() => {
   // One of the pieces that come with the end of a game. Without them the fanfare does.
   function piece(name, { vol = 1, wait = 0 } = {}) {
     if (!airs) { finery(); return false; }
+    if (!wait && native('airs', name, vol)) return true;
     const s = ctx.createBufferSource(), g = ctx.createGain(), [from, long] = Sounds.airs[name]; s.buffer = airs; g.gain.value = vol; s.connect(g).connect(sfxBus); s.start(ctx.currentTime + wait, from, long); return true;
   }
   Object.assign(fx, {
@@ -171,8 +207,9 @@ const Sound = (() => {
   let blast = null;
   function burst(name, vol) {
     if (!fires) return false;
+    const now = native('fires', name, vol); if (now) { if (blast?.app) App.soundVolume(blast.app, .12); blast = { app: now }; return true; }
     const s = ctx.createBufferSource(), g = ctx.createGain(), [from, long] = Sounds.fires[name], t = ctx.currentTime; s.buffer = fires; g.gain.value = vol; s.connect(g).connect(sfxBus); s.start(t, from, long);
-    if (blast) { blast.gain.cancelScheduledValues(t); blast.gain.setTargetAtTime(0, t, .18); } blast = g; return true;
+    if (blast?.gain) { blast.gain.cancelScheduledValues(t); blast.gain.setTargetAtTime(0, t, .18); } blast = g; return true;
   }
   Object.assign(fx, {
     fire: (n, vol = 1) => { n = cap(n, 8); if (n > 3 && burst(n, vol) && n > 6) lead(1.6, .5); },
