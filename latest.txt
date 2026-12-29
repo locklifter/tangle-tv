@@ -1,7 +1,7 @@
-code=8
-name=1.7
-file=tangle-tv-1.7.apk
-size=11715264
-sha256=80e5ca70a63730f9ed305f85d93dadd3fdbe78ee7aedcff207866f2d3f935a68
-notes.fr=Huit chiens se joignent aux chats, chacun avec son jappement.
-notes.en=Eight dogs join the cats, each with its own bark.
+code=9
+name=1.8
+file=tangle-tv-1.8.apk
+size=11719485
+sha256=1011876137bf0f054d25f60e37bc6d32cfa2b400ce1fa4d9457a02a40831432f
+notes.fr=Les parties passent par ton site web. Sans lui, la télé prend le relais.
+notes.en=Parties go through your website. Without it, the TV takes over.

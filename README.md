@@ -1,6 +1,6 @@
 # Tangle pour la télé
 
-Un jeu de mots pour Google TV et Android TV : la télé montre la grille, chacun joue avec son téléphone sur le même Wi-Fi.
+Un jeu de mots pour Google TV et Android TV : la télé montre la grille, chacun joue avec son téléphone. Les parties passent par le site web du jeu, ou par la télé elle-même si le site ne répond pas.
 
 - `tangle-tv-*.apk` : l'application à installer.
 - `latest.txt` : la version la plus récente. L'application le lit pour proposer ses mises à jour.
