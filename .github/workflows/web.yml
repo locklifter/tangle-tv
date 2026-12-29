@@ -16,11 +16,11 @@ jobs:
     env:
       IMAGE: ghcr.io/${{ github.repository_owner }}/tangle
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: docker build --label org.opencontainers.image.source=https://github.com/${{ github.repository }} -t "$IMAGE:latest" -t "$IMAGE:${GITHUB_SHA::12}" web
       - name: Check that it runs
         run: |
-          docker run -d --name t --read-only --cap-drop ALL -p 4646:4646 "$IMAGE:latest"
+          docker run -d --name tangle-check --read-only --cap-drop ALL -p 4646:4646 "$IMAGE:latest"
           for i in $(seq 20); do curl -fs localhost:4646/health && break; sleep 1; done
           curl -fs --compressed localhost:4646/ | grep -q app.webmanifest
           curl -fs --compressed localhost:4646/sw.js | grep -q '"app.js"'
