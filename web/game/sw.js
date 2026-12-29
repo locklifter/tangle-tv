@@ -12,8 +12,8 @@ async function fill(list) {
     await store.put(key(f, mark), r);
   }));
 }
-const ASKED = /^(def|place)-/; // the meanings of words and the places to win are kept once they have been used
-const all = Object.entries(FILES), later = all.filter(([f]) => LATER.test(f)), first = all.filter(([f]) => !LATER.test(f) && !ASKED.test(f));
+const ASKED = /^(def|place|amb)-|^music-(lobby|play)-(forest|beach|chalet|space)/; // the meanings of words, and the pictures and sounds of places, are kept once they have been used
+const all = Object.entries(FILES), later = all.filter(([f]) => LATER.test(f) && !ASKED.test(f)), first = all.filter(([f]) => !LATER.test(f) && !ASKED.test(f));
 self.addEventListener('install', e => e.waitUntil(fill(first).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil((async () => {
   const store = await caches.open(STORE), wanted = new Set(all.map(([f, mark]) => key(f, mark)));

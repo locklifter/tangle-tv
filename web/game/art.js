@@ -44,17 +44,19 @@ const Art = (() => {
       idle: eyes + f('calm' + m), happy: f('up' + e) + f('smile' + m) + lick, love: f('hearts') + f('smile' + m) + lick,
       laugh: f('up' + e) + f('laugh' + m) + tear + `<g transform="translate(120) scale(-1 1)">${tear}</g>`,
       shock: f('wide') + f('oh'), angry: eyes + f('cross' + e) + f('frown' + m), sad: eyes + f('worry' + e) + f('frown' + m) + tear,
-      sleep: f('down' + e) + f('calm' + m),
+      sleep: f('down' + e) + f('calm' + m), yawn: f('down' + e) + f('oh'), nervous: f('wide') + f('frown' + m),
     };
     return Object.entries(moods).map(([k, v]) => `<g class="m m-${k}">${v}</g>`).join('') + (dog ? part('cat' + index(i), 'nose') : f('nose'));
   }
   // look: what the companion wears, as [hat, glasses, neck], each a number or 0 (see wear.js).
   const worn = (look, slot, x, y) => { const name = 'hgn'[slot] + (look?.[slot] || 0); return Sprites.wear[2][name] ? `<g class="worn w${'hgn'[slot]}" transform="translate(${x} ${y})${slot ? '' : ' scale(.94)'}">${part('wear', name)}</g>` : ''; };
   const headArt = (i, tuft, look = null, hats = true) => { const top = hats ? worn(look, 0, 60, 26) : ''; return `<g class="head">${part('cat' + index(i), 'head')}${tuft && !top ? part('cat' + index(i), 'tuft') : ''}${face(i)}${worn(look, 1, 60, 66)}${top}</g>`; };
+  // Two paws, tucked away until a pose in style.css (data-paws) brings them out: to clap, scratch, think or hide the eyes.
+  const paws = i => `<g class="paws">${['l', 'r'].map(s => `<g class="paw ${s}">${part('paws', 'p' + index(i))}</g>`).join('')}</g>`;
   function cat(i, mood = 'idle', wins = 0, look = null) {
     const s = 'cat' + index(i), behind = look?.[2] === 8 || look?.[2] === 9; // the cape and the wings are on the back
     return `<svg class="cat" data-mood="${mood}" viewBox="0 0 120 140" overflow="visible" aria-hidden="true"><ellipse class="ground" cx="62" cy="136" rx="50" ry="6"/>
-      <g class="bob">${behind ? worn(look, 2, 60, 98) : ''}<g class="tail">${part(s, 'tail')}</g>${part(s, 'body')}${behind ? '' : worn(look, 2, 60, 98)}${headArt(i, !wins, look, !wins)}${wins ? hat(wins) : ''}</g></svg>`;
+      <g class="bob">${behind ? worn(look, 2, 60, 98) : ''}<g class="tail">${part(s, 'tail')}</g>${part(s, 'body')}${behind ? '' : worn(look, 2, 60, 98)}${headArt(i, !wins, look, !wins)}${wins ? hat(wins) : ''}${paws(i)}</g></svg>`;
   }
   const head = (i, mood, look = null) => `<svg class="cat headonly" data-mood="${mood}" viewBox="1 5 118 95" aria-hidden="true">${headArt(i, true, look, false)}</svg>`;
 
@@ -79,13 +81,15 @@ const Art = (() => {
   const tray = size => `<image class="tray" href="tray${size}${day() ? 'd' : 'n'}.webp" x="-.26" y="-.26" width="${size + .52}" height="${size + .52}"/>`;
   const tile = (i, x, y) => `<g class="plain">${part(sheet(), 'abc'[i % 3], x, y)}</g><g class="lit">${part(sheet(), 'on', x, y)}</g>`;
   const glyph = (l, x, y) => part(sheet(), l, x, y);
+  // A knitted cord. Its colour tells how long the word is, up to seven letters and more, when it has every colour.
+  const cordOf = n => n < 3 ? 'a' : n > 6 ? 'f' : 'bcde'[n - 3];
   function yarn(points, tip) {
-    const s = sheet(), out = [];
-    points.slice(1).forEach(([x, y], k) => { const [a, b] = points[k]; out.push(`<g transform="translate(${a} ${b}) rotate(${Math.round(Math.atan2(y - b, x - a) * 180 / Math.PI)})">${part(s, x !== a && y !== b ? 'r2' : 'r1')}</g>`); });
+    const c = cordOf(points.length), out = [];
+    points.slice(1).forEach(([x, y], k) => { const [a, b] = points[k]; out.push(`<g transform="translate(${a} ${b}) rotate(${Math.round(Math.atan2(y - b, x - a) * 180 / Math.PI)})">${part('yarn', c + (x !== a && y !== b ? 2 : 1))}</g>`); });
     if (tip && points.length) {
-      // The loose end is cut from the short strand to the length needed, with a pom-pom at the end.
-      const [a, b] = points.at(-1), dx = tip[0] - a, dy = tip[1] - b, len = Math.min(1, Math.hypot(dx, dy)), [W, H, all] = Sprites[s], [x, y, w, h, sx, sy, sw, sh] = all.r1, k = (len - x) / w;
-      out.push(`<g transform="translate(${a} ${b}) rotate(${(Math.atan2(dy, dx) * 180 / Math.PI).toFixed(1)})"><svg x="${x}" y="${y}" width="${w * k}" height="${h}" viewBox="${sx} ${sy} ${sw * k} ${sh}" preserveAspectRatio="none"><image href="${s}.webp" width="${W}" height="${H}"/></svg></g>${part(s, 'tip', tip[0], tip[1])}`);
+      // The loose end is cut from the short cord to the length needed, with a pom-pom at the end.
+      const [a, b] = points.at(-1), dx = tip[0] - a, dy = tip[1] - b, len = Math.min(1, Math.hypot(dx, dy)), [W, H, all] = Sprites.yarn, [x, y, w, h, sx, sy, sw, sh] = all[c + 1], k = (len - x) / w;
+      out.push(`<g transform="translate(${a} ${b}) rotate(${(Math.atan2(dy, dx) * 180 / Math.PI).toFixed(1)})"><svg x="${x}" y="${y}" width="${w * k}" height="${h}" viewBox="${sx} ${sy} ${sw * k} ${sh}" preserveAspectRatio="none"><image href="yarn.webp" width="${W}" height="${H}"/></svg></g>${part('yarn', c + 't', tip[0], tip[1])}`);
     }
     return out.join('');
   }
@@ -118,10 +122,29 @@ const Art = (() => {
     const onSill = { spring: put('tulips', mid - 95, sill, .8), summer: put('starfish', mid - 95, sill, 1.1), autumn: put('gourd', mid - 95, sill, .7) }[now] || '';
     return `${snowy ? glass(white) : ''}${glass(`<g class="air">${air}</g>`)}${snowy ? glass(put('snow', mid, y1 + 2, 2.1), true) : ''}${onSill}${near}`;
   }
+  // What moves in a place: every piece is a picture of its own that only slides, turns or fades, so a TV box can keep up.
+  const nights = l => l === 'day' ? 'day' : 'night party';
+  const liveFiles = (place, tall, light) => Object.keys(Sprites.live[place][tall ? 'tall' : 'wide'][light]).map(n => `place-${place}-${n}-${light}-${tall ? 'tall' : 'wide'}.webp`);
+  function alive(place, tall) {
+    const shape = tall ? 'tall' : 'wide', many = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join(''), at = (x, y, w, h) => `left:${x}%;top:${y}%;width:${w}%;height:${h}%`;
+    const light = l => {
+      const all = Sprites.live[place][shape][l], pic = (n, cls = n, extra = '') => `<img class="${cls}" alt="" src="place-${place}-${n}-${l}-${shape}.webp" style="${at(...all[n])}${extra}">`, night = l === 'night';
+      const shooting = night || place === 'space' ? `<i class="shoot" style="${at(tall ? 70 : 62, 6, tall ? 26 : 12, .4)}"></i><i class="shoot b" style="${at(tall ? 50 : 34, 12, tall ? 26 : 12, .4)}"></i>` : '';
+      const sparks = (n, top, high) => many(n, i => `<i class="spark" style="--i:${i};left:${(i * 37 + 9) % 97}%;top:${top + (i * 53 % 100) / 100 * high}%"></i>`);
+      const wave = n => { const [x, y, w, h] = all[n]; return `<img class="${n} wave" alt="" src="place-${place}-${n}-${l}-${shape}.webp" style="${at(x - 2, y, w + 4, h)}">`; };
+      return {
+        beach: () => pic('cloud', 'cloudy') + pic('cloud2', 'cloudy slow') + shooting + wave('wave0') + `<div class="sail">${pic('boat')}</div>` + wave('wave1') + wave('wave2') + wave('wave3') + pic('front'),
+        forest: () => pic('cloud', 'cloudy') + shooting + (night ? sparks(12, 52, 36) : many(3, i => `<svg class="moth" style="--i:${i};left:${[18, 47, 74][i]}%;top:${[58, 50, 62][i]}%;width:${tall ? 17 : 8}%" viewBox="-60 -60 120 120">${part('season', 'butterfly')}</svg>`)),
+        space: () => shooting + sparks(9, 4, 50) + pic('saturn') + pic('earth') + pic('moon') + `<div class="ship">${pic('flame')}${pic('rocket')}</div>`,
+        chalet: () => { const [x0, y0, x1, y1] = tall ? [40, 16, 90, 39.47] : [64.06, 12.04, 92.71, 54.63], [fx, fy, fw, fh] = all.fire1; return `<div class="pane" style="${at(x0, y0, x1 - x0, y1 - y0)}">${many(14, i => `<i class="flake" style="--i:${i};left:${(i * 29 + 4) % 97}%"></i>`)}</div>` + `<i class="blaze" style="${at(fx - fw * 1.8, fy - fh * .5, fw * 4.6, fh * 2)}"></i>` + pic('fire0') + pic('fire1') + pic('fire2'); },
+      }[place]();
+    };
+    return `<div class="alive ${shape} in-${place}">${['day', 'night'].map(l => `<div class="lay ${nights(l)}">${light(l)}</div>`).join('')}</div>`;
+  }
   function room(tall, place = '') {
     const [w, h] = tall ? [1000, 1875] : [1920, 1080], shape = tall ? 'tall' : 'wide', [cx, cy, k] = tall ? [592, 440, .62] : [306, 232, .84], [sx, sy, sw, sh] = tall ? [420, 330, 470, 520] : [130, 120, 520, 530];
     // Each light is its own layer, so that changing the scene is only a fade between finished pictures.
-    if (place) { const h = tall ? 1875 : 1080, w = tall ? 1000 : 1920; return `${['day', 'night', 'party'].map(n => `<div class="lay ${n}" style="background-image:url(place-${place}-${n === 'day' ? 'day' : 'night'}-${tall ? 'tall' : 'wide'}.webp)"></div>`).join('')}<svg class="garland" viewBox="0 0 ${w} 170" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><defs><radialGradient id="bulb"><stop stop-color="#fff0b0" stop-opacity=".85"/><stop offset=".4" stop-color="#ffe49a" stop-opacity=".35"/><stop offset="1" stop-color="#ffe49a" stop-opacity="0"/></radialGradient></defs>${garland(w, 26, 58, tall ? 9 : 17)}</svg>`; }
+    if (place) { const h = tall ? 1875 : 1080, w = tall ? 1000 : 1920; return `${['day', 'night', 'party'].map(n => `<div class="lay ${n}" style="background-image:url(place-${place}-${n === 'day' ? 'day' : 'night'}-${tall ? 'tall' : 'wide'}.webp)"></div>`).join('')}${alive(place, tall)}<svg class="garland" viewBox="0 0 ${w} 170" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><defs><radialGradient id="bulb"><stop stop-color="#fff0b0" stop-opacity=".85"/><stop offset=".4" stop-color="#ffe49a" stop-opacity=".35"/><stop offset="1" stop-color="#ffe49a" stop-opacity="0"/></radialGradient></defs>${garland(w, 26, 58, tall ? 9 : 17)}</svg>`; }
     const lay = name => `<div class="lay ${name}" style="background-image:url(room-${name}-${shape}.webp)"></div>`;
     // The cloud and the stars are outside: they only show through the two upper panes, between the curtains (see room.py).
     const mid = sx + sw / 2, low = sy + .47 * sh - 11, levels = Array.from({ length: 9 }, (_, i) => sy + (low - sy) * i / 8);
@@ -141,9 +164,9 @@ const Art = (() => {
   // The first screen waits for these, so that nothing pops in half drawn.
   const load = src => new Promise(done => { const im = new Image(); im.onload = im.onerror = done; im.src = src; });
   const choice = Local.get('light', 'auto'), hour = new Date().getHours(), first = choice === 'day' || (choice !== 'night' && hour >= 7 && hour < 19) ? 'day' : 'night'; // the light the game opens in
-  const ready = Promise.all(['faces', 'cat0', 'cat8', 'tiles-' + first, 'tray4' + first[0], 'logo', 'balls', 'bits', `room-${first}-${innerHeight > innerWidth ? 'tall' : 'wide'}`].map(n => load(n + '.webp')));
+  const ready = Promise.all(['yarn', 'paws', 'faces', 'cat0', 'cat8', 'tiles-' + first, 'tray4' + first[0], 'logo', 'balls', 'bits', `room-${first}-${innerHeight > innerWidth ? 'tall' : 'wide'}`].map(n => load(n + '.webp')));
   // The rest follows while people read the first screen.
-  ready.then(() => { for (const n of ['cat1', 'cat2', 'cat3', 'cat4', 'cat5', 'cat6', 'cat7', 'cat9', 'cat10', 'cat11', 'cat12', 'cat13', 'cat14', 'cat15', 'cat16', 'cat17', 'wear', 'season', 'crowns', 'tiles-day', 'tray4d', 'tiles-night', 'tray4n', 'tray5n']) load(n + '.webp'); });
+  ready.then(() => { for (const n of ['cat1', 'cat2', 'cat3', 'cat4', 'cat5', 'cat6', 'cat7', 'cat9', 'cat10', 'cat11', 'cat12', 'cat13', 'cat14', 'cat15', 'cat16', 'cat17', 'wear', 'season', 'crowns', 'tiles-day', 'tray4d', 'tiles-night', 'tray4n', 'tray5n', 'curtain-day', 'curtain-night']) load(n + '.webp'); });
   // Small drawings for the modes, the tabs and the options, in the colours of the game.
   const ICONS = {
     day: n => `<rect x="6" y="10" width="52" height="48" rx="11" fill="#fffaf0" stroke="#d9c3a4" stroke-width="2.500"/><path d="M6 25V21a11 11 0 0 1 11-11h30a11 11 0 0 1 11 11v4z" fill="#e2593f"/><path d="M20 5v10M44 5v10" stroke="#8c6b5a" stroke-width="5" stroke-linecap="round"/><path d="M12 53h40" stroke="#e9b9a8" stroke-width="2" stroke-dasharray="4 4" stroke-linecap="round"/><text x="32" y="48" text-anchor="middle" font-size="23" fill="#3b2c3f" style="font-family:var(--round)">${n}</text>`,
@@ -160,5 +183,5 @@ const Art = (() => {
   const mug = (x, y, r, c) => `<path d="M${x - r} ${y}l1-${r * 1.4} ${r * .8} ${r * .6}h${r * .4}l${r * .8}-${r * .6} 1 ${r * 1.4}z" fill="${c}"/><circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/><circle cx="${x - r * .35}" cy="${y}" r="${r * .14}" fill="#3b2c3f"/><circle cx="${x + r * .35}" cy="${y}" r="${r * .14}" fill="#3b2c3f"/>`;
   const icon = (id, n) => `<svg class="modeicon" viewBox="0 0 64 64" aria-hidden="true">${ICONS[id](n)}</svg>`;
   const wearIcon = id => { const [x, y, w, h] = Sprites.wear[2][id]; return `<svg class="wearicon" viewBox="${x} ${y} ${w} ${h}" aria-hidden="true">${part('wear', id)}</svg>`; };
-  return { wearIcon, icon, season, cats, order, at, cat, head, ball, room, hat, hatSize, crownIcon, crownNames, crownLevel, wools, tile, glyph, tray, yarn, logo, ready };
+  return { liveFiles, load, wearIcon, icon, season, cats, order, at, cat, head, ball, room, hat, hatSize, crownIcon, crownNames, crownLevel, wools, tile, glyph, tray, yarn, logo, ready };
 })();

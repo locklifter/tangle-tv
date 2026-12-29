@@ -1,24 +1,28 @@
 // The music and the effects are recordings of real instruments (see make_sound.py). Playing them back costs very little,
 // so they stay clean on a slow device such as a TV box. Music and effects share one scale, so a swiped word is in tune.
 const Sound = (() => {
-  let ctx, musicBus, sfxBus, duck;
-  let musicOn = Local.get('music', true), sfxOn = Local.get('sfx', true);
+  let ctx, musicBus, sfxBus, ambBus, duck, calmer;
+  let musicOn = Local.get('music', true), sfxOn = Local.get('sfx', true), ambOn = Local.get('amb', true);
   // How loud, from 0 to 10. 8 is how loud everything was recorded to be.
-  const step = v => Number.isFinite(+v) ? Math.max(0, Math.min(10, Math.round(+v))) : 8, volume = { music: step(Local.get('musicVol', 8)), sfx: step(Local.get('sfxVol', 8)) };
-  const level = kind => (kind === 'music' ? musicOn : sfxOn) ? LEVEL[kind] * (volume[kind] / 8) ** 1.5 : 0;
+  const step = v => Number.isFinite(+v) ? Math.max(0, Math.min(10, Math.round(+v))) : 8, volume = { music: step(Local.get('musicVol', 8)), sfx: step(Local.get('sfxVol', 8)), amb: step(Local.get('ambVol', 6)) };
+  const level = kind => ({ music: musicOn, sfx: sfxOn, amb: ambOn })[kind] ? LEVEL[kind] * (volume[kind] / 8) ** 1.5 : 0;
   let wanted = null, heat = 0, now = null, asleep = false;
   // What each song is made of. The layers of "play" run together and come in as the clock runs down.
   const songs = { lobby: ['lobby'], play: ['play-a', 'play-b', 'play-c'], results: ['results'] };
+  // Each place has its own music, but for the results. A place whose music doesn't load gets the living room's.
+  let place = '', night = false; const without = {};
+  const where = song => place && !without[place] && Sounds.songs['lobby-' + place] && song !== 'results' ? place : '';
+  const files = (song, w) => songs[song].map(p => w ? p.replace(/^(lobby|play)/, '$1-' + w) : p);
   const after = { lobby: 'play', play: 'results' }; // the song to have ready next
-  const LEVEL = { music: .85, sfx: .95 };
+  const LEVEL = { music: .85, sfx: .95, amb: 1 };
 
   /* ---------- Files ---------- */
   const bytes = {}, decoded = {};
   const get = file => bytes[file] ||= fetch(file).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).catch(e => { delete bytes[file]; throw e; });
   // Decoding empties the bytes it is given, so they are only kept until then.
   const load = file => decoded[file] ||= get(file).then(b => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no))).catch(e => { delete bytes[file]; delete decoded[file]; throw e; });
-  const parts = song => Promise.all(songs[song].map(p => load(`music-${p}.mp3`)));
-  let effects = null;
+  const parts = (song, w = where(song)) => Promise.all(files(song, w).map(p => load(`music-${p}.mp3`)));
+  let effects = null, airs = null;
   get('effects.mp3').catch(() => {});
 
   function build() {
@@ -28,8 +32,11 @@ const Sound = (() => {
     const bus = v => { const g = ctx.createGain(); g.gain.value = v; return g; };
     musicBus = bus(level('music')); duck = bus(1); musicBus.connect(duck).connect(limit);
     sfxBus = bus(level('sfx')); sfxBus.connect(limit);
-    load('effects.mp3').then(b => { effects = b; }, () => {});
+    ambBus = bus(level('amb')); calmer = bus(1); ambBus.connect(calmer).connect(limit);
+    load('effects.mp3').then(b => { effects = b; }, () => {}); around();
   }
+  // The airs of the companions, the drum roll of the winner and the clapping paws: wanted at the end of a game only.
+  const finery = () => airs || load('airs.mp3').then(b => { airs = b; }, () => {});
 
   /* ---------- Music ---------- */
   const loudness = i => i <= heat ? 1 : 0;
@@ -41,18 +48,22 @@ const Sound = (() => {
   async function start(name) {
     stop();
     if (!songs[name]) return;
-    let buffers; try { buffers = await parts(name); } catch { return; }
-    if (wanted !== name || now) return; // another song was asked for meanwhile
+    const w = where(name); let buffers; try { buffers = await parts(name, w); } catch { if (w) { without[w] = true; if (wanted === name && !now) start(name); } return; }
+    if (wanted !== name || now || where(name) !== w) return; // another song was asked for meanwhile
+    const late = quiet - performance.now(); if (late > 30) { clearTimeout(waiting); waiting = setTimeout(() => { if (wanted === name && !now) start(name); }, late); return; }
     const gain = ctx.createGain(), at = ctx.currentTime + .06; gain.gain.setValueAtTime(0, at); gain.gain.linearRampToValueAtTime(1, at + .15); gain.connect(musicBus);
     const layers = buffers.map((buffer, i) => {
-      const source = ctx.createBufferSource(), g = ctx.createGain(), long = Sounds.songs[songs[name][i]];
+      const source = ctx.createBufferSource(), g = ctx.createGain(), long = Sounds.songs[files(name, w)[i]];
       source.buffer = buffer; source.loop = true; source.loopStart = Sounds.pad; source.loopEnd = Sounds.pad + long;
       g.gain.value = loudness(i); source.connect(g).connect(gain); source.start(at, Sounds.pad); return { source, gain: g };
     });
-    now = { name, gain, layers }; paint();
+    now = { name, gain, layers, place: w }; paint(); if (name !== 'lobby') finery();
     if (after[name]) parts(after[name]).catch(() => {});
     if (name !== 'results') load('music-rush.mp3').catch(() => {});
   }
+  // No music for a while: a big moment has the room to itself.
+  let quiet = 0, waiting = 0;
+  function hold(secs) { quiet = performance.now() + secs * 1000; }
   // The last seconds bring in every layer, a little faster and a little higher.
   function paint() {
     if (!now) return;
@@ -77,8 +88,29 @@ const Sound = (() => {
   }
   function music(name) {
     if (wanted === name) return;
-    wanted = name; heat = 0;
-    if (ctx) start(name);
+    wanted = name; heat = 0; clearTimeout(waiting); if (name !== 'results' && name !== 'none') quiet = 0;
+    if (ctx) { start(name); around(); }
+  }
+
+  /* ---------- The sound of the place ---------- */
+  // Waves, birds, the fire: soft, under everything, and only on the device that also has the music.
+  let nature = null;
+  function around() {
+    if (!ctx) return;
+    const name = wanted === null ? '' : 'amb-' + (place || 'room') + (night && !['chalet', 'space'].includes(place) ? '-night' : '');
+    if ((nature?.name || '') === name) return;
+    const old = nature, mine = nature = name ? { name } : null;
+    if (old?.source) { old.gain.gain.setTargetAtTime(0, ctx.currentTime, .5); old.source.stop(ctx.currentTime + 2.5); }
+    if (mine) load(name + '.mp3').then(buffer => {
+      if (nature !== mine) return;
+      const source = ctx.createBufferSource(), gain = ctx.createGain(), t = ctx.currentTime; source.buffer = buffer; source.loop = true; source.loopStart = Sounds.pad; source.loopEnd = Sounds.pad + Sounds.ambLong;
+      gain.gain.setValueAtTime(0, t); gain.gain.linearRampToValueAtTime(1, t + 1.5); source.connect(gain).connect(ambBus); source.start(t, Sounds.pad); Object.assign(mine, { source, gain });
+    }, () => { if (nature === mine) nature = null; });
+  }
+  function goTo(p, dark) {
+    const moved = p !== place; if (!moved && dark === night) return;
+    place = p; night = dark; if (!ctx) return;
+    around(); if (moved && songs[wanted] && now && now.place !== where(wanted)) start(wanted);
   }
 
   /* ---------- Effects ---------- */
@@ -87,7 +119,8 @@ const Sound = (() => {
     s.buffer = effects; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g).connect(sfxBus); s.start(ctx.currentTime + wait, from, long);
   }
   // The music steps back for a big moment.
-  function lead(secs, to = .4) { const t = ctx.currentTime; duck.gain.cancelScheduledValues(t); duck.gain.setTargetAtTime(to, t, .05); duck.gain.setTargetAtTime(1, t + secs, .35); }
+  const lull = (secs, to) => { const t = ctx.currentTime; calmer.gain.cancelScheduledValues(t); calmer.gain.setTargetAtTime(to, t, .12); calmer.gain.setTargetAtTime(1, t + secs, .8); };
+  function lead(secs, to = .4) { lull(secs, .5); const t = ctx.currentTime; duck.gain.cancelScheduledValues(t); duck.gain.setTargetAtTime(to, t, .05); duck.gain.setTargetAtTime(1, t + secs, .35); }
   const cap = (n, top) => Math.max(0, Math.min(top, Math.floor(n)));
   const isDog = c => c === 17 || c > 7 && c < 16;
   const cat = (sound, c, o = {}) => hit((isDog(c) ? 'dog-' : 'cat-') + sound, { ...o, rate: [1, .78, 1.24, .86, 1.1, 1.34, .93, 1.05, .82, 1.12, 1, .9, 1.06, 1.36, .94, .76, .9, .88][c] ?? 1 });
@@ -101,6 +134,18 @@ const Sound = (() => {
     join: c => { hit('chime'); voice(c, 1, { wait: .25 }); }, pounce: (c, p) => { voice(c, p); hit('hop'); }, says: (c, p) => voice(c, p, { wait: .22, vol: .8 }),
     love: c => { cat('love', c); hit('sparkle'); }, laugh: c => cat('laugh', c), shock: c => cat('shock', c), angry: c => cat('angry', c), sad: c => cat('sad', c),
   };
+  // One of the pieces that come with the end of a game. Without them the fanfare does.
+  function piece(name, { vol = 1, wait = 0 } = {}) {
+    if (!airs) { finery(); return false; }
+    const s = ctx.createBufferSource(), g = ctx.createGain(), [from, long] = Sounds.airs[name]; s.buffer = airs; g.gain.value = vol; s.connect(g).connect(sfxBus); s.start(ctx.currentTime + wait, from, long); return true;
+  }
+  Object.assign(fx, {
+    // The breath before the winner. The great chord comes two seconds after the call.
+    tutti: () => { lead(5, 0); lull(5, 0); if (!piece('tutti')) hit('roll'); },
+    air: c => { const n = 'air' + (Sounds.airs['air' + c] ? c : 0); lead(Sounds.airs[n][1] - .6, .12); if (!piece(n)) fx.fanfare(); },
+    swish: () => hit('deal0', { rate: .45, vol: .9 }),
+    applause: () => { piece('paws', { vol: .8 }); },
+  });
   function play(name, ...args) { if (effects && sfxOn && ctx.state === 'running') fx[name] ? fx[name](...args) : hit(name); }
 
   function unlock() {
@@ -115,17 +160,20 @@ const Sound = (() => {
   document.addEventListener('visibilitychange', rest); addEventListener('pagehide', () => ctx?.suspend().catch(() => {})); addEventListener('pageshow', rest);
   const fade = (bus, v) => ctx && bus.gain.setTargetAtTime(v, ctx.currentTime, .08);
   return {
-    unlock, play, music,
+    unlock, play, music, hold, place: goTo, finery: () => { if (ctx) finery(); },
+    // Nothing at all to be heard, for so many seconds.
+    hush(secs) { if (ctx) { lead(secs, 0); lull(secs, 0); } },
     // The TV app goes quiet when another app takes the screen.
     sleep(quiet) { asleep = quiet; rest(); },
     heat(v) { if (v !== heat) { heat = v; if (ctx) paint(); } },
-    get musicOn() { return musicOn; }, get sfxOn() { return sfxOn; },
+    get musicOn() { return musicOn; }, get sfxOn() { return sfxOn; }, get ambOn() { return ambOn; },
+    setAmb(v) { ambOn = v; Local.set('amb', v); fade(ambBus, level('amb')); },
     setMusic(v) { musicOn = v; Local.set('music', v); fade(musicBus, level('music')); },
     setSfx(v) { sfxOn = v; Local.set('sfx', v); fade(sfxBus, level('sfx')); },
     rush, get volume() { return { ...volume }; },
     // Choosing a volume also turns the sound back on.
-    setVolume(kind, v) { volume[kind] = step(v); Local.set(kind + 'Vol', volume[kind]); if (kind === 'music') { musicOn = true; Local.set('music', true); } else { sfxOn = true; Local.set('sfx', true); } fade(kind === 'music' ? musicBus : sfxBus, level(kind)); },
+    setVolume(kind, v) { volume[kind] = step(v); Local.set(kind + 'Vol', volume[kind]); if (kind === 'music') musicOn = true; else if (kind === 'amb') ambOn = true; else sfxOn = true; Local.set(kind, true); fade({ music: musicBus, sfx: sfxBus, amb: ambBus }[kind], level(kind)); },
     // For tests: what is playing now.
-    get state() { return { ctx: ctx?.state, song: now?.name || null, heat, effects: !!effects, rush: hurry?.source ? +(hurry.end - ctx.currentTime).toFixed(2) : null, gains: ctx && [musicBus.gain.value, sfxBus.gain.value], names: Object.keys(fx) }; },
+    get state() { return { ctx: ctx?.state, song: now?.name || null, heat, effects: !!effects, airs: !!airs, place: now?.place, nature: nature?.source ? nature.name : null, quiet: Math.max(0, quiet - performance.now()), rush: hurry?.source ? +(hurry.end - ctx.currentTime).toFixed(2) : null, gains: ctx && [musicBus.gain.value, sfxBus.gain.value, ambBus.gain.value], names: Object.keys(fx) }; },
   };
 })();

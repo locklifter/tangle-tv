@@ -51,14 +51,16 @@ Local.set('me', me);
 /* ---------- The room, the music and the cats ---------- */
 const bg = document.getElementById('room');
 // The place behind the game: the living room, or one of those won on the journey. A new picture shows once it has loaded.
-let place = Local.get('place', ''), placeNow = place, roomKey = '';
+const known = p => Sprites.live[p] ? p : ''; // an unknown place is the living room
+let place = known(Local.get('place', '')), placeNow = place, roomKey = '';
 const drawRoom = () => {
   const tall = innerHeight > innerWidth, key = tall + placeNow; if (roomKey === key) return;
   roomKey = key; const show = () => { if (roomKey === key) { bg.innerHTML = Art.room(tall, placeNow); document.body.dataset.place = placeNow; } };
   if (!placeNow) return show();
-  const im = new Image(); im.onload = show; im.onerror = () => { if (roomKey === key) { placeNow = ''; drawRoom(); } }; im.src = `place-${placeNow}-${isDay() ? 'day' : 'night'}-${tall ? 'tall' : 'wide'}.webp`;
+  const im = new Image(); im.onload = show; im.onerror = () => { if (roomKey === key) { placeNow = ''; drawRoom(); } }; 
+  Promise.all(Art.liveFiles(placeNow, tall, isDay() ? 'day' : 'night').map(Art.load)).then(() => { im.src = `place-${placeNow}-${isDay() ? 'day' : 'night'}-${tall ? 'tall' : 'wide'}.webp`; });
 };
-const goTo = p => { placeNow = p; drawRoom(); };
+const goTo = p => { placeNow = known(p); drawRoom(); Sound.place(placeNow, !isDay()); };
 const placesWon = () => [...new Set([...Quest.won(), ...Local.get('placesHome', [])])].filter(id => Quest.worlds.some(w => w.id === id));
 const placeName = id => T(Quest.worlds.find(w => w.id === id)?.name || 'The living room');
 function paintPlace() {
@@ -73,7 +75,7 @@ function setPlace(id) { const had = document.activeElement?.closest?.('#places')
 // The light: day, night, or by the clock of this device. Without a choice, the clock decides.
 let light = Local.get('light', 'auto');
 const isDay = () => light === 'day' || (light !== 'night' && new Date().getHours() >= 7 && new Date().getHours() < 19);
-drawRoom(); addEventListener('resize', drawRoom);
+drawRoom(); addEventListener('resize', drawRoom); Sound.place(placeNow, !isDay());
 const lightOf = stage => isDay() ? 'day' : stage === 'party' ? 'party' : 'night';
 function setLight(v) {
   light = ['day', 'night'].includes(v) ? v : 'auto'; Local.set('light', light); paintLight();
@@ -81,21 +83,38 @@ function setLight(v) {
 // Changes the light at once, also in the middle of a round: the letters keep their places and only change colour.
 function paintLight() {
   const now = lightOf(document.body.dataset.stage), [from, to] = now === 'day' ? ['night', 'day'] : ['day', 'night'];
-  document.body.dataset.scene = now;
+  document.body.dataset.scene = now; Sound.place(placeNow, now !== 'day');
   app.querySelectorAll('image').forEach(i => { const h = i.getAttribute('href'); if (h.startsWith('tiles-')) i.setAttribute('href', h.replace(from, to)); else if (h.startsWith('tray')) i.setAttribute('href', h.replace(/[dn]\.webp/, to[0] + '.webp')); });
   document.querySelectorAll('#mixer [data-light]').forEach(b => b.setAttribute('aria-pressed', b.dataset.light === light));
 }
 setInterval(() => { if (light === 'auto' && document.body.dataset.scene !== lightOf(document.body.dataset.stage)) paintLight(); }, 60000);
-function scene(name, song) { if (name !== 'day' && !$('#closet').hidden) { $('#closet').hidden = true; document.body.classList.remove('dressing'); } document.body.dataset.stage = name; document.body.dataset.scene = lightOf(name); document.body.classList.toggle('hosting', !!party?.h && view === 'host'); if (name !== 'night') cast.stop(); Sound.music(party && !party.h ? null : song); }
+// A wool curtain closes and opens between two big moments. The new screen is drawn at once, behind it: what was there
+// stays in sight as a copy until the two halves meet. Turning the pages of a menu needs no curtain.
+const pages = ['', 'home', 'solo', 'daily', 'join', 'find', 'family', 'stats', 'journey', 'pass-setup', 'lost'];
+let sceneOf = '', drapes = null;
+function curtain() {
+  drapes?.end(); if (Fx.still.matches || document.hidden || document.body.classList.contains('calm') || !app.firstElementChild) return;
+  const box = document.createElement('div'), old = app.cloneNode(true), at = app.getBoundingClientRect(), cut = (el, x) => el.animate([{ transform: `translateX(${x}%)` }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.4,0,.7,1)', fill: 'both' });
+  box.id = 'drapes'; box.setAttribute('aria-hidden', 'true'); box.inert = true; old.removeAttribute('id'); old.className = 'before'; old.querySelectorAll('[id]').forEach(e => e.removeAttribute('id'));
+  Object.assign(old.style, { left: at.left + 'px', top: at.top + 'px', width: at.width + 'px', height: at.height + 'px' }); box.append(old); box.insertAdjacentHTML('beforeend', '<i class="half"></i><i class="half r"></i>'); document.body.append(box);
+  const [l, r] = box.querySelectorAll('.half'), mine = drapes = { end() { clearTimeout(mine.t); box.remove(); app.classList.remove('behind'); if (drapes === mine) drapes = null; } };
+  app.classList.add('behind'); cut(l, -104); cut(r, -104); Sound.play('swish');
+  mine.t = setTimeout(() => {
+    old.remove(); app.classList.remove('behind');
+    for (const [el, x] of [[l, -104], [r, -104]]) el.animate([{ transform: 'none' }, { transform: `translateX(${x}%)` }], { duration: 420, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'both' });
+    mine.t = setTimeout(mine.end, 430);
+  }, 340);
+}
+function scene(name, song) { if (document.body.dataset.stage && document.body.dataset.stage !== name && view !== 'finale' && !document.body.dataset.lights && !(pages.includes(view) && pages.includes(sceneOf))) curtain(); if (name !== 'party' && view !== 'finale') lights(''); sceneOf = view; if (name !== 'day' && !$('#closet').hidden) { $('#closet').hidden = true; document.body.classList.remove('dressing'); } document.body.dataset.stage = name; document.body.dataset.scene = lightOf(name); document.body.classList.toggle('hosting', !!party?.h && view === 'host'); if (name !== 'night') cast.stop(); Sound.music(party && !party.h ? null : song); }
 const paintSound = () => {
-  for (const [kind, on] of [['music', Sound.musicOn], ['sfx', Sound.sfxOn]]) {
+  for (const [kind, on] of [['music', Sound.musicOn], ['sfx', Sound.sfxOn], ['amb', Sound.ambOn]]) {
     const b = $('#' + kind), bar = $(`#mixer input[data-kind=${kind}]`), v = on ? Sound.volume[kind] : 0;
     b.classList.toggle('off', !v); b.setAttribute('aria-pressed', !!v); bar.value = v; bar.style.setProperty('--v', v / 10);
     $(`#mixer [data-act=quieter][data-kind=${kind}]`).disabled = v <= 0; $(`#mixer [data-act=louder][data-kind=${kind}]`).disabled = v >= 10;
   }
 };
 function setVolume(kind, v) {
-  if (!(kind === 'music' ? Sound.musicOn : Sound.sfxOn)) v = Math.max(1, v > Sound.volume[kind] ? Sound.volume[kind] : v); // turned off: the first press brings it back
+  if (!Sound[kind + 'On']) v = Math.max(1, v > Sound.volume[kind] ? Sound.volume[kind] : v); // turned off: the first press brings it back
   Sound.setVolume(kind, v); paintSound(); if (kind === 'sfx') Sound.play('word', 1);
 }
 function openMixer() { paintPlace(); $('#quit').hidden = Net.tv || !busyNow(); $('#quit').textContent = party ? T('Leave the party') : T('Leave this round'); $('#mixer').hidden = false; $('#sound').setAttribute('aria-expanded', true); paintSound(); paintLight(); }
@@ -353,6 +372,7 @@ function tickRound() {
   if (c.textContent !== mmss(left)) { c.textContent = mmss(left); if (left && left <= 10) { Sound.play('tick', left); Fx.anim($('#timer'), [{ transform: 'scale(1.14)' }, { transform: 'none' }]); } }
   $('#timer').classList.toggle('late', left <= 10); document.body.classList.toggle('hurry', left <= 10 && left > 0);
   Sound.heat(left <= 10 ? 2 : left <= round.secs / 2 ? 1 : 0); Sound.rush(ms / 1000);
+  if (view === 'round') cast.alone($('.buddy .cat'), left, round.lastAt || round.endAt - round.secs * 1000);
   if (!left) endRound();
 }
 function record(r, extra = {}, shared = null, strike = false) {
@@ -510,8 +530,8 @@ function finale(r) {
     scene('party', 'none'); trace($('.board'), [], r.size); $('.finale').classList.add('told');
     $('.f-word').innerHTML = `<h1 class="slam">${beaten ? T('New best!') : T(verdicts[stars])}</h1>`;
     mood($('.f-top .cat'), won || stars > 1 ? 'love' : 'happy', 5000);
-    if (won) { Sound.play('fanfare'); Fx.confetti(110); Fx.cannon(-1, 36); Fx.cannon(1, 36); } else if (stars) { Sound.play('go'); Fx.confetti(stars * 25); } else Sound.play('love', me.cat);
-    later(won ? 3000 : 2200, close);
+    if (won) { Sound.play('crash'); setTimeout(() => { if (show === s) Sound.play('air', me.cat); }, 350); Fx.confetti(110); Fx.cannon(-1, 36); Fx.cannon(1, 36); } else if (stars) { Sound.play('go'); Fx.confetti(stars * 25); } else Sound.play('love', me.cat);
+    later(won ? 4400 : 2200, close);
   }
   const close = () => { endShow(); results(r); };
   s.skip = close;
@@ -596,6 +616,7 @@ function between(found, letters, size) {
    Every word of the party comes up one at a time. The cats that found it climb by what it is worth, then the winner is
    named. The show keeps its own state, so the screen can be redrawn in the middle (another language, a new name). */
 let show = null;
+let toldAt = 0;
 function endShow() { if (show) { clearTimeout(show.timer); show = null; } }
 // What a round adds to the reveal.
 function logOf(t, ids, n) {
@@ -636,7 +657,8 @@ function startShow(players, log, l, done) {
   function hush() {
     while (s.i < list.length) { const x = list[s.i++]; x[1].forEach(pid => { sums[pid] += x[2]; counts[pid]++; }); }
     if (!players.some(p => sums[p.pid] > 0)) return done();
-    s.hush = true; Sound.music('none'); Sound.heat(0); Sound.play('roll', 2.7);
+    s.hush = true; Sound.music('none'); Sound.heat(0); Sound.hold(14); Sound.hush(1); lights('low'); toldAt = Date.now(); // nothing to be heard, then the orchestra, whose great chord comes with the name
+    setTimeout(() => { if (show === s) Sound.play('tutti'); }, 900);
     players.forEach(p => { paint(p.pid); const t = tower(p.pid); if (t) t.querySelectorAll('.cat').forEach(c => mood(c, 'shock', 3200, false)); });
     const el = $('.reveal'); if (el) { el.classList.add('hush'); $('.kick', el).textContent = kick(); $('.bigword', el).innerHTML = '<span class="dots big"><i>●</i><i>●</i><i>●</i></span>'; $('.trail', el).innerHTML = ''; }
     later(2900, done);
@@ -644,17 +666,45 @@ function startShow(players, log, l, done) {
   s.skip = () => { if (!s.hush) { clearTimeout(s.timer); hush(); } };
   later(1500, step);
 }
-function cheer() { Sound.play('fanfare'); Fx.confetti(170); setTimeout(() => { Fx.cannon(-1, 60); Fx.cannon(1, 60); }, 1000); }
+/* ---------- The crowning ----------
+   The room goes dark. Two spotlights look for the winner, the crown flies there, the winner's own air is played and the
+   others clap their paws. */
+function lights(mode) { if ((document.body.dataset.lights || '') === mode) return; if (mode) document.body.dataset.lights = mode; else { delete document.body.dataset.lights; clearTimeout(lights.t); } if (mode !== 'show') $('#beams')?.remove(); }
+function spotlights(cats) {
+  if (Fx.still.matches || !cats.length) return;
+  lights('show'); $('#beams')?.remove();
+  const box = document.createElement('div'); box.id = 'beams'; box.setAttribute('aria-hidden', 'true'); box.innerHTML = '<i class="beam"></i><i class="beam"></i><b class="pool"></b>'; bg.after(box);
+  const aim = (x0, [x, y]) => Math.atan2(x0 - x, y + 40) * 180 / Math.PI, to = cats.map(Fx.mid), y = to[0][1], wide = innerWidth;
+  box.querySelectorAll('.beam').forEach((b, i) => {
+    const x0 = wide * (i ? .9 : .1), goal = to[i % to.length], stops = (i ? [.2, .75, .4] : [.8, .3, .65]).map(k => aim(x0, [wide * k, y])); b.style.left = x0 + 'px';
+    b.animate([...stops, aim(x0, goal)].map(a => ({ transform: `translateX(-50%) rotate(${a}deg)`, easing: 'ease-in-out' })), { duration: 2100, fill: 'both' });
+  });
+  const pool = box.querySelector('.pool'), low = cats[0].getBoundingClientRect(); Object.assign(pool.style, { left: to[0][0] + 'px', top: low.top + low.height / 2 + 'px', width: low.width * 2.6 + 'px' });
+  clearTimeout(lights.t); lights.t = setTimeout(() => lights(''), 12500);
+}
+// The winner's air, and paws clapping all around.
+function salute(cat, others) {
+  Sound.play('air', cat); Sound.play('applause');
+  others.forEach((c, i) => setTimeout(() => { if (c.isConnected) { mood(c, 'happy', 3800, false); cast.pose(c, 'clap', 3800); } }, 250 + i * 120));
+}
+const onStage = () => [...app.querySelectorAll('.podium .cat, .crowd .cat, .tower .cat')];
+function cheer() {
+  if (Date.now() - toldAt > 6000) { Sound.hold(9); Sound.play('crash'); } // without the reveal there was no great chord
+  Fx.confetti(170); setTimeout(() => { Fx.cannon(-1, 60); Fx.cannon(1, 60); }, 1000);
+}
 const crownText = n => T(Art.crownNames[Art.crownLevel(n)]) + (n > 1 ? `, ${T('{0} wins in a row', n)}` : '');
+// The name of the winner in big wool colours, a letter at a time. It shrinks for long names and only breaks between words.
+const banner1 = text => { let i = 0; const words = text.split(' '), long = Math.max(...words.map(w => [...w].length), Math.min(16, [...text].length)); return `<div class="big crown wools" role="heading" aria-level="1" aria-label="${esc(text)}" style="--n:${long};--all:${[...text].length}">${words.map(w => `<span aria-hidden="true">${[...w].map(l => `<i style="--i:${i}" class="w${i++ % 5}">${esc(l)}</i>`).join('')}</span>`).join(' ')}</div>`; };
 function winner(rows) {
   const top = Math.max(...rows.map(r => r.total)), win = rows.filter(r => r.total === top), best = Math.max(1, ...win.map(winsOf));
-  return `<div class="big crown slam">${top === 0 ? T('Nobody scored') : win.length > 1 ? T('{0} tie', win.map(w => esc(w.name)).join(T(' and '))) : T('{0} wins', esc(win[0].name))}</div>${top ? `<p class="crownline">${Art.crownIcon(best)}<b>${crownText(best)}</b></p>` : ''}`;
+  return `${banner1(top === 0 ? T('Nobody scored') : win.length > 1 ? T('{0} tie', win.map(w => w.name).join(T(' and '))) : T('{0} wins', win[0].name))}${top ? `<p class="crownline">${Art.crownIcon(best)}<b>${crownText(best)}</b></p>` : ''}`;
 }
 const winsOf = r => Core.winsInARow(tables(), r.name, r.pid);
 // The crown leaves the cat that wore it and flies to the winner, where it turns into the crown the winner has earned.
 // A winner who had it already sees it rise and come back finer. With no crown in the room, a new one comes down.
 function passCrown(rows) {
-  const top = Math.max(...rows.map(r => r.total)); if (!top || Fx.still.matches) return;
+  const top = Math.max(...rows.map(r => r.total)); if (!top) return lights('');
+  if (Fx.still.matches) { lights(''); setTimeout(() => { if ($('.podium')) Sound.play('air', rows.find(r => r.total === top).cat); }, 3000); return; }
   const win = rows.filter(r => r.total === top), lost = rows.filter(r => r.wore && r.total !== top), names = list => list.map(r => esc(r.name)).join(T(' and '));
   const cat = r => app.querySelector(`.podium [data-pid="${r.pid}"] .cat, .crowd [data-pid="${r.pid}"] .cat`), hat = r => $('.crownart', cat(r)), line = $('.crownline'), text = line.innerHTML;
   // The podium shows how it ends. Go back to how it started: the old crown on the old head.
@@ -662,6 +712,7 @@ function passCrown(rows) {
   const old = new Map(lost.map(r => { const g = $('.bob', cat(r)); g.insertAdjacentHTML('beforeend', Art.hat(r.wore)); return [r, g.lastElementChild]; }));
   const kept = win.filter(r => r.wore), worn = new Map(kept.map(r => { const g = $('.bob', cat(r)); g.insertAdjacentHTML('beforeend', Art.hat(r.wore)); return [r, g.lastElementChild]; }));
   line.innerHTML = `<b>${lost.length ? T('The crown passes from {0} to {1}', names(lost), names(win)) : kept.length ? T('{0} keeps the crown', names(kept)) : T('A crown for {0}', names(win))}</b>`;
+  spotlights(win.map(cat)); lost.concat(rows.filter(r => !r.wore && r.total !== top)).forEach(r => cast.pose(cat(r), 'hope', 2200));
   // Where a crown sits on a cat, and how large it is there.
   const spot = (r, wins) => { const b = cat(r).getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height * 27 / 140, k: b.width / 120 * Art.hatSize(wins) }; };
   const flights = win.map((r, i) => ({ to: r, from: worn.has(r) ? r : lost[i] })); // from is empty when there is no old crown for this winner
@@ -669,7 +720,7 @@ function passCrown(rows) {
   setTimeout(() => {
     if (!line.isConnected) return; // the screen has moved on
     Sound.play('crown');
-    flights.forEach(({ to, from }) => {
+    flights.forEach(({ to, from }, n) => {
       const wins = from ? from.wore : winsOf(to) || 1, b = spot(to, winsOf(to) || 1), a = from ? spot(from, wins) : { x: b.x, y: -40, k: b.k * 1.6 }, same = from === to;
       (old.get(from) || worn.get(from))?.remove();
       if (from && !same) mood(cat(from), 'sad', 6000);
@@ -685,7 +736,7 @@ function passCrown(rows) {
         f.remove(); if (!line.isConnected) return;
         const g = hat(to); g.style.visibility = ''; Fx.anim(g, [{ transform: 'scale(2.1)' }, { transform: 'scale(.85)' }, { transform: 'none' }], { duration: 520 });
         line.innerHTML = text; Fx.anim(line, [{ transform: 'scale(1.25)' }, { transform: 'none' }]);
-        const [x, y] = [b.x, b.y - 10]; Fx.burst(x, y, 34, ['#ffdf5e', '#fff6c4', '#ff8fc0', '#7ff0e2'], ['star', 'pom'], 1.1); Sound.play('crash'); mood(cat(to), 'love', 5000); Sound.play('love', to.cat);
+        const [x, y] = [b.x, b.y - 10]; Fx.burst(x, y, 34, ['#ffdf5e', '#fff6c4', '#ff8fc0', '#7ff0e2'], ['star', 'pom'], 1.1); Sound.play('crash'); mood(cat(to), 'love', 5000); if (!n) setTimeout(() => { if (line.isConnected) { const kings = new Set(win.map(cat)); salute(to.cat, onStage().filter(c => !kings.has(c))); } }, 420);
       }, ms);
     });
   }, 2300);
@@ -697,6 +748,13 @@ const specials = {
   flash: { name: 'Lightning round', long: 'Half the time, and every word counts double!', short: 'Lightning round: every word counts double' },
   big: { name: 'Giant board', long: 'Five by five letters, for longer words!', short: 'Giant board' },
 };
+// Two teams: every crown comes down on the winning side at once.
+function duelCheer() {
+  app.querySelectorAll('.won .hat').forEach(g => Fx.anim(g, [{ transform: 'translateY(-160px) scale(1.8)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 1200, delay: 500, fill: 'backwards' }));
+  const won = [...app.querySelectorAll('.won .cat')]; if (!won.length) return lights('');
+  spotlights([won[0], won.at(-1)]); setTimeout(() => { if (won[0].isConnected) salute(rows().find(r => sideOf(party.h, r.pid) === sideOfWinner())?.cat ?? 0, onStage().filter(c => !won.includes(c))); }, 2400);
+}
+const sideOfWinner = () => { const t = party.h.totals; return (t.t1 || 0) > (t.t0 || 0) ? 1 : 0; };
 const teams = [{ name: 'Sun team', color: '#ffb52e' }, { name: 'Moon team', color: '#7f8cff' }];
 const roundLine = h => h.coop ? T('Level {0}', h.level) : T('Round {0} of {1}', h.round, h.rounds);
 const duel = h => !!h.duel, sideOf = (h, p) => h.sides?.[p] ? 1 : 0, bothSides = h => h.teams && new Set(h.seats.map(p => sideOf(h, p))).size > 1;
@@ -867,7 +925,7 @@ const rows = () => { const { h } = party; return h.seats.map(p => ({ pid: p, nam
 const teamRows = () => { const { h } = party; return teams.map((t, k) => { const who = rows().filter(r => sideOf(h, r.pid) === k); return { pid: 't' + k, name: T(t.name), color: t.color, cat: who[0]?.cat ?? 0, cats: who.map(r => [r.cat, r.wore, r.look]), who, total: h.totals['t' + k] || 0, n: countWords(h.log, 't' + k) }; }); };
 function teamFinal() {
   const [a, b] = teamRows(), top = Math.max(a.total, b.total), tie = a.total === b.total;
-  return `<div class="big crown slam">${!top ? T('Nobody scored') : tie ? T('The two teams tie') : T('{0} wins', a.total === top ? a.name : b.name)}</div><div class="sides">${[a, b].map(t => `<div class="sidebox ${t.total === top && top ? 'won' : ''}" style="--c:${t.color}"><div class="pack">${t.who.map(r => `<div data-pid="${r.pid}">${Art.cat(r.cat, t.total === top ? 'love' : 'idle', t.total === top && top ? Math.max(1, winsOf(r)) : 0, r.look)}<b>${esc(r.name)}</b></div>`).join('')}</div><div class="block"><b>${t.name}</b><span class="big">${t.total}</span><span>${plural(t.n, 'word')}</span></div></div>`).join('')}</div>`;
+  return `${banner1(!top ? T('Nobody scored') : tie ? T('The two teams tie') : T('{0} wins', a.total === top ? a.name : b.name))}<div class="sides">${[a, b].map(t => `<div class="sidebox ${t.total === top && top ? 'won' : ''}" style="--c:${t.color}"><div class="pack">${t.who.map(r => `<div data-pid="${r.pid}">${Art.cat(r.cat, t.total === top ? 'love' : 'idle', t.total === top && top ? Math.max(1, winsOf(r)) : 0, r.look)}<b>${esc(r.name)}</b></div>`).join('')}</div><div class="block"><b>${t.name}</b><span class="big">${t.total}</span><span>${plural(t.n, 'word')}</span></div></div>`).join('')}</div>`;
 }
 const goWord = h => !h.lives ? T('See how far you got') : h.passed ? T('Next level') : T('Try again');
 function qr(text) { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); }
@@ -905,7 +963,7 @@ const crownsOf = pid => Core.winsInARow(tables(), party.h.names[pid] || '', pid)
 const seat = (pid, extra = '') => { const { h } = party; return `<div class="seat ${h.teams ? 'side' + sideOf(h, pid) : ''}" data-pid="${pid}" style="--c:${h.teams ? teams[sideOf(h, pid)].color : Art.at(h.cats[pid]).scarf}"><div class="cushion"></div>${Art.cat(h.cats[pid], 'idle', crownsOf(pid), h.looks?.[pid])}<b>${esc(h.names[pid])}</b><span class="n">${extra}</span></div>`; };
 function podium(r) {
   const s = [...r].sort((a, b) => b.total - a.total), totals = s.map(x => x.total), top = s.slice(0, 3), rest = s.slice(3);
-  const step = x => { const n = Core.place(totals, x.total); return `<div class="step s${n}" data-pid="${x.pid}">${Art.cat(x.cat, n === 1 ? 'happy' : 'idle', n === 1 && x.total ? Math.max(1, winsOf(x)) : 0, x.look)}<div class="block"><span class="big">${n}</span><b>${esc(x.name)}</b><span class="pts">${plural(x.total, 'point')}</span><span>${plural(x.n, 'word')}</span></div></div>`; };
+  const step = x => { const n = Core.place(totals, x.total); return `<div class="step s${n}" data-pid="${x.pid}">${Art.cat(x.cat, n === 1 ? 'happy' : 'idle', n === 1 && x.total ? Math.max(1, winsOf(x)) : 0, x.look)}<div class="block"><span class="medal">${n}</span><div class="plate"><b style="--l:${[...x.name].length}">${esc(x.name)}</b><span class="pts">${plural(x.total, 'point').replace(/^\S+/, '<span class="sum">$&</span>')}</span><span class="wordn">${plural(x.n, 'word')}</span></div></div></div>`; };
   return `<div class="podium ${rest.length ? 'small' : ''}">${[top[1], top[0], top[2]].filter(Boolean).map(step).join('')}</div>${rest.length ? `<div class="crowd rest">${rest.map(x => `<div data-pid="${x.pid}">${Art.cat(x.cat, 'idle', 0, x.look)}<div><b>${esc(x.name)}</b> ${plural(x.total, 'point')}<br>${plural(x.n, 'word')}</div></div>`).join('')}</div>` : ''}`;
 }
 // The wool that comes off the ball as the time goes lies in loops under it.
@@ -951,7 +1009,7 @@ function hostPaint() {
     }[h.phase]()}</div>`;
     if (news && h.phase === 'play') h.letters.forEach((_, i) => setTimeout(() => Sound.play('deal', i), i * 38));
     if (news && h.phase === 'collect') app.querySelectorAll('.cat').forEach(c => mood(c, 'shock', 1800));
-    if (news && h.phase === 'final') { cheer(); if (h.coop) {} else if (duel(h)) app.querySelectorAll('.won .hat').forEach(g => Fx.anim(g, [{ transform: 'translateY(-160px) scale(1.8)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 1200, delay: 500, fill: 'backwards' })); else passCrown(rows()); }
+    if (news && h.phase === 'final') { cheer(); if (h.coop) {} else if (duel(h)) duelCheer(); else passCrown(rows()); }
     if (h.phase === 'results') { const got = new Set(words()); missedShow($('.missedbox'), Core.commonOn(h.letters, h.size).filter(w => !got.has(w)).sort(byValue).slice(0, 5), h.letters, h.size); if (news) h.awards?.forEach((a, i) => setTimeout(() => { if (app.querySelector('.awards')) { Sound.play('join', h.cats[a.pid]); mood($(`.seat[data-pid="${a.pid}"] .cat`), 'love', 1600); } }, 900 + i * 900)); }
     if (news && h.phase === 'count' && h.special) { Sound.play('fanfare'); Fx.confetti(50); app.querySelectorAll('.seat .cat').forEach(c => mood(c, 'love', 2500)); }
   }
@@ -1277,7 +1335,7 @@ const acts = {
   sound: () => $('#mixer').hidden ? openMixer() : closeMixer(),
   mixed: () => closeMixer(),
   quieter: b => setVolume(b.dataset.kind, Sound.volume[b.dataset.kind] - 1), louder: b => setVolume(b.dataset.kind, Sound.volume[b.dataset.kind] + 1),
-  music: () => { Sound.setMusic(!Sound.musicOn); paintSound(); },
+  music: () => { Sound.setMusic(!Sound.musicOn); paintSound(); }, amb: () => { Sound.setAmb(!Sound.ambOn); paintSound(); },
   sfx: () => { Sound.setSfx(!Sound.sfxOn); paintSound(); Sound.play('word', 1); },
   copy: async e => {
     const r = shown, text = T('Tangle, {0}: {1}, {2}, {3} of {4} everyday words', dateOf(r.t), plural(r.score, 'point'), plural(r.w.length, 'word'), r.common[0], r.common[1]);

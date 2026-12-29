@@ -46,10 +46,33 @@ const Live = (app, mood) => {
   /* ---------- Between words ---------- */
   const headOf = s => s && s.querySelector('.cat .head');
   function look(at, ms = 1500) { seats().forEach((s, i) => { if (i !== at) Fx.anim(headOf(s), [{ transform: 'none' }, { transform: `translateX(${i < at ? 5 : -5}px) rotate(${i < at ? 9 : -9}deg)`, offset: .2 }, { transform: `translateX(${i < at ? 5 : -5}px) rotate(${i < at ? 9 : -9}deg)`, offset: .8 }, { transform: 'none' }], { duration: ms, easing: 'ease-in-out' }); }); }
+  // Paws come out for a moment. The poses themselves are in style.css.
+  function pose(cat, name, ms) { if (!cat) return; cat.dataset.paws = name; clearTimeout(cat.pawsBack); cat.pawsBack = setTimeout(() => { delete cat.dataset.paws; }, ms); }
+  // What one of them does without the others: these also suit the companion of someone who plays alone.
+  const solos = {
+    yawn(c) { mood(c, 'yawn', 1900, false); pose(c, 'yawn', 1900); Fx.anim(c, [{ transform: 'none' }, { transform: 'scale(.95,1.07)', offset: .4 }, { transform: 'scale(1.05,.95)', offset: .75 }, { transform: 'none' }], { duration: 1900, easing: 'ease-in-out' }); },
+    scratch(c) { mood(c, 'happy', 1700, false); pose(c, 'scratch', 1700); Fx.anim(c.querySelector('.head'), [{ transform: 'none' }, { transform: 'rotate(9deg)', offset: .15 }, { transform: 'rotate(9deg)', offset: .85 }, { transform: 'none' }], { duration: 1700, easing: 'ease-in-out' }); },
+    // Studies the board, a paw on the chin, and has an idea or not.
+    think(c) {
+      const svg = app.querySelector('.board'), side = svg ? Math.sign(Fx.mid(svg)[0] - Fx.mid(c)[0]) || 1 : 1; pose(c, 'think', 2300);
+      Fx.anim(c.querySelector('.head'), [{ transform: 'none' }, { transform: `translate(${3 * side}px,-4px) rotate(${7 * side}deg)`, offset: .2 }, { transform: `translate(${3 * side}px,-4px) rotate(${3 * side}deg)`, offset: .5 }, { transform: `translate(${3 * side}px,-4px) rotate(${8 * side}deg)`, offset: .8 }, { transform: 'none' }], { duration: 2300, easing: 'ease-in-out' });
+      setTimeout(() => { if (c.isConnected && (!c.dataset.rest || c.dataset.mood === c.dataset.rest)) mood(c, Math.random() < .6 ? 'happy' : 'sad', 900); }, 2300);
+    },
+    nerves(c) { mood(c, 'nervous', 1500, false); pose(c, 'bite', 1500); },
+    hide(c) { mood(c, 'nervous', 1900, false); pose(c, 'hide', 1900); },
+  };
+  let aloneAt = 0, aloneLeft = 0;
+  function alone(c, left, since) {
+    if (!c || Fx.still.matches || document.hidden || (c.dataset.rest && c.dataset.mood !== c.dataset.rest)) return;
+    const now = Date.now();
+    if (left <= 10) { if (left > 0 && left !== aloneLeft && left % 2 === 0) solos[left <= 4 ? 'hide' : 'nerves'](c); aloneLeft = left; return; }
+    if (now < aloneAt) return; const first = !aloneAt || now - aloneAt > 60000; aloneAt = now + rnd(5000, 9000); if (!first) solos[now - since > 20000 ? any(['yawn', 'scratch', 'think']) : any(['think', 'scratch'])](c);
+  }
   const acts = {
+    scratch: s => solos.scratch(catOf(s)), think: s => solos.think(catOf(s)),
     // Looks at a neighbour, who looks back.
     glance(s, i, all) { const j = i ? i - 1 : 1, o = all[j]; if (!o) return acts.yawn(s); const d = j > i ? 1 : -1; [[s, d], [o, -d]].forEach(([e, k], n) => Fx.anim(headOf(e), [{ transform: 'none' }, { transform: `translateX(${5 * k}px) rotate(${10 * k}deg)`, offset: .25 }, { transform: `translateX(${5 * k}px) rotate(${10 * k}deg)`, offset: .75 }, { transform: 'none' }], { duration: 1700, delay: n * 500, easing: 'ease-in-out' })); setTimeout(() => { if (free(s)) mood(catOf(s), 'happy', 900, false); }, 800); },
-    yawn(s) { mood(catOf(s), 'sleep', 1700, false); Fx.anim(catOf(s), [{ transform: 'none' }, { transform: 'scale(.95,1.07)', offset: .4 }, { transform: 'scale(1.05,.95)', offset: .75 }, { transform: 'none' }], { duration: 1700, easing: 'ease-in-out' }); },
+    yawn: s => solos.yawn(catOf(s)),
     // Pats a ball of wool over to someone else.
     play(s, i, all) {
       const o = all[i + 1] || all[i - 1]; if (!o) return acts.spin(s);
@@ -81,7 +104,7 @@ const Live = (app, mood) => {
     // Two of them jump up and clap paws.
     clap(s, i, all) {
       const o = all[i + 1] || all[i - 1]; if (!o || !free(o)) return acts.spin(s); const d = all.indexOf(o) > i ? 1 : -1;
-      [[s, d], [o, -d]].forEach(([e, k]) => { Fx.anim(catOf(e), [{ transform: 'none' }, { transform: 'scale(1.08,.9)' }, { transform: `translate(${16 * k}%,-20%) rotate(${12 * k}deg)` }, { transform: 'none' }], { duration: 760, easing: 'ease-in-out' }); mood(catOf(e), 'happy', 1100); });
+      [[s, d], [o, -d]].forEach(([e, k]) => { Fx.anim(catOf(e), [{ transform: 'none' }, { transform: 'scale(1.08,.9)' }, { transform: `translate(${16 * k}%,-20%) rotate(${12 * k}deg)` }, { transform: 'none' }], { duration: 760, easing: 'ease-in-out' }); pose(catOf(e), 'clap', 1100); mood(catOf(e), 'happy', 1100); });
       setTimeout(() => { const [x, y] = Fx.mid(catOf(s)), [a] = Fx.mid(catOf(o)); if (s.isConnected) Fx.burst((x + a) / 2, y - 34, 8, ['#ffdf5e', '#fffaf0'], ['star'], .6); }, 480);
     },
     // Someone wears something nice: they show it, and the others admire it or grumble about a crown.
@@ -104,12 +127,12 @@ const Live = (app, mood) => {
     if (now < nextMill || Fx.still.matches || document.hidden || document.querySelector('.bragcard, .flying')) return;
     nextMill = now + rnd(3200, 5600) * (calm() ? 1.6 : 1);
     const all = seats(), list = all.filter(free); if (!list.length) return; const s = any(list);
-    acts[any(all.length < 2 ? ['spin', 'yawn', 'spin'] : calm() ? ['leap', 'clap', 'glance', 'tease'] : phase === 'final' ? ['dance', 'dance', 'ola', 'clap'] : ['dance', 'ola', 'leap', 'clap', 'envy', 'envy', 'tease', 'play', 'glance'])](s, all.indexOf(s), all);
+    acts[any(all.length < 2 ? ['spin', 'yawn', 'scratch'] : calm() ? ['leap', 'clap', 'glance', 'tease'] : phase === 'final' ? ['dance', 'dance', 'ola', 'clap'] : ['dance', 'ola', 'leap', 'clap', 'envy', 'envy', 'tease', 'play', 'glance', 'scratch', 'yawn'])](s, all.indexOf(s), all);
   }
   function idle() {
     const all = seats(), list = all.filter(free); if (!list.length) return;
     const s = any(list), i = all.indexOf(s), quiet = Date.now() - (last[s.dataset.pid] || Date.now()) > 25000;
-    acts[quiet && Math.random() < .5 ? 'nap' : any(['glance', 'play', 'play', 'tease', 'yawn', 'spin', 'leap', 'clap', 'envy'])](s, i, all);
+    acts[quiet && Math.random() < .5 ? 'nap' : any(['glance', 'play', 'tease', 'yawn', 'scratch', 'scratch', 'think', 'think', 'think', 'spin', 'leap', 'clap', 'envy'])](s, i, all);
   }
 
   /* ---------- Every tick of a round ---------- */
@@ -121,7 +144,7 @@ const Live = (app, mood) => {
     const now = Date.now();
     if (left <= 10) {
       // Nerves: they all jump at ten seconds, then one after the other.
-      if (left > 0 && stage !== left) { stage = left; if (left === 10) wave('shock', 1600); else if (left <= 5) mood(catOf(any(seats())), 'shock', 800); }
+      if (left > 0 && stage !== left) { stage = left; if (left === 10) wave('shock', 1600); else seats().filter(() => Math.random() < (left <= 5 ? .7 : .4)).filter(free).forEach(s => solos[left <= 4 && Math.random() < .5 ? 'hide' : 'nerves'](catOf(s))); }
     } else if (now > nextAct) { nextAct = now + rnd(1700, 3600) * (calm() ? 2 : 1); idle(); }
   }
   /* ---------- Mentions between rounds ---------- */
@@ -141,5 +164,5 @@ const Live = (app, mood) => {
     return out;
   }
   const stop = () => { document.body.classList.remove('tense'); };
-  return { found, tick, stop, awards, mill, admire };
+  return { found, tick, stop, awards, mill, admire, pose, alone, solos };
 };
