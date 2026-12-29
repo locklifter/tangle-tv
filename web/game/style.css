@@ -529,3 +529,16 @@ body:not([data-scene=day]) .wearables :disabled .wearicon{filter:grayscale(1) br
 .stack .wools+.crownline{padding:.15em 1.3em;gap:.6em;line-height:1.2}.wools+.crownline .crownicon{width:auto;height:1.9em;max-width:3.6em;overflow:visible;filter:drop-shadow(0 .1em 0 #0004)}
 .stack .wools+.crownline{padding-block:.45em}.crownline b{text-wrap:balance}
 @media(max-width:760px){.crownline b span{display:block}}
+/* A phone as the board: the button goes under the podium, and nothing is wider than the screen */
+@media(max-width:760px){.tv .reveal .row{position:static;margin-top:.6em}.tv .reveal{gap:.6em}
+.wrapup .stack{justify-items:center;text-align:center;width:100%}.wrapup .awards{text-align:left}
+.missedbox{width:100%;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center}.missedbox .board{width:min(70vw,320px)}
+.missedword{grid-template-columns:minmax(0,1fr);width:100%;margin-top:.7em}.missedword .means{width:auto}.missedword .chip{flex-wrap:nowrap}.missedword .chip b{font-size:min(1.5em,calc(62vw/var(--w,8)))}}
+@media(max-width:760px){.tv .ticket p,.tv .call h2{margin-inline:auto}.call{justify-content:center}.call h2{text-align:center}.podium .step{max-width:13em}
+.towers.many{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));height:auto;gap:1em .3em;align-items:end}.towers.many .tower .block{height:calc(6.2em + var(--h)*5vh)}.towers.many .tower .cat{width:min(5em,88%)}}
+/* A phone lying down as the board: the layout of the TV, at the size of a phone */
+@media(min-width:761px) and (max-height:500px){.tv{font-size:max(10.5px,2.7vh);gap:.5em}.tv .btn,.tv .btn.huge{min-height:38px;padding:6px 14px 8px;font-size:14px;outline-offset:-5px}.at-lobby .roomcode{font-size:4.4em}.tv .plan .chip,.tv .plan li{font-size:12px}
+.missedbox{width:min(56vh,30vw)}.missedword .chip b{font-size:min(1.5em,calc(20vw/var(--w,8)))}.missedword>span{white-space:nowrap}.missedword{height:5.6em}.at-lobby .couch{margin-top:.4em}}
+@media(max-width:760px){.tv .wrapup .stack>:is(p,.colevel){justify-self:center;justify-items:center}.wrapup .colevel,.wrapup .colevel>*{justify-content:center}}
+@media(min-width:761px) and (max-height:500px){.reveal .bigword{margin-top:.5em}.reveal .kick{font-size:1.5em;line-height:1.2}}
+@media(min-width:761px) and (max-height:500px){.at-results .couch{margin-top:2.2em}}

@@ -977,7 +977,7 @@ function missedShow(box, list, letters, size) {
   const one = () => {
     if (!box.isConnected) return;
     const w = list[i++ % list.length], path = Core.pathFor(letters, size, w); let n = 0;
-    say.innerHTML = `<span>${T('Nobody found')}</span>`;
+    say.style.setProperty('--w', Math.max(6, w.length)); say.innerHTML = `<span>${T('Nobody found')}</span>`;
     const step = () => { if (!box.isConnected) return; if (n < path.length && !Fx.still.matches) { trace(svg, path.slice(0, ++n), size); if (i <= list.length) Sound.play('letter', n - 1); return setTimeout(step, 210); } trace(svg, path, size); say.innerHTML = `<span>${T('Nobody found')}</span>${pop(Core.show(w).toUpperCase(), 'good')}<p class="means"></p>`; let stay = 2600; const at = say.lastElementChild; meaningOf(w, l).then(([m]) => { if (m && at.isConnected) { at.textContent = m[2]; stay = 6000; } }).catch(() => {}).finally(() => setTimeout(() => { if (!box.isConnected) return; trace(svg, [], size); setTimeout(one, 350); }, stay)); };
     step();
   };
