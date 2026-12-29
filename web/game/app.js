@@ -110,7 +110,7 @@ function scene(name, song) { if (document.body.dataset.stage && document.body.da
 const paintSound = () => {
   if (Net.tv) { // on a TV, the delay is worth knowing: it tells whether the game or the TV is late
     const row = [...document.querySelectorAll('#mixer .mixrow')].at(-1), el = $('#lag') || row.insertAdjacentElement('afterend', Object.assign(document.createElement('p'), { id: 'lag' }));
-    el.textContent = Sound.lag === null ? '' : T('Sound delay measured by the game: {0} ms', Sound.lag);
+    el.textContent = Sound.lag === null ? '' : T('Sound delay measured by the game: {0} ms', Sound.lag) + (Sound.tried.length ? ` (${Sound.tried.map(t => t.ms).join(' · ')})` : '');
   }
   for (const [kind, on] of [['music', Sound.musicOn], ['sfx', Sound.sfxOn], ['amb', Sound.ambOn]]) {
     const b = $('#' + kind), bar = $(`#mixer input[data-kind=${kind}]`), v = on ? Sound.volume[kind] : 0;

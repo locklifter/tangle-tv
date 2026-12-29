@@ -25,10 +25,30 @@ const Sound = (() => {
   let effects = null, airs = null, fires = null;
   get('effects.mp3').catch(() => {});
 
+  // How late a sound is heard differs a lot from one TV box to the next, and with the kind of output that is asked for. So the
+  // first time, a TV tries each kind for a moment, in silence, and keeps the quickest. Between equals, the first in the list is
+  // the least likely to break up on a slow device.
+  const onTV = !!window.TANGLE_SERVER?.tv, KINDS = [.06, 'balanced', 'interactive', 'playback'], TRIAL = 1;
+  let tuned = Local.get('tvSound', null), tuning = null, tried = false; if (tuned?.trial !== TRIAL) tuned = null;
+  const delay = c => Math.round((c.baseLatency + (c.outputLatency || 0)) * 1000), nap = ms => new Promise(ok => setTimeout(ok, ms));
+  async function tune() {
+    const found = [];
+    for (const kind of KINDS) {
+      let c = null;
+      try {
+        c = new AudioContext({ latencyHint: kind }); const hum = c.createConstantSource(), g = c.createGain(); g.gain.value = 0; hum.connect(g).connect(c.destination); hum.start(); c.resume().catch(() => {});
+        await nap(1300); if (c.state !== 'running') break; // not allowed to play yet: try again later
+        const seen = []; for (let i = 0; i < 5; i++) { seen.push(delay(c)); await nap(80); } seen.sort((a, b) => a - b);
+        if (c.outputLatency) found.push({ kind, ms: seen[2], rate: c.sampleRate, base: Math.round(c.baseLatency * 1000) });
+      } catch {} finally { await c?.close().catch(() => {}); }
+    }
+    if (!found.length) return;
+    const least = Math.min(...found.map(f => f.ms)), pick = found.find(f => f.ms <= least + 40).kind;
+    tuned = { trial: TRIAL, pick, found }; Local.set('tvSound', tuned);
+    fetch('health?sound=' + found.map(f => `${f.kind}-${f.ms}-${f.base}-${f.rate}`).join('_')).catch(() => {}); // leaves the numbers in the home server's own log
+  }
   function build() {
-    // A TV box is slow, so it gets a somewhat larger buffer, 0.06 s. Never 'playback': on Android that opens a power-saving
-    // output, and the click of the remote was heard 1 to 2 seconds late on a Google TV.
-    ctx = new AudioContext({ latencyHint: window.TANGLE_SERVER?.tv ? .06 : 'interactive' });
+    ctx = new AudioContext({ latencyHint: onTV ? tuned?.pick ?? .06 : 'interactive' });
     const limit = ctx.createDynamicsCompressor(); limit.threshold.value = -8; limit.knee.value = 6; limit.ratio.value = 12; limit.attack.value = .003; limit.release.value = .2; limit.connect(ctx.destination);
     const bus = v => { const g = ctx.createGain(); g.gain.value = v; return g; };
     musicBus = bus(level('music')); duck = bus(1); musicBus.connect(duck).connect(limit);
@@ -161,6 +181,8 @@ const Sound = (() => {
   function play(name, ...args) { if (effects && sfxOn && ctx.state === 'running') fx[name] ? fx[name](...args) : hit(name); }
 
   function unlock() {
+    if (!ctx && onTV && !tuned && !tried) { tried = true; tuning = tune().finally(() => { tuning = null; unlock(); }); }
+    if (tuning) return;
     if (!ctx) { try { build(); } catch { ctx = null; return; } if (wanted) start(wanted); }
     rest();
   }
@@ -186,7 +208,7 @@ const Sound = (() => {
     // Choosing a volume also turns the sound back on.
     setVolume(kind, v) { volume[kind] = step(v); Local.set(kind + 'Vol', volume[kind]); if (kind === 'music') musicOn = true; else if (kind === 'amb') ambOn = true; else sfxOn = true; Local.set(kind, true); fade({ music: musicBus, sfx: sfxBus, amb: ambBus }[kind], level(kind)); },
     // How long a sound waits before it is heard, in ms, as far as this device knows. A sound bar or the TV itself can add more.
-    get lag() { return ctx?.state === 'running' ? Math.round((ctx.baseLatency + (ctx.outputLatency || 0)) * 1000) : null; },
+    get lag() { return ctx?.state === 'running' ? delay(ctx) : null; }, get tried() { return tuned?.found || []; },
     // For tests: what is playing now.
     get state() { return { ctx: ctx?.state, song: now?.name || null, heat, effects: !!effects, airs: !!airs, fires: !!fires, place: now?.place, nature: nature?.source ? nature.name : null, quiet: Math.max(0, quiet - performance.now()), rush: hurry?.source ? +(hurry.end - ctx.currentTime).toFixed(2) : null, gains: ctx && [musicBus.gain.value, sfxBus.gain.value, ambBus.gain.value], names: Object.keys(fx) }; },
   };
