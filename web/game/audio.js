@@ -84,13 +84,19 @@ const Sound = (() => {
 
   function unlock() {
     if (!ctx) { try { build(); } catch { ctx = null; return; } if (wanted) start(wanted); }
-    if (ctx.state === 'suspended' && !asleep) ctx.resume().catch(() => {});
+    rest();
   }
+  // No sound while the game is out of sight: another app or tab is in front, or the screen is off.
+  function rest() {
+    if (!ctx || ctx.state === 'closed') return;
+    (asleep || document.hidden ? ctx.suspend() : ctx.resume()).catch(() => {});
+  }
+  document.addEventListener('visibilitychange', rest); addEventListener('pagehide', () => ctx?.suspend().catch(() => {})); addEventListener('pageshow', rest);
   const fade = (bus, v) => ctx && bus.gain.setTargetAtTime(v, ctx.currentTime, .08);
   return {
     unlock, play, music,
     // The TV app goes quiet when another app takes the screen.
-    sleep(quiet) { asleep = quiet; if (ctx) (quiet ? ctx.suspend() : ctx.resume()).catch(() => {}); },
+    sleep(quiet) { asleep = quiet; rest(); },
     heat(v) { if (v !== heat) { heat = v; if (ctx) paint(); } },
     get musicOn() { return musicOn; }, get sfxOn() { return sfxOn; },
     setMusic(v) { musicOn = v; Local.set('music', v); fade(musicBus, v ? LEVEL.music : 0); },
