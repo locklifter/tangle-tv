@@ -611,7 +611,7 @@ function passRound() {
 const passRows = () => pass.players.map((p, i) => ({ pid: 'p' + i, name: p.name, total: p.total, cat: p.cat, n: countWords(pass.log, 'p' + i), wore: pass.wore?.[i] ?? Core.winsInARow(tables(), p.name) }));
 function passReveal() {
   view = 'pass-reveal'; scene('night', 'play'); endShow();
-  startShow(passRows(), pass.log, langOf(pass), () => { endShow(); pass.wore = passRows().map(r => r.wore); saveTable('table', passRows().map(({ pid, ...r }) => r), pass.id); Local.del('pass'); passFinal(); }, { kind: 'last', title: T('The points stay secret') });
+  startShow(passRows(), pass.log, langOf(pass), () => { endShow(); pass.wore = passRows().map(r => r.wore); saveTable('table', passRows().map(({ pid, ...r }) => r), pass.id); Local.del('pass'); passFinal(); }, { kind: 'last', title: () => T('The points stay secret') });
   app.innerHTML = show.html(); scrollTo(0, 0);
 }
 function passFinal(again) {
@@ -658,7 +658,7 @@ function logOf(t, ids, n) {
   return [...by].map(([w, who]) => [w, who, t.value[w], n]);
 }
 // players: [{ pid, name, cat, total, got }], got being the sceptres they have. done runs when the winner is to be shown.
-function startShow(players, log, l, done, { kind = 'plain', title = '' } = {}) {
+function startShow(players, log, l, done, { kind = 'plain', title } = {}) {
   const list = Core.revealOrder(log), pace = Core.revealPace(list.length, { round: 24, last: 30 }[kind]), secret = kind === 'last', sums = {}, counts = {}, top = Math.max(1, ...players.map(p => p.total));
   players.forEach(p => { counts[p.pid] = 0; sums[p.pid] = p.total - log.reduce((s, x) => s + (x[1].includes(p.pid) ? x[2] : 0), 0); });
   if (kind === 'round') players = players.map(p => ({ ...p, total: log.reduce((s, x) => s + (x[1].includes(p.pid) ? x[2] : 0), 0) }));
@@ -668,7 +668,7 @@ function startShow(players, log, l, done, { kind = 'plain', title = '' } = {}) {
   const chip = x => `<li class="${x[2] ? tone(x[0]) : 'dead'}">${word(x[0], l)}</li>`;
   const s = show = { i: 0, timer: 0, hush: false };
   const later = (ms, f) => { clearTimeout(s.timer); s.timer = setTimeout(() => { if (show === s) f(); }, ms); };
-  const kick = () => s.hush ? T('And the winner is…') : s.climb ? T('The final climb') : title || T('The big reveal');
+  const kick = () => s.hush ? T('And the winner is…') : s.climb ? T('The final climb') : title?.() || T('The big reveal');
   const sum = pid => secret ? stopped[pid]?.total ?? '?' : sums[pid], under = pid => secret ? stopped[pid] ? T('Place {0}', stopped[pid].place) : '' : plural(counts[pid], 'word');
   const spoils = () => { const win = players.filter(p => won.includes(p.pid)), more = win.length === 1 && win[0].got; return won.length ? `${banner1(win.length > 1 ? win.length > 3 ? T('{0} winners this round', win.length) : T('{0} share the round', win.map(p => p.name).join(T(' and '))) : T('{0} wins the round', win[0].name))}<p class="crownline">${Art.sceptre()}<b>${win.length > 1 ? T('A sceptre each!') : more ? T('Sceptre number {0} for {1}!', more + 1, esc(win[0].name)) : T('A sceptre for {0}!', esc(win[0].name))}</b></p>` : `<h1 class="slam">${T('Nobody scored')}</h1>`; };
   s.html = () => `<div class="reveal ${s.hush ? 'hush' : ''} ${secret ? 'secret' : ''} ${won ? 'awarded' : ''}"><div class="spot">${won ? spoils() : `<p class="kick">${kick()}</p><div class="bigword"></div>`}<ul class="words trail">${won || s.climb ? '' : list.slice(Math.max(0, s.i - 9), Math.max(0, s.i - 1)).reverse().map(chip).join('')}</ul></div>
@@ -1082,8 +1082,8 @@ function hostPaint() {
     scene(...{ lobby: ['day', 'lobby'], count: ['night', 'none'], play: ['night', 'play'], collect: ['night', 'none'], results: ['party', 'lobby'], tally: ['night', 'play'], reveal: ['night', 'play'], final: ['party', 'results'] }[h.phase]);
     const couch = `<div class="couch">${lineUp(h).map((p, i, all) => (h.teams && i && sideOf(h, p) !== sideOf(h, all[i - 1]) ? '<div class="gap"></div>' : '') + seat(p)).join('')}${h.phase === 'lobby' && !h.seats.length ? Array.from({ length: 5 }, () => '<div class="seat empty"><div class="cushion"></div></div>').join('') : ''}</div>`;
     const words = () => [...new Set((party.valid || []).flat())].sort(byValue);
-    if (h.phase === 'tally' && !show) startShow((duel(h) ? teamRows() : rows()).map(p => ({ ...p, got: p.got - (h.best.includes(p.pid) ? 1 : 0) })), (h.log || []).filter(x => x[3] === h.round), h.lang, hostNext, { kind: 'round', title: roundLine(h) });
-    if (h.phase === 'reveal' && !show) { const all = duel(h) ? teamRows() : rows(), open = all.length < 2, told = h.told || []; startShow(all, (h.log || []).filter(x => !told.includes(x[3])), h.lang, hostNext, open ? {} : { kind: 'last', title: h.rounds > 1 ? T('Last round: the points stay secret') : T('The points stay secret') }); }
+    if (h.phase === 'tally' && !show) startShow((duel(h) ? teamRows() : rows()).map(p => ({ ...p, got: p.got - (h.best.includes(p.pid) ? 1 : 0) })), (h.log || []).filter(x => x[3] === h.round), h.lang, hostNext, { kind: 'round', title: () => roundLine(h) });
+    if (h.phase === 'reveal' && !show) { const all = duel(h) ? teamRows() : rows(), open = all.length < 2, told = h.told || []; startShow(all, (h.log || []).filter(x => !told.includes(x[3])), h.lang, hostNext, open ? {} : { kind: 'last', title: () => h.rounds > 1 ? T('Last round: the points stay secret') : T('The points stay secret') }); }
     app.innerHTML = `<div class="tv at-${h.phase} ${party.tune ? party.more ? 'tuning full' : 'tuning' : ''}">${{
       lobby: () => `<div class="lobbytop"><div class="ticket">${url ? `<div class="qr">${qr(url + '#join-' + party.code)}</div>` : ''}<div><h1>${T('Join the party')}</h1><p>${url ? T('Scan with your phone, or open Tangle and enter') : T('Open Tangle on your phone and enter')}</p><div class="big roomcode">${[...party.code.toUpperCase()].join('')}</div><p class="soft">${Net.needsAccount ? T('Each phone needs a Claude sign-in and an invitation to this page.') : esc(url)}</p></div></div>
         ${!party.tune ? `<div class="panel plan"><h3>${T('This party')}</h3><ul>${plan(h).map(x => `<li>${x}</li>`).join('')}</ul><button class="btn line" data-act="tune">${T('Change')}</button></div></div>` : `<div class="panel rules"><div class="ways seg" data-seg="teams" role="group" aria-label="${T('Way to play')}">${[[false, 'alone', T('Everyone alone')], [true, 'duo', T('Two teams')], ['coop', 'all', T('Together')]].map(([v, icon, name]) => `<button data-v="${v}" aria-pressed="${String(h.coop ? 'coop' : !!h.teams) === String(v)}">${Art.icon(icon)}<span>${name}</span></button>`).join('')}</div>${h.coop ? '' : `<div class="field">${T('Rounds')}${seg('rounds', h.rounds, [[1, '1'], [3, '3'], [5, '5'], [7, '7']])}</div>`}${timeField(h)}${party.more ? `${langField()}${sizeField(h)}${h.coop ? '' : `<div class="field">${T('Shared words')}${seg('strike', h.strike, [[false, T('Normal points')], [true, T('No points')]])}</div>`}<div class="field">${T('Special rounds')}${seg('extra', !!h.extra, [[true, T('Yes')], [false, T('No')]])}</div><div class="field">${T('This screen')}${seg('playing', party.playing, [[false, T('Only shows')], [true, T('Plays too')]])}</div>${party.playing ? `<label class="field">${T('Your name')}<input type="text" id="hostname" maxlength="14" value="${esc(me.name)}"></label>` : ''}` : ''}<div class="bar"><button class="btn line" data-act="more">${party.more ? T('Fewer options') : T('More options')}</button><button class="btn" data-act="tune">${T('Done')}</button></div></div></div>`}
