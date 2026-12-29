@@ -542,3 +542,14 @@ body:not([data-scene=day]) .wearables :disabled .wearicon{filter:grayscale(1) br
 @media(max-width:760px){.tv .wrapup .stack>:is(p,.colevel){justify-self:center;justify-items:center}.wrapup .colevel,.wrapup .colevel>*{justify-content:center}}
 @media(min-width:761px) and (max-height:500px){.reveal .bigword{margin-top:.5em}.reveal .kick{font-size:1.5em;line-height:1.2}}
 @media(min-width:761px) and (max-height:500px){.at-results .couch{margin-top:2.2em}}
+/* The big reveal: the steps of those who found the word light up */
+.tower{position:relative}.tower .cat{transition:filter .15s,translate .15s}.tower .block{transition:height .45s cubic-bezier(.3,1.400,.5,1),background .12s,filter .15s}
+.towers.lit .tower:not(.on) :is(.block,.cat){filter:brightness(.66) saturate(.75)}
+.tower.on .cat{translate:0 -.5em}.tower.on .block{background:var(--c);border-top-color:#fffaf0;box-shadow:0 .5em 0 #0005,0 0 0 .22em #fffaf0,0 0 1.8em .4em var(--c)}
+.tower.on .block>*{color:#fff;-webkit-text-stroke:.2em #2a1c4d;paint-order:stroke fill}
+.bub{position:absolute;z-index:5;left:50%;top:-1.75em;translate:-50% 0;font:400 2.3em/1 var(--round);background:#ffdf5e;color:#3b2340;border-radius:.6em;padding:.18em .5em .24em;box-shadow:0 .12em 0 #b06f08;white-space:nowrap;animation:bubin .22s cubic-bezier(.3,1.7,.5,1)}
+.bub:after{content:"";position:absolute;left:50%;top:98%;margin-left:-.25em;border:.25em solid transparent;border-top-color:#ffdf5e}.bub i{font-style:normal;color:#b3254f}.bub.none{background:#cdb7a6;box-shadow:0 .12em 0 #8d7566}.bub.none:after{border-top-color:#cdb7a6}
+@keyframes bubin{from{transform:scale(.3) translateY(.6em)}}.towers.many .bub{font-size:1.8em}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.bub i{position:absolute;right:-1.05em;top:-.62em;rotate:10deg;font-size:.62em;color:#fff;background:#c22a63;border-radius:1em;padding:.22em .45em .28em;box-shadow:0 .14em 0 #7d1540}
+@media(max-width:760px){.towers.many{gap:2.9em .3em;margin-top:1.7em}.towers.many .tower .block{height:calc(6.8em + var(--h)*4vh)}.towers.many .block .big{font-size:2em}}

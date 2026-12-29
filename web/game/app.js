@@ -638,23 +638,28 @@ function startShow(players, log, l, done) {
     <div class="towers ${players.length > 4 ? 'many' : ''}">${players.map(p => `<div class="tower ${p.cats ? 'team' : ''}" data-pid="${p.pid}" style="--c:${p.color || Art.at(p.cat).scarf};--h:${height(p.pid)}">${p.cats ? `<div class="pack">${p.cats.map(([c, wore, look]) => Art.cat(c, 'idle', wore, look)).join('')}</div>` : Art.cat(p.cat, 'idle', p.wore, p.look)}<div class="block"><span class="big sum">${sums[p.pid]}</span><b>${esc(p.name)}</b><span class="count-w">${plural(counts[p.pid], 'word')}</span></div></div>`).join('')}</div>
     <div class="row"><button class="btn line" data-act="skip">${T('Skip to the winner')}</button></div></div>`;
   const paint = pid => { const t = tower(pid); if (!t) return; t.style.setProperty('--h', height(pid)); $('.sum', t).textContent = sums[pid]; $('.count-w', t).textContent = plural(counts[pid], 'word'); };
+  // Whoever found the word: their step lights up in their colour, with the points above their head.
+  const unlight = () => { $('.towers')?.classList.remove('lit'); app.querySelectorAll('.tower.on').forEach(t => { t.classList.remove('on'); $('.bub', t)?.remove(); }); };
   function step() {
     const x = list[s.i], last = list.length - s.i; if (!x) return later(900, hush);
     const [w, who, worth] = x, only = players.length > 1 && who.length === 1, sec = pace[s.i], big = $('.bigword'), trail = $('.trail');
     if (s.i && trail) { trail.insertAdjacentHTML('afterbegin', chip(list[s.i - 1])); if (trail.children.length > 8) trail.lastChild.remove(); }
     s.i++;
     who.forEach(pid => { sums[pid] += worth; counts[pid]++; });
-    if (big) big.innerHTML = `${pop(Core.show(w, l).toUpperCase(), worth ? 'good' : 'lost')}<div class="gain"><b>${names(who)}</b> <span class="big">+${worth}</span>${only ? `<span class="big stamp">×2</span>` : ''}</div>`;
+    if (big) big.innerHTML = `${pop(Core.show(w, l).toUpperCase(), worth ? 'good' : 'lost')}<p class="sr">${names(who)}, +${worth}</p>`;
+    unlight(); $('.towers')?.classList.toggle('lit', sec > .45); // a quick list would flicker, so there the others stay bright
     Sound.heat(s.i / list.length > .75 ? 2 : s.i / list.length > .35 ? 1 : 0);
     if (!worth) Sound.play('snip'); else if (last <= 6 || sec > .7) Sound.play('word', fuss(w)); else Sound.play('score', Math.floor(s.i / list.length * 12));
     who.forEach(pid => {
       paint(pid); const t = tower(pid), cat = t && $('.cat', t); if (!cat) return;
+      t.classList.add('on'); t.insertAdjacentHTML('afterbegin', `<span class="bub ${worth ? '' : 'none'}">+${worth}${only && worth ? ' <i>×2</i>' : ''}</span>`);
       t.querySelectorAll('.cat').forEach(cat => mood(cat, !worth ? 'sad' : only && worth >= 6 ? 'love' : 'happy', Math.max(500, sec * 900))); Fx.anim($('.sum', t), [{ transform: 'scale(1.5)' }, { transform: 'none' }], { duration: 260 });
       if (sec > .3 && worth) { const [a, b] = Fx.mid(cat); Fx.burst(a, b, only ? 8 : 4, [(q => q.color || Art.at(q.cat).scarf)(players.find(p => p.pid === pid)), '#fffaf0'], ['pom', 'scrap'], .6); }
     });
-    if (last === 1) later(1700, hush); else later(sec * 1000, step);
+    if (last === 1) later(sec * 1000, hush); else later(sec * 1000, step);
   }
   function hush() {
+    unlight();
     while (s.i < list.length) { const x = list[s.i++]; x[1].forEach(pid => { sums[pid] += x[2]; counts[pid]++; }); }
     if (!players.some(p => sums[p.pid] > 0)) return done();
     s.hush = true; Sound.music('none'); Sound.heat(0); Sound.hold(14); Sound.hush(1); lights('low'); toldAt = Date.now(); // nothing to be heard, then the orchestra, whose great chord comes with the name
