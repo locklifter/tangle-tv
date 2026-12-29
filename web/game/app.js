@@ -108,6 +108,10 @@ function curtain() {
 }
 function scene(name, song) { if (document.body.dataset.stage && document.body.dataset.stage !== name && view !== 'finale' && !document.body.dataset.lights && !(pages.includes(view) && pages.includes(sceneOf))) curtain(); if (name !== 'party' && view !== 'finale') lights(''); sceneOf = view; if (name !== 'day' && !$('#closet').hidden) { $('#closet').hidden = true; document.body.classList.remove('dressing'); } document.body.dataset.stage = name; document.body.dataset.scene = lightOf(name); document.body.classList.toggle('hosting', !!party?.h && view === 'host'); if (name !== 'night') cast.stop(); Sound.music(party && !party.h ? null : song); }
 const paintSound = () => {
+  if (Net.tv) { // on a TV, the delay is worth knowing: it tells whether the game or the TV is late
+    const row = [...document.querySelectorAll('#mixer .mixrow')].at(-1), el = $('#lag') || row.insertAdjacentElement('afterend', Object.assign(document.createElement('p'), { id: 'lag' }));
+    el.textContent = Sound.lag === null ? '' : T('Sound delay measured by the game: {0} ms', Sound.lag);
+  }
   for (const [kind, on] of [['music', Sound.musicOn], ['sfx', Sound.sfxOn], ['amb', Sound.ambOn]]) {
     const b = $('#' + kind), bar = $(`#mixer input[data-kind=${kind}]`), v = on ? Sound.volume[kind] : 0;
     b.classList.toggle('off', !v); b.setAttribute('aria-pressed', !!v); bar.value = v; bar.style.setProperty('--v', v / 10);

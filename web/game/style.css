@@ -608,3 +608,4 @@ body:not(.tvbox) .play .found{padding-top:58px;max-height:calc(100dvh - 12px);al
 @media(max-height:480px){#prize{grid-template:auto 1fr/auto auto;column-gap:28px;place-content:center;align-items:center}#prize .kick{grid-column:2;align-self:end}#prize .hidden-thing{grid-row:1/span 2;grid-column:1;width:min(38vw,70vh)}#prize .shown .cat{max-height:70vh}#prize .told{grid-column:2;align-self:start}}
 #prize .kick{transition:opacity .3s}#prize.open .kick{opacity:0}
 @media(max-height:480px){#prize .rays{left:27%;top:50%}}
+#mixer #lag{font:700 14px/1.25 Nunito,sans-serif;color:var(--soft);margin:-4px 0 12px}#mixer #lag:empty{display:none}

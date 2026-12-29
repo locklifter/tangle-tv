@@ -26,8 +26,9 @@ const Sound = (() => {
   get('effects.mp3').catch(() => {});
 
   function build() {
-    // A TV needs no quick answer to a finger, so it gets the large buffer that keeps sound from breaking up.
-    ctx = new AudioContext({ latencyHint: window.TANGLE_SERVER?.tv ? 'playback' : 'interactive' });
+    // A TV box is slow, so it gets a somewhat larger buffer, 0.06 s. Never 'playback': on Android that opens a power-saving
+    // output, and the click of the remote was heard 1 to 2 seconds late on a Google TV.
+    ctx = new AudioContext({ latencyHint: window.TANGLE_SERVER?.tv ? .06 : 'interactive' });
     const limit = ctx.createDynamicsCompressor(); limit.threshold.value = -8; limit.knee.value = 6; limit.ratio.value = 12; limit.attack.value = .003; limit.release.value = .2; limit.connect(ctx.destination);
     const bus = v => { const g = ctx.createGain(); g.gain.value = v; return g; };
     musicBus = bus(level('music')); duck = bus(1); musicBus.connect(duck).connect(limit);
@@ -184,6 +185,8 @@ const Sound = (() => {
     rush, get volume() { return { ...volume }; },
     // Choosing a volume also turns the sound back on.
     setVolume(kind, v) { volume[kind] = step(v); Local.set(kind + 'Vol', volume[kind]); if (kind === 'music') musicOn = true; else if (kind === 'amb') ambOn = true; else sfxOn = true; Local.set(kind, true); fade({ music: musicBus, sfx: sfxBus, amb: ambBus }[kind], level(kind)); },
+    // How long a sound waits before it is heard, in ms, as far as this device knows. A sound bar or the TV itself can add more.
+    get lag() { return ctx?.state === 'running' ? Math.round((ctx.baseLatency + (ctx.outputLatency || 0)) * 1000) : null; },
     // For tests: what is playing now.
     get state() { return { ctx: ctx?.state, song: now?.name || null, heat, effects: !!effects, airs: !!airs, fires: !!fires, place: now?.place, nature: nature?.source ? nature.name : null, quiet: Math.max(0, quiet - performance.now()), rush: hurry?.source ? +(hurry.end - ctx.currentTime).toFixed(2) : null, gains: ctx && [musicBus.gain.value, sfxBus.gain.value, ambBus.gain.value], names: Object.keys(fx) }; },
   };
