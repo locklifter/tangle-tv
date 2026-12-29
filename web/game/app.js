@@ -1096,8 +1096,9 @@ function drawCloset(m = 'idle') {
   $('#closet').innerHTML = `<div class="bar"><h2 class="grow">${T('Wardrobe')}</h2><button class="btn line" data-act="closetdone">${T('Done')}</button></div><div class="mirror">${Art.cat(cat, m, 0, me.look)}</div><div class="racks">${party?.g?.crowns?.[party.g.seats.indexOf(me.pid)] > 0 ? `<p class="soft">${T('Your crown takes the place of the hat for now.')}</p>` : ''}
     ${['Hats', 'Glasses', 'Around the neck'].map((title, slot) => `<h3>${T(title)}</h3><div class="wearables">${all.filter(x => x.slot === slot).map(x => `<button class="tier${x.tier}" data-wear="${x.id}" ${x.got ? `aria-pressed="${me.look?.[slot] === x.n}"` : 'disabled'} aria-label="${T(x.name)}">${Art.wearIcon(x.id)}<b>${T(x.name)}</b>${x.tier ? `<em>${T(tiers[x.tier])}</em>` : ''}${x.got ? '' : `<small>${T(x.how)}</small>${x.need > 1 ? `<i style="--p:${(x.now / x.need).toFixed(2)}"></i><small>${x.now}/${x.need}</small>` : ''}`}</button>`).join('')}</div>`).join('')}</div>`;
 }
-function openCloset() { $('#earned').hidden = true; drawCloset(); $('#closet').hidden = false; document.body.classList.add('dressing'); }
-function closeCloset() { $('#closet').hidden = true; document.body.classList.remove('dressing'); if (view === 'home') home(); else if (view === 'phone') { party.seen = ''; phoneView(); } }
+function openCloset() { $('#earned').hidden = true; drawCloset(); $('#closet').hidden = false; document.body.classList.add('dressing'); paintTabs(); }
+const shutCloset = () => { $('#closet').hidden = true; document.body.classList.remove('dressing'); };
+function closeCloset() { shutCloset(); paintTabs(); if (view === 'home') home(); else if (view === 'phone') { party.seen = ''; phoneView(); } }
 function putOn(id) {
   const x = things().find(x => x.id === id); if (!x?.got) return;
   const look = [0, 1, 2].map(i => me.look?.[i] || 0); look[x.slot] = look[x.slot] === x.n ? 0 : x.n;
@@ -1134,6 +1135,7 @@ function stats(fresh) { view = 'stats'; scene('day', 'lobby'); numbers.show(fres
 /* ---------- The household ---------- */
 const house = Family({ app, words: wordButtons, word, byValue, tables: () => tables(), today, crowns: name => Core.winsInARow(tables(), name) });
 async function family() {
+  shutCloset();
   view = 'family'; scene('party', 'lobby'); Core.use(lang);
   app.innerHTML = `<div class="stack center"><div class="bigcat">${Art.cat(9, 'happy')}</div><p>${T('Gathering everyone’s results…')}</p></div>`;
   await house.show(() => view === 'family');
@@ -1198,20 +1200,50 @@ function ask(yes) {
 const closeAsk = () => { $('#ask').hidden = true; onYes = null; };
 let tabsKey = '';
 function paintTabs() {
-  const busy = busyNow(), on = !Net.tv && !busy && !party && !['lost', 'join', 'find'].includes(view), key = [on, busy, view, lang, Store.saves].join(); if (key === tabsKey) return; tabsKey = key;
+  const busy = busyNow(), on = !Net.tv && !busy && !party && !['lost', 'join', 'find'].includes(view), worn = !$('#closet').hidden, key = [on, busy, view, worn, lang, Store.saves].join(); if (key === tabsKey) return; tabsKey = key;
   document.body.classList.toggle('busy', busy); document.body.classList.toggle('tabbed', on); $('#tabs').hidden = !on; if (!on) return;
   const tab = (attr, icon, name, here) => `<button ${attr} ${here ? 'aria-current="page"' : ''}>${Art.icon(icon)}<span>${name}</span></button>`;
-  $('#tabs').innerHTML = tab('data-go="home"', 'play', T('Play'), !['stats', 'family'].includes(view)) + tab('data-act="closet"', 'hat', T('Wardrobe')) + (Store.saves ? tab('data-act="family"', 'house', T('The household'), view === 'family') : '') + tab('data-go="stats"', 'bars', T('Stats'), view === 'stats');
+  $('#tabs').innerHTML = tab('data-go="home"', 'play', T('Play'), !worn && !['stats', 'family'].includes(view)) + tab('data-act="closet"', 'hat', T('Wardrobe'), worn) + (Store.saves ? tab('data-act="family"', 'house', T('The household'), !worn && view === 'family') : '') + tab('data-go="stats"', 'bars', T('Stats'), !worn && view === 'stats');
 }
 function go(name, sure) {
   if (!sure && !Net.tv && busyNow()) return ask(() => go(name, true));
-  Fx.clear(); endShow(); Local.del('pass');
+  Fx.clear(); endShow(); shutCloset(); Local.del('pass');
   if (name === 'home') leaveParty(); else if (party) leaveParty();
   if (round?.day) Store.add(record(round, dailyExtra(round))); // the daily puzzle is one try
   round = null; Local.del('live');
   (routes[name] || home)(); if (name !== 'home') goTo(place); nav(); scrollTo(0, 0);
 }
 const nav = () => paintTabs();
+
+/* ---------- The phone's Back button ----------
+   Back closes what is open, asks before it leaves a round, then goes home; only from the front page does it leave the app.
+   The browser's history holds one entry for each step. Chrome passes over entries that were added without a touch, so
+   there is never more than one for each touch. */
+const Back = (() => {
+  if (Net.tv) return { sync() {} };
+  const open = id => !$(id).hidden, again = () => view === 'stats' && $('[data-num=back]', app);
+  const steps = () => (['', 'home'].includes(view) ? 0 : busyNow() ? 2 : 1) + (again() ? 1 : 0) + ['#ask', '#mixer', '#brag', '#meaning', '#closet'].filter(open).length;
+  const at = () => history.state?.step || 0;
+  let touched = false, going = false;
+  function sync() {
+    if (going) return;
+    const want = steps(), have = at();
+    if (want > have && touched) { touched = false; history.pushState({ step: have + 1 }, ''); }
+    else if (want < have) { going = true; setTimeout(() => { going = false; }, 600); history.go(want - have); }
+  }
+  function step() {
+    if (open('#ask')) return closeAsk();
+    if (open('#mixer')) return closeMixer();
+    if (open('#brag')) return acts.bragdone();
+    if (open('#meaning')) return closeMeaning();
+    if (open('#closet')) return closeCloset();
+    if (again()) return numbers.back();
+    if (view !== 'home') acts.quit();
+  }
+  addEventListener('popstate', () => { touched = false; if (going) { going = false; return; } if (at() < steps()) step(); });
+  for (const type of ['pointerup', 'keydown']) addEventListener(type, () => { touched = true; }, true);
+  return { sync };
+})();
 const soloGo = () => { Core.use(lang); startRound({ kind: 'solo', letters: Core.board(opts.size), size: opts.size, secs: opts.secs }); };
 const acts = {
   solo, daily, family, pass: passSetup,
@@ -1324,7 +1356,7 @@ function route() {
   if (Net.tv && /^#(host|resume)$/.test(location.hash)) { const again = location.hash === '#resume' ? Local.get('host', null) : undefined; history.replaceState(null, '', location.pathname + location.search); host(again, true); return true; }
   return false;
 }
-setInterval(() => { paintTabs(); if (party?.h && party.room) hostTick(); tickRound(); if (party?.h && party.playing && party.room) phoneRoom(); }, 200);
+setInterval(() => { paintTabs(); Back.sync(); if (party?.h && party.room) hostTick(); tickRound(); if (party?.h && party.playing && party.room) phoneRoom(); }, 200);
 
 /* ---------- Start ---------- */
 async function start() {
