@@ -64,11 +64,35 @@ const Local = {
 };
 
 const Store = (() => {
-  const records = new Map(Local.get('records', []).map(r => [r.id, r]));
-  let doc = null;
-  const save = () => Local.set('records', [...records.values()].slice(-600));
-  const push = r => doc?.(r.id).set(r).catch(() => {});
-  async function connect(changed) {
+  const records = new Map(Local.get('records', []).map(r => [r.id, r])), saves = !!window.TANGLE_SERVER?.saves;
+  let doc = null, state = saves ? 'waiting' : '', changed = () => {};
+  const save = () => Local.set('records', [...records.values()].sort((a, b) => a.t - b.t).slice(-600));
+  const push = r => { if (saves) soon(); return doc?.(r.id).set(r).catch(() => {}); };
+
+  /* ---------- The home server's copy ---------- */
+  // The server says what it has; whatever is missing on either side is sent over. A device that was away catches up later.
+  const ask = async (path, body) => { const r = await fetch('api/saves' + path, body && { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); if (!r.ok) throw r.status; return r.json(); };
+  let timer = null, busy = false, again = false;
+  const soon = (ms = 300) => { clearTimeout(timer); timer = setTimeout(sync, ms); };
+  async function sync() {
+    if (busy) { again = true; return; }
+    busy = true; clearTimeout(timer);
+    try {
+      const me = Local.get('me', null); if (!me) return;
+      const there = await ask('?peer=' + me.pid), ids = new Set(there.records.map(r => r.id)); let n = 0;
+      for (const r of there.records) if (!records.has(r.id)) { records.set(r.id, r); n++; }
+      if (n) { records.forEach((r, id, m) => { if (!r.t) m.delete(id); }); save(); changed(); }
+      const mine = [...records.values()].filter(r => !ids.has(r.id)), who = { name: me.name, cat: me.cat, look: me.look };
+      for (let i = 0; i === 0 || i < mine.length; i += 100) await ask('?peer=' + me.pid, { who, records: mine.slice(i, i + 100) });
+      state = 'saved';
+    } catch { state = 'waiting'; timer = setTimeout(sync, 60000); }
+    finally { busy = false; if (again) { again = false; soon(); } }
+  }
+  if (saves) { addEventListener('online', () => soon()); document.addEventListener('visibilitychange', () => { if (!document.hidden && state !== 'saved') soon(); }); }
+
+  async function connect(told) {
+    changed = told;
+    if (saves) return sync();
     if (!window.claude) return;
     try {
       const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
@@ -89,5 +113,5 @@ const Store = (() => {
     records.set(r.id, r); save(); push(r);
     return r;
   }
-  return { connect, add, all: () => [...records.values()].sort((a, b) => a.t - b.t) };
+  return { connect, add, sync, players: () => ask('/players'), saves, get state() { return state; }, all: () => [...records.values()].sort((a, b) => a.t - b.t) };
 })();

@@ -3,6 +3,7 @@
 //   node server.js          then open the printed address on the TV's computer.
 // PORT changes the port. PUBLIC_URL sets the address in the QR code when the game is hosted online. Behind a proxy that
 // handles https, also set TRUST_PROXY=1, so that the limits below count visitors and not the proxy.
+// DATA_DIR is a folder where everyone's results are kept. Without it they stay on each device only.
 const http = require('http'), fs = require('fs'), os = require('os'), path = require('path'), zlib = require('zlib'), crypto = require('crypto');
 const port = Number(process.env.PORT) || 4646;
 const lan = Object.values(os.networkInterfaces()).flat().filter(a => a.family === 'IPv4' && !a.internal).map(a => a.address);
@@ -15,15 +16,16 @@ for (const f of fs.readdirSync(__dirname).filter(f => f.endsWith('.mp3'))) types
 types['icon-192.png'] = types['icon-512.png'] = types['icon-mask.png'] = types['icon-apple.png'] = 'image/png';
 types['pwa.js'] = 'text/javascript';
 types.tv = 'text/html';
+const saves = require('./saves.js')(process.env.DATA_DIR);
 const files = {}, marks = {};
 const hash = b => crypto.createHash('sha256').update(b).digest('hex').slice(0, 16);
 // What makes the game an app that can be installed. Browsers only allow it over https (or on the same computer).
 const head = `<link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="icon-apple.png"><link rel="icon" type="image/png" href="icon-192.png"><meta name="theme-color" content="#8fd3b6"><meta name="apple-mobile-web-app-title" content="Tangle"><script src="pwa.js" defer></script>`;
 // The TV app shows this page on the TV and drives it with its remote.
-let tvPage = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8').replace('<!--server-->', () => `<script>window.TANGLE_SERVER=${JSON.stringify({ url, tv: true, site: true })}</script>`).replace('width=device-width,initial-scale=1', 'width=1280');
+let tvPage = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8').replace('<!--server-->', () => `<script>window.TANGLE_SERVER=${JSON.stringify({ url, tv: true, site: true, ...(saves && { saves: true }) })}</script>`).replace('width=device-width,initial-scale=1', 'width=1280');
 for (const f of Object.keys(types).filter(f => f !== 'tv')) {
   let body = fs.readFileSync(path.join(__dirname, f));
-  if (f === 'index.html') body = Buffer.from(String(body).replace('<!--server-->', () => `<script>window.TANGLE_SERVER=${JSON.stringify({ url })}</script>${head}`));
+  if (f === 'index.html') body = Buffer.from(String(body).replace('<!--server-->', () => `<script>window.TANGLE_SERVER=${JSON.stringify({ url, ...(saves && { saves: true }) })}</script>${head}`));
   if (f === 'index.html') files.tv = zlib.gzipSync(tvPage = Buffer.from(tvPage), { level: 9 }), marks.tv = hash(tvPage);
   files[f] = /^text/.test(types[f]) ? zlib.gzipSync(body, { level: 9 }) : body; marks[f] = hash(body);
 }
@@ -105,6 +107,20 @@ const app = http.createServer((req, res) => {
       return;
     }
   }
+  if (saves && u.pathname.startsWith('/api/saves')) {
+    const v = visitor(req), json = (code, x) => res.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify(x));
+    if (v.left < 5) return res.writeHead(429, { 'retry-after': '2' }).end();
+    v.left -= 5;
+    if (u.pathname === '/api/saves/players' && req.method === 'GET') return json(200, saves.players());
+    if (u.pathname !== '/api/saves' || !/^[a-z0-9]{4,12}$/.test(peer)) return json(400, {});
+    if (req.method === 'GET') return json(200, saves.read(peer));
+    // Another website cannot send this type without asking first, and it is not answered.
+    if (req.method !== 'POST' || !/^application\/json/.test(req.headers['content-type'] || '')) return json(400, {});
+    const parts = []; let size = 0;
+    req.on('data', d => { if ((size += d.length) <= 1.5e6) parts.push(d); });
+    req.on('end', () => { let b; try { b = JSON.parse(Buffer.concat(parts)); } catch {} json(size <= 1.5e6 && b && saves.save(peer, b.who, b.records) ? 200 : 400, {}); });
+    return;
+  }
   if (req.method !== 'GET' && req.method !== 'HEAD') return res.writeHead(405, { allow: 'GET, HEAD' }).end();
   let f = u.pathname === '/' ? 'index.html' : u.pathname.slice(1);
   if (f === 'index.html') { res.setHeader('vary', 'User-Agent'); if (/TangleTV/.test(req.headers['user-agent'])) f = 'tv'; }
@@ -114,4 +130,4 @@ const app = http.createServer((req, res) => {
   res.writeHead(200, { 'content-type': types[f] + (text ? '; charset=utf-8' : ''), ...(text && { 'content-encoding': 'gzip' }), 'content-length': files[f].length, etag, 'cache-control': cache }).end(req.method === 'HEAD' ? undefined : files[f]);
 });
 app.listen(port, () => console.log(`Tangle is running.\n  On this computer:  http://localhost:${port}\n  On phones:         ${url}`));
-for (const sign of ['SIGTERM', 'SIGINT']) process.on(sign, () => process.exit(0));
+for (const sign of ['SIGTERM', 'SIGINT']) process.on(sign, () => { saves?.flush(); process.exit(0); });

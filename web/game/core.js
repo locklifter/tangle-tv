@@ -133,14 +133,35 @@ const Core = (() => {
     return letters.map((_, i) => letters[(size - 1 - i % size) * size + Math.floor(i / size)]);
   }
 
-  // Score everyone's lists.
-  function tally(lists, letters, size, strike) {
+  // Can the word be traced through this one letter? (The golden letter of a special round.)
+  function uses(letters, size, word, cell) {
+    const adj = neighbours(size);
+    const go = (i, at, used) => {
+      if (used.includes(i) || !word.startsWith(letters[i], at)) return false;
+      const u = [...used, i], end = at + letters[i].length;
+      if (end === word.length) return u.includes(cell);
+      return adj[i].some(j => go(j, end, u));
+    };
+    return letters.some((_, i) => go(i, 0, []));
+  }
+  // Special rounds. gold: words through the golden letter count double. flash: half the time, every word counts double.
+  // big: a 5 by 5 board. The first round is always an ordinary one, the last is always special, and no kind comes twice running.
+  function special(round, rounds, before, size, rnd = Math.random) {
+    if (rounds < 2 || round < 2 || (round < rounds && (before.at(-1) || rnd() < .4))) return '';
+    const kinds = ['gold', 'flash', 'big'].filter(k => k !== before.filter(Boolean).at(-1) && !(k === 'big' && size === 5));
+    return kinds[Math.floor(rnd() * kinds.length)];
+  }
+  const boosted = (g, w) => g.special === 'flash' || (g.special === 'gold' && uses(g.letters, g.size, w, g.gold));
+
+  // Score everyone's lists. In a team game each list is a team's. boost(word) tells whether a word counts double in this round.
+  function tally(lists, letters, size, strike, boost = () => false) {
     const valid = lists.map(l => [...new Set(l)].filter(w => /^[a-z]{3,25}$/.test(w) && has(w) && pathFor(letters, size, w)));
     const count = {};
     valid.flat().forEach(w => { count[w] = (count[w] || 0) + 1; });
     const shared = Object.keys(count).filter(w => count[w] > 1);
     const known = lists.length > 1 ? new Set(shared) : null;
-    return { shared, players: valid.map(l => ({ words: l, score: l.reduce((s, w) => s + worth(w, known, strike), 0) })) };
+    const value = {}; Object.keys(count).forEach(w => { value[w] = worth(w, known, strike) * (boost(w) ? 2 : 1); });
+    return { shared, value, players: valid.map(l => ({ words: l, score: l.reduce((s, w) => s + value[w], 0) })) };
   }
   // Places with ties: equal scores share a place.
   const place = (scores, mine) => 1 + scores.filter(s => s > mine).length;
@@ -219,7 +240,7 @@ const Core = (() => {
     return Object.values(by).sort((a, b) => b.wins - a.wins || b.points / b.played - a.points / a.played);
   }
 
-  return { load, use, ready, show, plain, points, worth, has, neighbours, solve, pathFor, random, board, rotate, tally, place, dayOf, streak, winsInARow, revealOrder, revealPace, goals, summary, heat, standings,
+  return { load, use, ready, show, plain, points, worth, has, neighbours, solve, pathFor, random, board, rotate, tally, uses, special, boosted, place, dayOf, streak, winsInARow, revealOrder, revealPace, goals, summary, heat, standings,
     commonOn: (letters, size) => solve(letters, size, common) };
 })();
 if (typeof module !== 'undefined') module.exports = Core;

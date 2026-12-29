@@ -4,10 +4,10 @@ const Live = (app, mood) => {
   const rnd = (a, b) => a + Math.random() * (b - a), any = a => a[Math.floor(Math.random() * a.length)];
   const seats = () => [...app.querySelectorAll('.couch .seat[data-pid]:not(.away)')], catOf = s => s?.querySelector('.cat');
   const free = s => { const c = catOf(s); return c && (!c.dataset.rest || c.dataset.mood === c.dataset.rest); };
-  let key = '', nextAct = 0, total = 0, last = {}, runs = {}, saidAt = 0, stage = 0;
+  let key = '', nextAct = 0, total = 0, last = {}, runs = {}, saidAt = 0, stage = 0, time = 0, notes = {};
   const calm = () => document.body.classList.contains('calm');
 
-  function begin(k) { key = k; total = 0; stage = 0; last = {}; runs = {}; saidAt = 0; nextAct = Date.now() + 2500; }
+  function begin(k) { key = k; total = 0; stage = 0; last = {}; runs = {}; saidAt = 0; notes = {}; nextAct = Date.now() + 2500; }
 
   /* ---------- A word was found ---------- */
   // The companion throws a ball of its own wool at the board. The tile it hits is picked at random.
@@ -34,8 +34,8 @@ const Live = (app, mood) => {
   // pid found a word of this many letters. words: how many everyone has now.
   function found({ pid, name, length, words, color }) {
     const now = Date.now(), all = seats(), at = all.findIndex(s => s.dataset.pid === pid), seat = all[at]; if (!seat) return;
-    last[pid] = now; toss(seat, color, length >= 5);
-    const run = runs[pid] = (runs[pid] || []).filter(t => now - t < 9000); run.push(now);
+    const note = notes[pid] ||= { first: time, runs: 0 }; note.last = time; last[pid] = now; toss(seat, color, length >= 5);
+    const run = runs[pid] = (runs[pid] || []).filter(t => now - t < 9000); run.push(now); note.runs = Math.max(note.runs, run.length);
     const steps = [10, 25, 50, 75, 100, 150, 200, 250, 300], mark = steps.filter(s => s > total && s <= words).at(-1); total = Math.max(total, words);
     if (mark) { banner(T('{0} words, all of you!', mark), 'all'); wave('love', 1700, at); Fx.confetti(calm() ? 24 : 60); Sound.play('go'); return; }
     if (now - saidAt < 5000) return;
@@ -75,6 +75,7 @@ const Live = (app, mood) => {
   /* ---------- Every tick of a round ---------- */
   function tick(k, left) {
     if (k !== key) begin(k);
+    time = left;
     document.body.classList.toggle('tense', left <= 10 && left > 0);
     if (Fx.still.matches || document.hidden) return;
     const now = Date.now();
@@ -83,6 +84,22 @@ const Live = (app, mood) => {
       if (left > 0 && stage !== left) { stage = left; if (left === 10) wave('shock', 1600); else if (left <= 5) mood(catOf(any(seats())), 'shock', 800); }
     } else if (now > nextAct) { nextAct = now + rnd(1700, 3600) * (calm() ? 2 : 1); idle(); }
   }
+  /* ---------- Mentions between rounds ---------- */
+  // One for each player at most. They tell how someone played, never which words or how many points.
+  function awards(players, secs) {
+    const out = [], best = (f, least) => players.filter(p => !out.some(a => a.pid === p.pid)).map(p => [f(p, notes[p.pid] || {}), p.pid]).filter(x => x[0] >= least).sort((a, b) => b[0] - a[0])[0];
+    const give = (title, text, f, least, n = v => v) => { const b = out.length < 3 && players.length > 1 && best(f, least); if (b) out.push({ pid: b[1], title, text, n: n(b[0]) }); };
+    const kinds = [
+      () => give('Longest word', '{0} letters', p => Math.max(0, ...p.words.map(w => w.length)), 5),
+      () => give('Quickest paw', 'first word after {0} s', (p, n) => n.first === undefined ? -1 : 1000 - (secs - n.first), 985, v => 1000 - v),
+      () => give('At the last second', 'a word {0} s before the end', (p, n) => n.last === undefined ? -1 : 100 - n.last, 92, v => 100 - v),
+      () => give('On fire', '{0} words in a flash', (p, n) => n.runs || 0, 4),
+      () => give('Small word collector', '{0} words of three letters', p => p.words.filter(w => w.length === 3).length, 5),
+      () => give('Never the same length', '{0} different lengths', p => new Set(p.words.map(w => w.length)).size, 4),
+    ];
+    kinds.map(k => [Math.random(), k]).sort((a, b) => a[0] - b[0]).forEach(k => k[1]());
+    return out;
+  }
   const stop = () => { document.body.classList.remove('tense'); };
-  return { found, tick, stop };
+  return { found, tick, stop, awards };
 };

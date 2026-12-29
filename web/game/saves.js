@@ -1,0 +1,54 @@
+// Keeps everyone's results in a folder on the server (DATA_DIR), so that a cleared browser or a new phone loses nothing.
+// One small file for each device's player, and one for the parties, which every screen in the house shares.
+const fs = require('fs'), path = require('path');
+const KINDS = ['solo', 'daily', 'party', 'pass', 'match', 'table'], MAX_FILES = 300, MAX_KEPT = 4000, MAX_ONE = 6000;
+module.exports = dir => {
+  if (!dir) return null;
+  try { fs.mkdirSync(dir, { recursive: true }); fs.accessSync(dir, fs.constants.W_OK); } catch (e) { console.error(`Results are not kept: ${dir} cannot be written (${e.code}).`); return null; }
+  const open = new Map(), waiting = new Set(); let timer = null;
+  const file = id => path.join(dir, id === '' ? 'parties.json' : `player-${id}.json`);
+  const names = () => fs.readdirSync(dir).filter(f => /^player-[a-z0-9]{4,12}\.json$/.test(f)).map(f => f.slice(7, -5));
+  const known = new Set(names());
+  function box(id) {
+    let b = open.get(id); if (b) return b;
+    b = { who: {}, at: 0, records: {} };
+    try { b = { ...b, ...JSON.parse(fs.readFileSync(file(id), 'utf8')) }; }
+    catch (e) { if (e.code !== 'ENOENT') { try { fs.copyFileSync(file(id), file(id) + '.broken'); } catch {} console.error('Unreadable results put aside:', file(id)); } }
+    open.set(id, b); return b;
+  }
+  // Written beside the old file and then put in its place, so a power cut never leaves half a file.
+  function flush() {
+    clearTimeout(timer); timer = null;
+    for (const id of waiting) try { const f = file(id), fd = fs.openSync(f + '.new', 'w', 0o600); fs.writeSync(fd, JSON.stringify(open.get(id))); fs.fsyncSync(fd); fs.closeSync(fd); fs.renameSync(f + '.new', f); waiting.delete(id); } catch (e) { console.error('Results not written yet:', e.message); }
+    if (waiting.size) timer = setTimeout(flush, 30000).unref();
+  }
+  const later = id => { waiting.add(id); timer ??= setTimeout(flush, 1000); };
+  const fine = r => r && typeof r === 'object' && !Array.isArray(r) && typeof r.id === 'string' && /^[\w-]{1,80}$/.test(r.id) && !/^__/.test(r.id) && KINDS.includes(r.kind) && Number.isFinite(r.t) && JSON.stringify(r).length <= MAX_ONE;
+  function put(b, r) {
+    if (Object.hasOwn(b.records, r.id)) return false;
+    b.records[r.id] = r; const ids = Object.keys(b.records);
+    if (ids.length > MAX_KEPT) delete b.records[ids.sort((x, y) => b.records[x].t - b.records[y].t)[0]];
+    return true;
+  }
+  const clean = s => String(s ?? '').replace(/[\u0000-\u001f\u200b-\u200f\u2028-\u202e<>]/g, '').trim().slice(0, 14);
+  return {
+    flush,
+    // Everything a device should know: its own rounds and the parties of the house.
+    read(id) { return { records: [...(known.has(id) ? Object.values(box(id).records) : []), ...Object.values(box('').records)], who: known.has(id) ? box(id).who : null }; },
+    save(id, who, records) {
+      if (!Array.isArray(records) || records.length > 200) return false;
+      const good = records.filter(fine), own = good.filter(r => r.kind !== 'table'), name = clean(who?.name);
+      let n = 0; for (const r of good) if (r.kind === 'table' && put(box(''), r)) n++;
+      if (n) later('');
+      if (own.length || known.has(id)) {
+        if (!known.has(id)) { if (known.size >= MAX_FILES) return false; known.add(id); }
+        const b = box(id), next = { name: name || b.who.name || '', cat: Number.isInteger(who?.cat) && who.cat >= 0 && who.cat < 64 ? who.cat : b.who.cat ?? 0, look: Array.isArray(who?.look) ? who.look.slice(0, 4).map(x => x | 0) : b.who.look || [] };
+        let m = 0; for (const r of own) if (put(b, r)) m++;
+        if (m || JSON.stringify(next) !== JSON.stringify(b.who)) { b.who = next; b.at = Date.now(); later(id); }
+      }
+      return true;
+    },
+    // For a new phone: who has played here.
+    players: () => [...known].map(id => { const b = box(id), all = Object.values(b.records); return { pid: id, ...b.who, rounds: all.filter(r => r.w).length, at: b.at }; }).filter(p => p.name && p.rounds).sort((a, b) => b.at - a.at).slice(0, 60),
+  };
+};

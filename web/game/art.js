@@ -21,7 +21,11 @@ const Art = (() => {
     { name: 'Bubbles', scarf: '#a65cc4', eyes: 'd', mouth: 'd', dog: true },
     { name: 'Maple', scarf: '#b9c840', eyes: 'd', mouth: 'd', dog: true },
     { name: 'Truffle', scarf: '#e0559f', eyes: 'd', mouth: 'l', dog: true },
+    { name: 'Velvet', scarf: '#2fa39a', eyes: 'd', mouth: 'd' },                 // a sphynx
+    { name: 'Sausage', scarf: '#e0484a', eyes: 'l', mouth: 'd', dog: true },  // a dachshund
   ];
+  // The order they are shown in: first the cats, then the dogs. Their numbers never change, because results remember them.
+  const order = [...cats.keys()].sort((a, b) => !!cats[a].dog - !!cats[b].dog || a - b);
   const index = i => ((i | 0) % cats.length + cats.length) % cats.length, at = i => cats[index(i)];
   const wools = ['#ffab91', '#ffd985', '#8fd3b6', '#ffa5bd', '#9fd0f3', '#c3b5f2'];
 
@@ -45,7 +49,7 @@ const Art = (() => {
     return Object.entries(moods).map(([k, v]) => `<g class="m m-${k}">${v}</g>`).join('') + (dog ? part('cat' + index(i), 'nose') : f('nose'));
   }
   const headArt = (i, tuft) => `<g class="head">${part('cat' + index(i), 'head')}${tuft ? part('cat' + index(i), 'tuft') : ''}${face(i)}</g>`;
-  function cat(i, mood = 'idle', wins = 0) {
+  function cat(i, mood = 'idle', wins = 0, look = null) {
     const s = 'cat' + index(i);
     return `<svg class="cat" data-mood="${mood}" viewBox="0 0 120 140" overflow="visible" aria-hidden="true"><ellipse class="ground" cx="62" cy="136" rx="50" ry="6"/>
       <g class="bob"><g class="tail">${part(s, 'tail')}</g>${part(s, 'body')}${headArt(i, !wins)}${wins ? hat(wins) : ''}</g></svg>`;
@@ -113,6 +117,6 @@ const Art = (() => {
   const load = src => new Promise(done => { const im = new Image(); im.onload = im.onerror = done; im.src = src; });
   const ready = Promise.all(['faces', 'cat0', 'cat8', 'tiles-day', 'tray4d', 'logo', 'balls', 'bits', innerHeight > innerWidth ? 'room-day-tall' : 'room-day-wide'].map(n => load(n + '.webp')));
   // The rest follows while people read the first screen.
-  ready.then(() => { for (const n of ['cat1', 'cat2', 'cat3', 'cat4', 'cat5', 'cat6', 'cat7', 'cat9', 'cat10', 'cat11', 'cat12', 'cat13', 'cat14', 'cat15', 'crowns', 'tiles-night', 'tray4n', 'tray5n']) load(n + '.webp'); });
-  return { cats, at, cat, head, ball, room, hat, hatSize, crownIcon, crownNames, crownLevel, wools, tile, glyph, tray, yarn, logo, ready };
+  ready.then(() => { for (const n of ['cat1', 'cat2', 'cat3', 'cat4', 'cat5', 'cat6', 'cat7', 'cat9', 'cat10', 'cat11', 'cat12', 'cat13', 'cat14', 'cat15', 'cat16', 'cat17', 'crowns', 'tiles-night', 'tray4n', 'tray5n']) load(n + '.webp'); });
+  return { cats, order, at, cat, head, ball, room, hat, hatSize, crownIcon, crownNames, crownLevel, wools, tile, glyph, tray, yarn, logo, ready };
 })();

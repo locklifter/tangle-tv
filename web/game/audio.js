@@ -3,6 +3,9 @@
 const Sound = (() => {
   let ctx, musicBus, sfxBus, duck;
   let musicOn = Local.get('music', true), sfxOn = Local.get('sfx', true);
+  // How loud, from 0 to 10. 8 is how loud everything was recorded to be.
+  const step = v => Number.isFinite(+v) ? Math.max(0, Math.min(10, Math.round(+v))) : 8, volume = { music: step(Local.get('musicVol', 8)), sfx: step(Local.get('sfxVol', 8)) };
+  const level = kind => (kind === 'music' ? musicOn : sfxOn) ? LEVEL[kind] * (volume[kind] / 8) ** 1.5 : 0;
   let wanted = null, heat = 0, now = null, asleep = false;
   // What each song is made of. The layers of "play" run together and come in as the clock runs down.
   const songs = { lobby: ['lobby'], play: ['play-a', 'play-b', 'play-c'], results: ['results'] };
@@ -23,15 +26,15 @@ const Sound = (() => {
     ctx = new AudioContext({ latencyHint: window.TANGLE_SERVER?.tv ? 'playback' : 'interactive' });
     const limit = ctx.createDynamicsCompressor(); limit.threshold.value = -8; limit.knee.value = 6; limit.ratio.value = 12; limit.attack.value = .003; limit.release.value = .2; limit.connect(ctx.destination);
     const bus = v => { const g = ctx.createGain(); g.gain.value = v; return g; };
-    musicBus = bus(musicOn ? LEVEL.music : 0); duck = bus(1); musicBus.connect(duck).connect(limit);
-    sfxBus = bus(sfxOn ? LEVEL.sfx : 0); sfxBus.connect(limit);
+    musicBus = bus(level('music')); duck = bus(1); musicBus.connect(duck).connect(limit);
+    sfxBus = bus(level('sfx')); sfxBus.connect(limit);
     load('effects.mp3').then(b => { effects = b; }, () => {});
   }
 
   /* ---------- Music ---------- */
   const loudness = i => i <= heat ? 1 : 0;
   function stop() {
-    if (!now) return;
+    endRush(); if (!now) return;
     const old = now; now = null;
     old.gain.gain.setTargetAtTime(0, ctx.currentTime, .12); old.layers.forEach(l => l.source.stop(ctx.currentTime + .8));
   }
@@ -48,12 +51,29 @@ const Sound = (() => {
     });
     now = { name, gain, layers }; paint();
     if (after[name]) parts(after[name]).catch(() => {});
+    if (name !== 'results') load('music-rush.mp3').catch(() => {});
   }
   // The last seconds bring in every layer, a little faster and a little higher.
   function paint() {
     if (!now) return;
     const t = ctx.currentTime + .05;
     now.layers.forEach((l, i) => { l.gain.gain.setTargetAtTime(loudness(i), t, .25); l.source.playbackRate.setValueAtTime(now.name === 'play' && heat >= 2 ? 1.06 : 1, t); });
+  }
+  // The last seconds of a round have their own tense piece. It ends exactly when the time is up, so it starts partway in
+  // when it is called late, and starts again at the right place if the device slept.
+  let hurry = null;
+  const RUSH = 15, song = v => now && now.gain.gain.setTargetAtTime(v, ctx.currentTime, .2);
+  function endRush() { if (!hurry) return; const old = hurry; hurry = null; if (old.source) { old.gain.gain.setTargetAtTime(0, ctx.currentTime, .06); old.source.stop(ctx.currentTime + .4); } }
+  function rush(secs) {
+    if (!ctx || ctx.state !== 'running' || wanted !== 'play' || !(secs > .3) || secs > RUSH) return;
+    if (hurry && (!hurry.source || Math.abs(hurry.end - ctx.currentTime - secs) < .4)) return;
+    endRush(); const mine = hurry = {}, until = performance.now() + secs * 1000;
+    load('music-rush.mp3').then(buffer => {
+      const left = (until - performance.now()) / 1000; if (hurry !== mine || left < .3) return;
+      const source = ctx.createBufferSource(), gain = ctx.createGain(), at = ctx.currentTime; source.buffer = buffer;
+      gain.gain.setValueAtTime(0, at); gain.gain.linearRampToValueAtTime(1, at + .25); source.connect(gain).connect(musicBus); source.start(at, Sounds.pad + RUSH - left);
+      Object.assign(mine, { source, gain, end: at + left }); song(0);
+    }, () => { if (hurry === mine) { hurry = null; } });
   }
   function music(name) {
     if (wanted === name) return;
@@ -69,9 +89,10 @@ const Sound = (() => {
   // The music steps back for a big moment.
   function lead(secs, to = .4) { const t = ctx.currentTime; duck.gain.cancelScheduledValues(t); duck.gain.setTargetAtTime(to, t, .05); duck.gain.setTargetAtTime(1, t + secs, .35); }
   const cap = (n, top) => Math.max(0, Math.min(top, Math.floor(n)));
-  const cat = (sound, c, o = {}) => hit((c & 8 ? 'dog-' : 'cat-') + sound, { ...o, rate: [1, .78, 1.24, .86, 1.1, 1.34, .93, 1.05, .82, 1.12, 1, .9, 1.06, 1.36, .94, .76][c & 15] });
+  const isDog = c => c === 17 || c > 7 && c < 16;
+  const cat = (sound, c, o = {}) => hit((isDog(c) ? 'dog-' : 'cat-') + sound, { ...o, rate: [1, .78, 1.24, .86, 1.1, 1.34, .93, 1.05, .82, 1.12, 1, .9, 1.06, 1.36, .94, .76, .9, .88][c] ?? 1 });
   // Each animal says a word its own way. Longer words are said louder.
-  const voice = (c, p = 1, o = {}) => hit('voice' + (c & 15), { vol: Math.min(1.25, .85 + p * .06), ...o });
+  const voice = (c, p = 1, o = {}) => hit('voice' + (Sounds.fx['voice' + c] ? c : 0), { vol: Math.min(1.25, .85 + p * .06), ...o });
   const fx = {
     letter: n => hit('letter' + cap(n, 15)), back: n => hit('letter' + cap(n, 15), { rate: .5, vol: .7 }), score: n => hit('score' + cap(n, 13)),
     word: p => { hit('word' + (p >= 11 ? 3 : p >= 5 ? 2 : p >= 2 ? 1 : 0)); if (p >= 5) lead(.9, .55); },
@@ -99,9 +120,12 @@ const Sound = (() => {
     sleep(quiet) { asleep = quiet; rest(); },
     heat(v) { if (v !== heat) { heat = v; if (ctx) paint(); } },
     get musicOn() { return musicOn; }, get sfxOn() { return sfxOn; },
-    setMusic(v) { musicOn = v; Local.set('music', v); fade(musicBus, v ? LEVEL.music : 0); },
-    setSfx(v) { sfxOn = v; Local.set('sfx', v); fade(sfxBus, v ? LEVEL.sfx : 0); },
+    setMusic(v) { musicOn = v; Local.set('music', v); fade(musicBus, level('music')); },
+    setSfx(v) { sfxOn = v; Local.set('sfx', v); fade(sfxBus, level('sfx')); },
+    rush, get volume() { return { ...volume }; },
+    // Choosing a volume also turns the sound back on.
+    setVolume(kind, v) { volume[kind] = step(v); Local.set(kind + 'Vol', volume[kind]); if (kind === 'music') { musicOn = true; Local.set('music', true); } else { sfxOn = true; Local.set('sfx', true); } fade(kind === 'music' ? musicBus : sfxBus, level(kind)); },
     // For tests: what is playing now.
-    get state() { return { ctx: ctx?.state, song: now?.name || null, heat, effects: !!effects, names: Object.keys(fx) }; },
+    get state() { return { ctx: ctx?.state, song: now?.name || null, heat, effects: !!effects, rush: hurry?.source ? +(hurry.end - ctx.currentTime).toFixed(2) : null, gains: ctx && [musicBus.gain.value, sfxBus.gain.value], names: Object.keys(fx) }; },
   };
 })();
