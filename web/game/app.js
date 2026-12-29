@@ -368,7 +368,7 @@ addEventListener('keydown', e => {
   say(typed.toUpperCase(), 'live');
 });
 function tickRound() {
-  if (!round || view !== 'round') return;
+  if (!round || view !== 'round' || !$('#timer')) return;
   const ms = Math.max(0, round.endAt - Date.now()), left = Math.ceil(ms / 1000), c = $('#clock');
   $('#timer').style.setProperty('--left', Math.min(1, ms / 1000 / round.secs).toFixed(3));
   if (c.textContent !== mmss(left)) { c.textContent = mmss(left); if (left && left <= 10) { Sound.play('tick', left); Fx.anim($('#timer'), [{ transform: 'scale(1.14)' }, { transform: 'none' }]); } }
@@ -1042,7 +1042,7 @@ function hostPaint() {
       if (count) { Sound.play('count'); Fx.anim($('.countball'), [{ transform: 'scale(.5) rotate(-25deg)' }, { transform: 'none' }], { duration: 480 }); }
       else if (left && left <= 10) { Sound.play('tick', left); Fx.anim($('#timer'), [{ transform: 'scale(1.12)' }, { transform: 'none' }]); }
     }
-    if (!count) { $('#timer').style.setProperty('--left', Math.min(1, ms / 1000 / h.secs).toFixed(3)); $('#timer').classList.toggle('late', left <= 10); document.body.classList.toggle('hurry', left <= 10 && left > 0); Sound.heat(left <= 10 ? 2 : left <= h.secs / 2 ? 1 : 0); if (h.phase === 'play') Sound.rush(ms / 1000); cast.tick(`${party.code}:${h.t0}:${h.round}`, left); }
+    if (!count && $('#timer')) { $('#timer').style.setProperty('--left', Math.min(1, ms / 1000 / h.secs).toFixed(3)); $('#timer').classList.toggle('late', left <= 10); document.body.classList.toggle('hurry', left <= 10 && left > 0); Sound.heat(left <= 10 ? 2 : left <= h.secs / 2 ? 1 : 0); if (h.phase === 'play') Sound.rush(ms / 1000); cast.tick(`${party.code}:${h.t0}:${h.round}`, left); }
   }
   if (h.coop && h.phase === 'play' && $('.cowrap') && $('.cowrap').dataset.have !== String(h.have)) { $('.cowrap').dataset.have = h.have; $('.cowrap').innerHTML = Coop.bar(h.have, h.goal); Fx.anim($('.cowrap'), [{ transform: 'scale(1.06)' }, { transform: 'none' }], { duration: 260 }); }
   if (!tick && !show) cast.mill(h.phase);
@@ -1173,7 +1173,7 @@ const closetButton = () => { if (Net.tv) return ''; const all = things(); return
 function drawCloset(m = 'idle') {
   const all = things(), cat = party?.g ? myCat() : me.cat, tiers = ['', 'Rare', 'Legendary'];
   $('#closet').innerHTML = `<div class="bar"><h2 class="grow">${T('Wardrobe')}</h2><button class="btn line" data-act="closetdone">${T('Done')}</button></div><div class="mirror">${Art.cat(cat, m, 0, me.look)}</div><div class="racks">${party?.g?.crowns?.[party.g.seats.indexOf(me.pid)] > 0 ? `<p class="soft">${T('Your crown takes the place of the hat for now.')}</p>` : ''}
-    ${['Hats', 'Glasses', 'Around the neck'].map((title, slot) => `<h3>${T(title)}</h3><div class="wearables">${all.filter(x => x.slot === slot).map(x => `<button class="tier${x.tier}" data-wear="${x.id}" ${x.got ? `aria-pressed="${me.look?.[slot] === x.n}"` : 'disabled'} aria-label="${T(x.name)}">${Art.wearIcon(x.id)}<b>${T(x.name)}</b>${x.tier ? `<em>${T(tiers[x.tier])}</em>` : ''}${x.got ? '' : `<small>${T(x.how)}</small>${x.need > 1 ? `<i style="--p:${(x.now / x.need).toFixed(2)}"></i><small>${x.now}/${x.need}</small>` : ''}`}</button>`).join('')}</div>`).join('')}</div>`;
+    ${['Hats', 'Glasses', 'Around the neck'].map((title, slot) => `<h3>${T(title)}</h3><div class="wearables">${all.filter(x => x.slot === slot).map(x => `<button class="tier${x.tier} ${x.got ? 'won' : ''}" data-wear="${x.id}" ${x.got ? `aria-pressed="${me.look?.[slot] === x.n}"` : 'disabled'} aria-label="${x.got ? T(x.name) : T('A surprise')}. ${T(x.how)}${!x.got && x.need > 1 ? `, ${x.now}/${x.need}` : ''}">${x.got ? `${Art.wearIcon(x.id)}<b>${T(x.name)}</b>` : Art.lock(x.tier)}${x.tier ? `<em>${T(tiers[x.tier])}</em>` : ''}<small>${T(x.how)}</small>${x.got || x.need < 2 ? '' : `<i style="--p:${(x.now / x.need).toFixed(2)}"></i><small>${x.now}/${x.need}</small>`}</button>`).join('')}</div>`).join('')}</div>`;
 }
 function openCloset() { $('#earned').hidden = true; drawCloset(); $('#closet').hidden = false; document.body.classList.add('dressing'); paintTabs(); }
 const shutCloset = () => { $('#closet').hidden = true; document.body.classList.remove('dressing'); };
@@ -1189,8 +1189,9 @@ function earned() {
   if (Net.tv || (party?.h && !party.playing)) return;
   const got = things().filter(x => x.got), seen = Local.get('wearSeen', []), fresh = got.filter(x => !seen.includes(x.id)); if (!fresh.length) return;
   Local.set('wearSeen', got.map(x => x.id)); const box = $('#earned');
-  box.innerHTML = `${fresh.slice(0, 3).map(x => Art.wearIcon(x.id)).join('')}<span><b>${fresh.length > 1 ? T('{0} new accessories!', fresh.length) : T('New: {0}!', T(fresh[0].name))}</b>${T('Touch to dress up')}</span>`;
-  box.hidden = false; Sound.play('love', me.cat); clearTimeout(box.timer); box.timer = setTimeout(() => { box.hidden = true; }, 7000);
+  box.innerHTML = `${fresh.slice(0, 3).map(x => `<span class="unlock">${Art.wearIcon(x.id)}${Art.lock(x.tier)}</span>`).join('')}<span class="what"><b>${fresh.length > 1 ? T('{0} new accessories!', fresh.length) : T('New: {0}!', T(fresh[0].name))}</b>${T('Touch to dress up')}</span>`;
+  box.hidden = false; Sound.play('tap', me.cat); clearTimeout(box.timer);
+  setTimeout(() => { if (box.hidden) return; Sound.play('love', me.cat); box.querySelectorAll('.unlock').forEach(u => { const r = u.getBoundingClientRect(); Fx.burst(r.left + r.width / 2, r.top + r.height / 2, 12, ['#ffdf5e', '#fff6c4', '#ff8fc0'], ['star', 'pom'], .7); }); }, Fx.still.matches ? 0 : 900); box.timer = setTimeout(() => { box.hidden = true; }, 8000);
 }
 
 /* ---------- Results kept by the home server ---------- */

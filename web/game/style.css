@@ -571,3 +571,9 @@ body:not([data-scene=day]) .wearables :disabled .wearicon{filter:grayscale(1) br
 .towers{height:calc(14.8em + 16vh)}.tower .block{height:calc(7.4em + var(--h)*16vh)}.tower .block>*{line-height:1.2}
 @media(max-width:760px){.towers{height:calc(15.2em + 17vh)}.tower .block{height:calc(7.4em + var(--h)*17vh)}.towers.many{height:auto}.towers.many .tower .block{height:calc(7.9em + var(--h)*4vh)}}
 @media(min-width:761px) and (max-height:500px){.towers{height:calc(14.8em + 9vh)}.tower .block{height:calc(7.4em + var(--h)*9vh)}}
+/* The wardrobe keeps what is still to be won a secret, and what was won remembers why */
+.wearables :disabled .lock,body:not([data-scene=day]) .wearables :disabled .lock{filter:none}.wearables .won small:before{content:"✓ ";font-weight:900}.wearables small{text-wrap:balance}
+/* Something new was won: its padlock opens and shows what it hid */
+.unlock{position:relative;flex:none;display:grid;place-items:center}.unlock .lock{position:absolute;inset:0;margin:auto;opacity:0}
+@media(prefers-reduced-motion:no-preference){.unlock .lock{animation:lockgo 1.15s both}.unlock .shackle{transform-origin:42px 28px;animation:shackle 1.15s both}.unlock .wearicon:not(.lock){animation:lockin .45s .92s cubic-bezier(.3,1.7,.5,1) both}#earned .what{animation:whatin .3s 1s both}
+@keyframes lockgo{0%{opacity:1}12%,36%{rotate:-9deg}24%,48%{rotate:9deg}58%{rotate:none;scale:1}78%{opacity:1;scale:1.2}100%{opacity:0;scale:1.7}}@keyframes shackle{0%,56%{transform:none}72%,100%{transform:translateY(-6px) rotate(24deg)}}@keyframes lockin{from{opacity:0;transform:scale(.2)}}@keyframes whatin{from{opacity:0}}}
