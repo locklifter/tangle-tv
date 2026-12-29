@@ -65,7 +65,8 @@ main .panel p,main .panel h1,main .panel h2,main h1.logo{text-shadow:none}
 .heroball{position:absolute;width:27%;right:-9%;bottom:-8%;z-index:2}
 
 /* Board */
-.board{display:block;width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none;overflow:visible;cursor:pointer}
+.board{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none;overflow:visible;cursor:pointer}
+.play .board{touch-action:none}
 
 .drop{fill:#3a2050;opacity:.3}.board :is(svg,image){pointer-events:none}.tile rect{pointer-events:all}
 .tile .lit{opacity:0}.tile.on .lit{opacity:1}.tile .plain,.tile .lit,.glyph>svg{transition:transform .09s}.tile.on .plain,.tile.on .lit,.glyph.on>svg{transform:translateY(.03px)}
