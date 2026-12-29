@@ -17,8 +17,11 @@ const Install = (() => {
   }
   if ('serviceWorker' in navigator && isSecureContext) {
     const sw = navigator.serviceWorker, before = !!sw.controller;
-    // A new version is used at once from the home screen. Anywhere else it waits for the next start, so no round is lost.
-    sw.addEventListener('controllerchange', () => { if (before && Playing().view === 'home' && !Playing().party) location.reload(); });
+    // A new version is used as soon as nothing can be lost: on the home screen, or in a party between two rounds, which the
+    // phone then joins again by itself. When the party runs another version, the phone looks for a new one at once.
+    let fresh = false, looked = 0; const swap = () => { if (fresh && Playing().calm) { fresh = false; location.reload(); } };
+    sw.addEventListener('controllerchange', () => { fresh = before; swap(); });
+    setInterval(() => { swap(); if (Playing().behind && Date.now() - looked > 15000) { looked = Date.now(); sw.getRegistration().then(r => r?.update()).catch(() => {}); } }, 1000);
     sw.register('sw.js').then(r => { document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); }); return sw.ready; }).then(r => r.active.postMessage('fill')).catch(() => {});
   }
   if (document.querySelector('.home')) paint();

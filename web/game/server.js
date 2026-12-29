@@ -21,13 +21,15 @@ types.tv = 'text/html';
 const saves = require('./saves.js')(process.env.DATA_DIR);
 const files = {}, marks = {};
 const hash = b => crypto.createHash('sha256').update(b).digest('hex').slice(0, 16);
+// The version of the game. Every page tells it, so that a party notices a phone that still runs an older one.
+const v = hash(Object.keys(types).filter(f => /\.(js|css)$|^index/.test(f) && fs.existsSync(path.join(__dirname, f))).sort().map(f => hash(fs.readFileSync(path.join(__dirname, f)))).join()).slice(0, 8);
 // What makes the game an app that can be installed. Browsers only allow it over https (or on the same computer).
 const head = `<link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="icon-apple.png"><link rel="icon" type="image/png" href="icon-192.png"><meta name="theme-color" content="#8fd3b6"><meta name="apple-mobile-web-app-title" content="Tangle"><script src="pwa.js" defer></script>`;
 // The TV app shows this page on the TV and drives it with its remote.
-let tvPage = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8').replace('<!--server-->', () => `<script>window.TANGLE_SERVER=${JSON.stringify({ url, tv: true, site: true, ...(saves && { saves: true }) })}</script>`).replace('width=device-width,initial-scale=1', 'width=1280');
+let tvPage = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8').replace('<!--server-->', () => `<script>window.TANGLE_SERVER=${JSON.stringify({ url, v, tv: true, site: true, ...(saves && { saves: true }) })}</script>`).replace('width=device-width,initial-scale=1', 'width=1280');
 for (const f of Object.keys(types).filter(f => f !== 'tv')) {
   let body = fs.readFileSync(path.join(__dirname, f));
-  if (f === 'index.html') body = Buffer.from(String(body).replace('<!--server-->', () => `<script>window.TANGLE_SERVER=${JSON.stringify({ url, ...(saves && { saves: true }) })}</script>${head}`));
+  if (f === 'index.html') body = Buffer.from(String(body).replace('<!--server-->', () => `<script>window.TANGLE_SERVER=${JSON.stringify({ url, v, ...(saves && { saves: true }) })}</script>${head}`));
   if (f === 'index.html') files.tv = zlib.gzipSync(tvPage = Buffer.from(tvPage), { level: 9 }), marks.tv = hash(tvPage);
   files[f] = types[f] === 'application/json' ? null : /^text/.test(types[f]) ? zlib.gzipSync(body, { level: 9 }) : body; marks[f] = hash(body); // meanings are packed when first asked for
 }

@@ -987,7 +987,7 @@ async function host(saved, placed) {
   if (view !== 'host') return;
   await Net.refresh();
   if (Net.offline()) { view = 'lost'; app.innerHTML = `<div class="stack center"><h1>${T('The TV isn’t on a network')}</h1><p>${T('Connect the TV to your Wi-Fi in its settings, then try again.')}</p><button class="btn hot" data-act="host">${T('Try again')}</button></div>`; return; }
-  if (!await connect({ code: saved?.code || newCode(), h, playing: !!saved?.playing, words: {}, peers: [] })) return;
+  if (!await connect({ code: saved?.code || newCode(), h, playing: !!saved?.playing, words: {}, peers: [], ref: saved?.ref || Fight.fresh() })) return;
   try { await navigator.wakeLock?.request('screen'); } catch {}
   if (party.playing) publishMine();
   sendHost(); hostRoom(); 
@@ -997,9 +997,11 @@ function sendHost() {
   if (h.phase === 'count' || h.phase === 'play') h.rem = Math.max(h.phase === 'play' ? -60000 : 0, h.until - Date.now()); // below zero, only those who won extra time are still playing
   const { until, names, totals, log, cats = {}, base, past, awards, looks = {}, told, got, best, ...rest } = h; // log stays here: it is long, and it is a secret
   h.crowns = rest.crowns = h.seats.map(crownsOf);
-  party.room?.set({ h: { ...rest, big: !party.playing, letters: h.letters.join(','), cats: h.seats.map(p => cats[p] ?? 0), sides: h.seats.map(p => sideOf(h, p)), more: h.seats.map(p => h.more?.[p] || 0), best: h.seats.map(p => (h.best || []).includes(idOf(h, p)) ? 1 : 0), res: h.seats.map(p => [p, h.res[p]?.score || 0, totalOf(h, p), wordsOf(h, p), h.wore?.[p] || 0]), dup: `${(h.dup || []).join(',')},`.slice(0, party.playing ? 1100 : 2300).replace(/,[^,]*$/, '') } });
-  Local.set('host', { saved: Date.now(), code: party.code, playing: party.playing, h });
+  party.room?.set({ h: { ...rest, v: VERSION, big: !party.playing, letters: h.letters.join(','), cats: h.seats.map(p => cats[p] ?? 0), sides: h.seats.map(p => sideOf(h, p)), more: h.seats.map(p => h.more?.[p] || 0), best: h.seats.map(p => (h.best || []).includes(idOf(h, p)) ? 1 : 0), res: h.seats.map(p => [p, h.res[p]?.score || 0, totalOf(h, p), wordsOf(h, p), h.wore?.[p] || 0]), dup: `${(h.dup || []).join(',')},`.slice(0, party.playing ? 1100 : 2300).replace(/,[^,]*$/, '') } });
+  Local.set('host', { saved: Date.now(), code: party.code, playing: party.playing, h, ref: party.ref });
 }
+// The version of the game this page runs. Only pages from the home server know it.
+const VERSION = window.TANGLE_SERVER?.v || '';
 const players = () => {
   const out = new Map();
   for (const x of party.peers || []) { const p = x.data?.p; if (p && typeof p.pid === 'string' && /^[a-z0-9]{1,12}$/.test(p.pid)) out.set(p.pid, p); }
@@ -1269,7 +1271,7 @@ function hostPaint() {
   if (h.special === 'fight') paintBadges();
   if (!tick && !show) cast.mill(h.phase);
   app.querySelectorAll('.seat[data-pid]').forEach(el => {
-    const on = here.has(el.dataset.pid), n = (party.words[el.dataset.pid] || []).length, t = !on && h.phase !== 'results' ? T('Away') : h.phase === 'play' ? plural(n, 'word') : h.phase === 'lobby' ? T('Ready') : h.phase === 'results' ? plural(h.res[el.dataset.pid]?.n || 0, 'word') : '';
+    const on = here.has(el.dataset.pid), n = (party.words[el.dataset.pid] || []).length, t = !on && h.phase !== 'results' ? T('Away') : h.phase === 'play' ? plural(n, 'word') : VERSION && ['lobby', 'results'].includes(h.phase) && el.dataset.pid !== me.pid && here.get(el.dataset.pid).v !== VERSION ? T('Reopen Tangle!') : h.phase === 'lobby' ? T('Ready') : h.phase === 'results' ? plural(h.res[el.dataset.pid]?.n || 0, 'word') : '';
     el.classList.toggle('away', !on); if ($('.n', el).textContent !== t) $('.n', el).textContent = t;
   });
 }
@@ -1290,7 +1292,7 @@ async function join(code) {
 function publishMine(done = !!round?.over) {
   if (!party?.room) return;
   const words = round?.kind === 'party' ? round.words.map(w => w[0]).join(',').slice(0, 1800) : '';
-  party.room.set({ p: { pid: me.pid, name: me.name || T('Player'), cat: me.cat, rx: party.sent1, bg: party.bg1, look: me.look, ...(party.tm === undefined ? {} : { tm: party.tm }), r: round?.tag?.round ?? 0, words, ...(round?.special === 'fight' ? { pw: round.pw || [], au: (round.au || []).join(',') } : {}), done, go: party.go || '' } });
+  party.room.set({ p: { v: VERSION, pid: me.pid, name: me.name || T('Player'), cat: me.cat, rx: party.sent1, bg: party.bg1, look: me.look, ...(party.tm === undefined ? {} : { tm: party.tm }), r: round?.tag?.round ?? 0, words, ...(round?.special === 'fight' ? { pw: round.pw || [], au: (round.au || []).join(',') } : {}), done, go: party.go || '' } });
 }
 // The host's game as this phone sees it. It comes from another device, so every field is checked.
 function hostState() {
@@ -1299,7 +1301,7 @@ function hostState() {
   if (!h) return null;
   const size = +h.size === 5 ? 5 : 4, letters = String(h.letters || '').split(',');
   const ok = letters.length === size * size && letters.every(l => /^([a-z]|qu)$/.test(l));
-  return { coop: h.coop === true, level: num(h.level, 1, 999, 1), lives: num(h.lives, 0, 3, 0), goal: num(h.goal, 0, 1e5, 0), have: num(h.have, 0, 1e5, 0), passed: h.passed === true, reached: { level: num(h.reached?.level, 0, 999, 0), record: h.reached?.record === true }, crowns: Array.isArray(h.crowns) ? h.crowns : [], best: Array.isArray(h.best) ? h.best.map(x => x ? 1 : 0) : [], strike: h.strike === true, teams: h.teams === true, duel: h.duel === true, sides: Array.isArray(h.sides) ? h.sides.map(x => x ? 1 : 0) : [], special: Object.hasOwn(specials, h.special) ? h.special : '', gold: num(h.gold, -1, size * size - 1, -1), big: h.big === true, lang: langOf(h), phase: String(h.phase), round: num(h.round, 0, 99, 0), rounds: num(h.rounds, 1, 99, 3), secs: num(h.secs, 10, 600, 90), size, letters: ok ? letters : [], rem: num(h.rem, -6e4, 6e5, 0), hits: (Array.isArray(h.hits) ? h.hits : []).filter(x => Array.isArray(x) && Fight.tricks.includes(x[3])).slice(0, 12), t0: num(h.t0, 0, 9e15, 0), seats: h.seats.slice(0, 8), cats: Array.isArray(h.cats) ? h.cats : [], res: Array.isArray(h.res) ? h.res : [], dup: String(h.dup || '').split(',').filter(Boolean) };
+  return { v: String(h.v || ''), coop: h.coop === true, level: num(h.level, 1, 999, 1), lives: num(h.lives, 0, 3, 0), goal: num(h.goal, 0, 1e5, 0), have: num(h.have, 0, 1e5, 0), passed: h.passed === true, reached: { level: num(h.reached?.level, 0, 999, 0), record: h.reached?.record === true }, crowns: Array.isArray(h.crowns) ? h.crowns : [], best: Array.isArray(h.best) ? h.best.map(x => x ? 1 : 0) : [], strike: h.strike === true, teams: h.teams === true, duel: h.duel === true, sides: Array.isArray(h.sides) ? h.sides.map(x => x ? 1 : 0) : [], special: Object.hasOwn(specials, h.special) ? h.special : '', gold: num(h.gold, -1, size * size - 1, -1), big: h.big === true, lang: langOf(h), phase: String(h.phase), round: num(h.round, 0, 99, 0), rounds: num(h.rounds, 1, 99, 3), secs: num(h.secs, 10, 600, 90), size, letters: ok ? letters : [], rem: num(h.rem, -6e4, 6e5, 0), hits: (Array.isArray(h.hits) ? h.hits : []).filter(x => Array.isArray(x) && Fight.tricks.includes(x[3])).slice(0, 12), t0: num(h.t0, 0, 9e15, 0), seats: h.seats.slice(0, 8), cats: Array.isArray(h.cats) ? h.cats : [], res: Array.isArray(h.res) ? h.res : [], dup: String(h.dup || '').split(',').filter(Boolean) };
 }
 function phoneRoom() {
   const g = hostState();
@@ -1702,7 +1704,8 @@ async function start() {
   home(); nav();
 }
 start();
-window.Playing = () => ({ view, party: !!party, seats: party?.h?.seats.length || 0 }); // for the TV remote
+// For the TV remote and for updates. calm: nothing is lost if the page opens again now. behind: the party runs another version.
+window.Playing = () => { const g = party && !party.h ? hostState() : null; return { view, party: !!party, seats: party?.h?.seats.length || 0, calm: party ? !!g && ['lobby', 'results', 'final'].includes(g.phase) && (!round || !!round.saved) : view === 'home', behind: !!(VERSION && g?.v && g.v !== VERSION) }; };
 // On a TV, the companions take turns to wag their tail, nod and blink (see style.css).
 if (Net.tv) setInterval(() => { if (document.body.classList.contains('counting')) return; const list = [...app.querySelectorAll('.cat:not(.awake)')], c = list[Math.floor(Math.random() * list.length)]; if (c) { c.classList.add('awake'); setTimeout(() => c.classList.remove('awake'), 4500); } }, 2400);
 // On a TV: how long each picture took for ten seconds, in the home server's own log, since a computer can't tell how smooth a TV is.
