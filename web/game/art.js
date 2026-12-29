@@ -52,9 +52,9 @@ const Art = (() => {
   const worn = (look, slot, x, y) => { const name = 'hgn'[slot] + (look?.[slot] || 0); return Sprites.wear[2][name] ? `<g class="worn w${'hgn'[slot]}" transform="translate(${x} ${y})${slot ? '' : ' scale(.94)'}">${part('wear', name)}</g>` : ''; };
   const headArt = (i, tuft, look = null, hats = true) => { const top = hats ? worn(look, 0, 60, 26) : ''; return `<g class="head">${part('cat' + index(i), 'head')}${tuft && !top ? part('cat' + index(i), 'tuft') : ''}${face(i)}${worn(look, 1, 60, 66)}${top}</g>`; };
   function cat(i, mood = 'idle', wins = 0, look = null) {
-    const s = 'cat' + index(i);
+    const s = 'cat' + index(i), behind = look?.[2] === 8 || look?.[2] === 9; // the cape and the wings are on the back
     return `<svg class="cat" data-mood="${mood}" viewBox="0 0 120 140" overflow="visible" aria-hidden="true"><ellipse class="ground" cx="62" cy="136" rx="50" ry="6"/>
-      <g class="bob"><g class="tail">${part(s, 'tail')}</g>${part(s, 'body')}${worn(look, 2, 60, 98)}${headArt(i, !wins, look, !wins)}${wins ? hat(wins) : ''}</g></svg>`;
+      <g class="bob">${behind ? worn(look, 2, 60, 98) : ''}<g class="tail">${part(s, 'tail')}</g>${part(s, 'body')}${behind ? '' : worn(look, 2, 60, 98)}${headArt(i, !wins, look, !wins)}${wins ? hat(wins) : ''}</g></svg>`;
   }
   const head = (i, mood, look = null) => `<svg class="cat headonly" data-mood="${mood}" viewBox="1 5 118 95" aria-hidden="true">${headArt(i, true, look, false)}</svg>`;
 
@@ -139,9 +139,10 @@ const Art = (() => {
 
   // The first screen waits for these, so that nothing pops in half drawn.
   const load = src => new Promise(done => { const im = new Image(); im.onload = im.onerror = done; im.src = src; });
-  const ready = Promise.all(['faces', 'cat0', 'cat8', 'tiles-day', 'tray4d', 'logo', 'balls', 'bits', innerHeight > innerWidth ? 'room-day-tall' : 'room-day-wide'].map(n => load(n + '.webp')));
+  const choice = Local.get('light', 'auto'), hour = new Date().getHours(), first = choice === 'day' || (choice !== 'night' && hour >= 7 && hour < 19) ? 'day' : 'night'; // the light the game opens in
+  const ready = Promise.all(['faces', 'cat0', 'cat8', 'tiles-' + first, 'tray4' + first[0], 'logo', 'balls', 'bits', `room-${first}-${innerHeight > innerWidth ? 'tall' : 'wide'}`].map(n => load(n + '.webp')));
   // The rest follows while people read the first screen.
-  ready.then(() => { for (const n of ['cat1', 'cat2', 'cat3', 'cat4', 'cat5', 'cat6', 'cat7', 'cat9', 'cat10', 'cat11', 'cat12', 'cat13', 'cat14', 'cat15', 'cat16', 'cat17', 'wear', 'season', 'crowns', 'tiles-night', 'tray4n', 'tray5n']) load(n + '.webp'); });
+  ready.then(() => { for (const n of ['cat1', 'cat2', 'cat3', 'cat4', 'cat5', 'cat6', 'cat7', 'cat9', 'cat10', 'cat11', 'cat12', 'cat13', 'cat14', 'cat15', 'cat16', 'cat17', 'wear', 'season', 'crowns', 'tiles-day', 'tray4d', 'tiles-night', 'tray4n', 'tray5n']) load(n + '.webp'); });
   const wearIcon = id => { const [x, y, w, h] = Sprites.wear[2][id]; return `<svg class="wearicon" viewBox="${x} ${y} ${w} ${h}" aria-hidden="true">${part('wear', id)}</svg>`; };
   return { wearIcon, season, cats, order, at, cat, head, ball, room, hat, hatSize, crownIcon, crownNames, crownLevel, wools, tile, glyph, tray, yarn, logo, ready };
 })();

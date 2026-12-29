@@ -10,12 +10,12 @@ const Remote = (() => {
   const mixer = document.getElementById('mixer');
   const all = () => [...(!mixer.hidden ? mixer.querySelectorAll('button') : document.querySelectorAll(Playing().party ? 'header nav button:not([data-go]), #app button, #app input' : 'header button, #app button, #app input'))].filter(b => !b.disabled && b.offsetParent && getComputedStyle(b).visibility !== 'hidden');
   // Screens are drawn again while people join, so a button is remembered by what it does.
-  const name = b => { const seg = b.closest('[data-seg]')?.dataset.seg || ''; return seg + '|' + ['act', 'go', 'v', 'word', 'cat', 'kind'].map(k => b.dataset[k] ?? '').join('|') + '|' + b.id; };
+  const name = b => { const seg = b.closest('[data-seg]')?.dataset.seg || ''; return seg + '|' + ['act', 'go', 'v', 'word', 'cat', 'kind', 'light'].map(k => b.dataset[k] ?? '').join('|') + '|' + b.id; };
   const chosen = () => { const b = document.activeElement; return b && b !== document.body && b.offsetParent && !b.disabled ? b : null; };
   function choose(b) { if (!b) return; b.focus({ preventScroll: true }); last = name(b); b.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
   function settle() {
     if (!mixer.hidden) { if (!mixer.contains(chosen())) choose(all()[1]); return; }
-    const now = app.firstElementChild?.className + document.body.dataset.scene;
+    const now = app.firstElementChild?.className + document.body.dataset.stage;
     if (now !== scene) { scene = now; moved = false; }
     if (moved && chosen()) return;
     const list = all().filter(b => app.contains(b));

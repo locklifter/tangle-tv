@@ -52,20 +52,34 @@ const bg = document.getElementById('room');
 const drawRoom = () => { const tall = innerHeight > innerWidth; if (bg.dataset.tall !== String(tall)) { bg.dataset.tall = tall; bg.innerHTML = Art.room(tall); } };
 drawRoom(); addEventListener('resize', drawRoom);
 // scene: day, night or party. song: lobby, play, results or none. In a party the music comes from the big screen only.
-function scene(name, song) { if (name !== 'day' && !$('#closet').hidden) { $('#closet').hidden = true; document.body.classList.remove('dressing'); } document.body.dataset.scene = name; document.body.classList.toggle('hosting', !!party?.h && view === 'host'); if (name !== 'night') cast.stop(); Sound.music(party && !party.h ? null : song); }
+// The light: day, night, or by the clock of this device. Without a choice, the clock decides.
+let light = Local.get('light', 'auto');
+const isDay = () => light === 'day' || (light !== 'night' && new Date().getHours() >= 7 && new Date().getHours() < 19);
+const lightOf = stage => isDay() ? 'day' : stage === 'party' ? 'party' : 'night';
+function setLight(v) {
+  light = ['day', 'night'].includes(v) ? v : 'auto'; Local.set('light', light); paintLight();
+}
+// Changes the light at once, also in the middle of a round: the letters keep their places and only change colour.
+function paintLight() {
+  const now = lightOf(document.body.dataset.stage), [from, to] = now === 'day' ? ['night', 'day'] : ['day', 'night'];
+  document.body.dataset.scene = now;
+  app.querySelectorAll('image').forEach(i => { const h = i.getAttribute('href'); if (h.startsWith('tiles-')) i.setAttribute('href', h.replace(from, to)); else if (h.startsWith('tray')) i.setAttribute('href', h.replace(/[dn]\.webp/, to[0] + '.webp')); });
+  document.querySelectorAll('#mixer [data-light]').forEach(b => b.setAttribute('aria-pressed', b.dataset.light === light));
+}
+setInterval(() => { if (light === 'auto' && document.body.dataset.scene !== lightOf(document.body.dataset.stage)) paintLight(); }, 60000);
+function scene(name, song) { if (name !== 'day' && !$('#closet').hidden) { $('#closet').hidden = true; document.body.classList.remove('dressing'); } document.body.dataset.stage = name; document.body.dataset.scene = lightOf(name); document.body.classList.toggle('hosting', !!party?.h && view === 'host'); if (name !== 'night') cast.stop(); Sound.music(party && !party.h ? null : song); }
 const paintSound = () => {
   for (const [kind, on] of [['music', Sound.musicOn], ['sfx', Sound.sfxOn]]) {
     const b = $('#' + kind), bar = $(`#mixer input[data-kind=${kind}]`), v = on ? Sound.volume[kind] : 0;
     b.classList.toggle('off', !v); b.setAttribute('aria-pressed', !!v); bar.value = v; bar.style.setProperty('--v', v / 10);
     $(`#mixer [data-act=quieter][data-kind=${kind}]`).disabled = v <= 0; $(`#mixer [data-act=louder][data-kind=${kind}]`).disabled = v >= 10;
   }
-  $('#sound').classList.toggle('off', !(Sound.musicOn && Sound.volume.music) && !(Sound.sfxOn && Sound.volume.sfx));
 };
 function setVolume(kind, v) {
   if (!(kind === 'music' ? Sound.musicOn : Sound.sfxOn)) v = Math.max(1, v > Sound.volume[kind] ? Sound.volume[kind] : v); // turned off: the first press brings it back
   Sound.setVolume(kind, v); paintSound(); if (kind === 'sfx') Sound.play('word', 1);
 }
-function openMixer() { $('#mixer').hidden = false; $('#sound').setAttribute('aria-expanded', true); paintSound(); }
+function openMixer() { $('#mixer').hidden = false; $('#sound').setAttribute('aria-expanded', true); paintSound(); paintLight(); }
 function closeMixer() { $('#mixer').hidden = true; $('#sound').setAttribute('aria-expanded', false); $('#sound').focus({ preventScroll: true }); }
 // Give a cat a mood for a moment, with a hop.
 function mood(cat, m, ms = 1500, hop = true) {
@@ -116,7 +130,7 @@ const records = () => Store.all().map(r => r.w && r.rules !== 2 ? { ...r, score:
 const dailyDone = () => records().find(r => r.kind === 'daily' && r.day === today() && langOf(r) === lang);
 let demo = 0;
 function home() {
-  view = 'home'; scene('day', 'lobby');
+  view = 'home'; tidyLook(); scene('day', 'lobby');
   const hero = 'TONSIARGMELDSUPE'.toLowerCase().split('');
   const hosting = Local.get('host', null), resume = hosting && Date.now() - hosting.saved < 7200e3;
   const done = dailyDone();
@@ -961,12 +975,14 @@ function phoneView() {
 }
 
 /* ---------- The wardrobe ---------- */
-const things = () => Wear.state(Store.all().filter(r => r.kind !== 'table' && !r.players));
+const things = () => Wear.state(records().filter(r => r.kind !== 'table' && !r.players));
+// Takes off what this player's results no longer earn, after the missions change.
+function tidyLook() { if (!me.look?.some(Boolean)) return; const got = things().filter(x => x.got); const look = me.look.map((n, slot) => got.some(x => x.slot === slot && x.n === n) ? n : 0); if (look.join() !== me.look.join()) { me.look = look; Local.set('me', me); } }
 const closetButton = () => { if (Net.tv) return ''; const all = things(); return `<button class="btn line closetbtn" data-act="closet">${T('Dress up {0}', T(Art.at(party?.g ? myCat() : me.cat).name))} <small>${all.filter(x => x.got).length}/${all.length}</small></button>`; };
 function drawCloset(m = 'idle') {
-  const all = things(), cat = party?.g ? myCat() : me.cat;
+  const all = things(), cat = party?.g ? myCat() : me.cat, tiers = ['', 'Rare', 'Legendary'];
   $('#closet').innerHTML = `<div class="bar"><h2 class="grow">${T('Wardrobe')}</h2><button class="btn line" data-act="closetdone">${T('Done')}</button></div><div class="mirror">${Art.cat(cat, m, 0, me.look)}</div><div class="racks">${party?.g?.crowns?.[party.g.seats.indexOf(me.pid)] > 0 ? `<p class="soft">${T('Your crown takes the place of the hat for now.')}</p>` : ''}
-    ${['Hats', 'Glasses', 'Around the neck'].map((title, slot) => `<h3>${T(title)}</h3><div class="wearables">${all.filter(x => x.slot === slot).map(x => `<button data-wear="${x.id}" ${x.got ? `aria-pressed="${me.look?.[slot] === x.n}"` : 'disabled'} aria-label="${T(x.name)}">${Art.wearIcon(x.id)}<b>${T(x.name)}</b>${x.got ? '' : `<small>${T(x.how)}</small>${x.need > 1 ? `<i style="--p:${(x.now / x.need).toFixed(2)}"></i><small>${x.now}/${x.need}</small>` : ''}`}</button>`).join('')}</div>`).join('')}</div>`;
+    ${['Hats', 'Glasses', 'Around the neck'].map((title, slot) => `<h3>${T(title)}</h3><div class="wearables">${all.filter(x => x.slot === slot).map(x => `<button class="tier${x.tier}" data-wear="${x.id}" ${x.got ? `aria-pressed="${me.look?.[slot] === x.n}"` : 'disabled'} aria-label="${T(x.name)}">${Art.wearIcon(x.id)}<b>${T(x.name)}</b>${x.tier ? `<em>${T(tiers[x.tier])}</em>` : ''}${x.got ? '' : `<small>${T(x.how)}</small>${x.need > 1 ? `<i style="--p:${(x.now / x.need).toFixed(2)}"></i><small>${x.now}/${x.need}</small>` : ''}`}</button>`).join('')}</div>`).join('')}</div>`;
 }
 function openCloset() { $('#earned').hidden = true; drawCloset(); $('#closet').hidden = false; document.body.classList.add('dressing'); }
 function closeCloset() { $('#closet').hidden = true; document.body.classList.remove('dressing'); if (view === 'home') home(); else if (view === 'phone') { party.seen = ''; phoneView(); } }
@@ -1106,6 +1122,7 @@ addEventListener('click', e => {
   }
   if (b.dataset.go) return go(b.dataset.go);
   if (b.dataset.kitty) return becomeMe(b);
+  if (b.dataset.light) return setLight(b.dataset.light);
   if (b.dataset.wear) return putOn(b.dataset.wear);
   if (b.dataset.act) { acts[b.dataset.act](b); return nav(); }
   if (b.closest('[data-seg]')) return choose(b.closest('[data-seg]').dataset.seg, b.dataset.v);

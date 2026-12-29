@@ -262,7 +262,7 @@ nav .langs{border:2px solid currentColor;border-radius:12px;padding:4px 9px;marg
 .install{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-weight:800}.install .btn{font-size:16px;min-height:44px;padding:6px 16px 9px}
 
 /* A party on the big screen, read from the couch */
-.hosting:not([data-scene=day]) header :is([data-go],.langs){visibility:hidden}.hosting:not([data-scene=day]) header .icon{opacity:.55}.hosting header .icon:is(:hover,:focus){opacity:1}
+.hosting:not([data-stage=day]) header :is([data-go],.langs){visibility:hidden}.hosting:not([data-stage=day]) header .icon{opacity:.55}.hosting header .icon:is(:hover,:focus){opacity:1}
 .stagetime>p,.at-results .stack>p:first-child,.at-count h2{font:400 1.500em/1.1 var(--round)}
 .at-play .seat .n{font-size:1.550em}.tv .seat b{font-size:1.150em}.at-play .couch,.at-count .couch,.at-collect .couch{gap:.9em}
 .cheer{position:fixed;z-index:22;left:50%;top:67.500%;translate:-50% -50%;max-width:92vw;white-space:nowrap;text-align:center;font:400 clamp(26px,4.600vw,90px)/1.05 var(--round);color:#ffdf5e;-webkit-text-stroke:.16em var(--ink);paint-order:stroke fill;pointer-events:none;animation:cheering 2.600s both}
@@ -334,4 +334,10 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opa
 @keyframes flutter{25%{transform:translate(60px,-30px)}50%{transform:translate(20px,50px)}75%{transform:translate(-70px,10px)}to{transform:translate(-30px,-40px)}}
 .calm :is(.fall,.flutter){animation:none!important}.calm .fall{transform:translateY(calc(60px*var(--i) + 40px))}
 .snowhill{fill:#fff;opacity:.42}body[data-scene=night] .snowhill,body[data-scene=party] .snowhill{fill:#e4e2ff;opacity:.36}
-.tvbox[data-scene=night] :is(.fall,.flutter){animation-play-state:paused} /* the board and the companions come first on a slow TV box */
+.tvbox[data-stage=night] :is(.fall,.flutter){animation-play-state:paused} /* the board and the companions come first on a slow TV box */
+#mixer .seg{margin:4px 0 14px}#mixer .seg button{background:var(--tint)}#mixer .seg [aria-pressed=true]{background:var(--ink);color:var(--cream)}
+/* In daylight the texts of the show are dark on a light halo, or keep a thick dark outline. */
+body[data-scene=day] :is(.reveal .kick,.gain,.gain b,.f-word h1,.dots,.crowd,.sidebox .pack>div){color:var(--ink);text-shadow:0 0 4px var(--halo),0 0 8px var(--halo),0 0 12px var(--halo)}
+body[data-scene=day] :is(.f-word .kick,.hush .kick,.gain .big,.announce h1){-webkit-text-stroke:.2em var(--ink);paint-order:stroke fill;text-shadow:none}body[data-scene=day] :is(.hush .kick,.f-word .kick){color:#ffdf5e}
+.wearables em{font:800 11px/1 Nunito,sans-serif;letter-spacing:.05em;text-transform:uppercase;padding:4px 8px;border-radius:9px;background:#cfe0ff;color:#26407c}.wearables .tier2 em{background:linear-gradient(90deg,#ffd45c,#ffb0d0,#c3b5f2);color:#4a2560}
+.wearables .tier2{box-shadow:inset 0 0 0 3px #ffd46a,0 4px 0 #e0b347}.wearables .tier2:disabled{box-shadow:inset 0 0 0 3px #ffd46a99}
