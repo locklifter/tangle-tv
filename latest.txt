@@ -1,7 +1,7 @@
-code=9
-name=1.8
-file=tangle-tv-1.8.apk
-size=11719485
-sha256=1011876137bf0f054d25f60e37bc6d32cfa2b400ce1fa4d9457a02a40831432f
-notes.fr=Les parties passent par ton site web. Sans lui, la télé prend le relais.
-notes.en=Parties go through your website. Without it, the TV takes over.
+code=10
+name=1.9
+file=tangle-tv-1.9.apk
+size=12637456
+sha256=4757ca40daf5e687c9f4d3dd74605b20e980da043c3a9b2b0bfc209aaae27c1d
+notes.fr=Équipes, manches spéciales, garde-robe, décor des saisons, volume, sphynx et teckel.
+notes.en=Teams, special rounds, a wardrobe, seasonal decor, volume, a sphynx and a dachshund.
