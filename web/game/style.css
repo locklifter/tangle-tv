@@ -517,17 +517,17 @@ body:not([data-scene=day]) .wearables :disabled .wearicon{filter:grayscale(1) br
 .wools span{display:inline-block;white-space:nowrap}.wools i{display:inline-block;font-style:normal;-webkit-text-stroke:.17em #fffaf0;paint-order:stroke fill;transform:rotate(calc((var(--i) - 2)*1deg));animation:woolin .6s calc(var(--i)*60ms) cubic-bezier(.3,1.7,.5,1) backwards,woolhop 3.6s calc(1.6s + var(--i)*90ms) infinite}
 .w0{color:#ee4f86}.w1{color:#e58a00}.w2{color:#12998a}.w3{color:#3f7fe6}.w4{color:#8f55e0}.wools i:nth-child(even){transform:rotate(3deg) translateY(.03em)}
 @keyframes woolin{from{transform:translateY(-.8em) rotate(25deg) scale(.4);opacity:0}}@keyframes woolhop{0%,12%,to{translate:0 0}6%{translate:0 -.13em}}
-.stack .wools+.crownline{margin-top:.55em;color:#fffaf0;background:linear-gradient(#e2447a,#c62d63);border-radius:.4em;padding:.15em 1.6em .2em 1.2em;outline:2px dashed #ffd9e6;outline-offset:-6px;box-shadow:0 .25em 0 #8b1b42;position:relative}
+.spot .wools+.crownline,.stack .wools+.crownline{margin-top:.55em;color:#fffaf0;background:linear-gradient(#e2447a,#c62d63);border-radius:.4em;padding:.15em 1.6em .2em 1.2em;outline:2px dashed #ffd9e6;outline-offset:-6px;box-shadow:0 .25em 0 #8b1b42;position:relative}
 .wools+.crownline:before,.wools+.crownline:after{content:"";position:absolute;top:.6em;width:2.2em;height:100%;background:#a5214f;z-index:-1;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,35% 50%)}.wools+.crownline:before{right:calc(100% - .9em)}.wools+.crownline:after{left:calc(100% - .9em);scale:-1 1}
 .calm .wools i{animation:none}@media(prefers-reduced-motion:reduce){.wools i{animation:none}}
 .podium .step{flex:0 1 12em;min-width:0}.podium .step .cat{max-width:100%}
 .tv .wools{font-size:min(7vw,calc(146vw/var(--all)))!important}
 @media(min-width:761px){.tv.at-final .podium:not(.small){font-size:.9em;margin-top:1.2em}.tv.at-final .podium.small{margin-top:1.1em}.tv.at-final .podium.small .block{font-size:1em}}
-@media(max-width:760px){.podium .step .block,.podium .step.s1 .block{padding:2.4em .7em .7em;margin-inline:0;width:100%}.podium{gap:.35em}.medal{left:-.35em}.stack .wools+.crownline{font-size:1em;max-width:84vw}}
+@media(max-width:760px){.podium .step .block,.podium .step.s1 .block{padding:2.4em .7em .7em;margin-inline:0;width:100%}.podium{gap:.35em}.medal{left:-.35em}.spot .wools+.crownline,.stack .wools+.crownline{font-size:1em;max-width:84vw}}
 @media(max-width:760px){.podium,.podium.small{width:min(calc(100vw - 30px),30em);font-size:min(3.2vw,16px);margin-top:1.2em}.podium .step{flex:1 1 0}.podium .step .plate{margin-inline:-.25em}.podium .plate b{font-size:1.2em}}
 .podium .plate b{font-size:min(1.3em,calc(14em/var(--l)))}
-.stack .wools+.crownline{padding:.15em 1.3em;gap:.6em;line-height:1.2}.wools+.crownline .crownicon{width:auto;height:1.9em;max-width:3.6em;overflow:visible;filter:drop-shadow(0 .1em 0 #0004)}
-.stack .wools+.crownline{padding-block:.45em}.crownline b{text-wrap:balance}
+.spot .wools+.crownline,.stack .wools+.crownline{padding:.15em 1.3em;gap:.6em;line-height:1.2}.wools+.crownline .crownicon{width:auto;height:1.9em;max-width:3.6em;overflow:visible;filter:drop-shadow(0 .1em 0 #0004)}
+.spot .wools+.crownline,.stack .wools+.crownline{padding-block:.45em}.crownline b{text-wrap:balance}
 @media(max-width:760px){.crownline b span{display:block}}
 /* A phone as the board: the button goes under the podium, and nothing is wider than the screen */
 @media(max-width:760px){.tv .reveal .row{position:static;margin-top:.6em}.tv .reveal{gap:.6em}
@@ -609,3 +609,7 @@ body:not(.tvbox) .play .found{padding-top:58px;max-height:calc(100dvh - 12px);al
 #prize .kick{transition:opacity .3s}#prize.open .kick{opacity:0}
 @media(max-height:480px){#prize .rays{left:27%;top:50%}}
 #mixer #lag{font:700 14px/1.25 Nunito,sans-serif;color:var(--soft);margin:-4px 0 12px}#mixer #lag:empty{display:none}
+/* The sceptre of a round, the hidden points and the final climb */
+.sceptre{display:inline-block;overflow:hidden}.held .sceptre,.crownline .sceptre{overflow:visible}.spot:has(.wools){isolation:isolate}.crownline .sceptre{height:3.4em;width:auto;margin:-.7em 0;rotate:14deg;flex:none}.scs{display:flex;justify-content:center;gap:.1em}.scs .sceptre{height:1.75em;width:auto;filter:drop-shadow(0 .1em .1em #0005)}
+.held{position:absolute;z-index:2;top:-.9em;right:-.9em;height:9.4em;transform:rotate(12deg);filter:drop-shadow(0 .4em .4em #0006)}.held .sceptre{height:100%;width:auto}.tower.team .held{right:.2em}.towers.many .held{height:7.4em}
+.towers.rising .tower.on .block{transition:height var(--rise,1s) linear,background .12s,filter .15s}.reveal.awarded .towers.lit .tower:not(.on) :is(.block,.cat){filter:brightness(.86)}
