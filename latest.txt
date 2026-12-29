@@ -1,7 +1,7 @@
-code=10
-name=1.9
-file=tangle-tv-1.9.apk
-size=12637456
-sha256=4757ca40daf5e687c9f4d3dd74605b20e980da043c3a9b2b0bfc209aaae27c1d
-notes.fr=Équipes, manches spéciales, garde-robe, décor des saisons, volume, sphynx et teckel.
-notes.en=Teams, special rounds, a wardrobe, seasonal decor, volume, a sphynx and a dachshund.
+code=11
+name=1.10
+file=tangle-tv-1.10.apk
+size=12866832
+sha256=cc65c0bd0f61d11c247e3b303e2f3bec038e18b772209301112db5f394f9d129
+notes.fr=30 accessoires à gagner, dont 9 légendaires, et le choix jour, nuit ou auto.
+notes.en=30 accessories to earn, 9 of them legendary, and a day, night or auto setting.
