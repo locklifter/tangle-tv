@@ -34,6 +34,37 @@ const Fx = (() => {
       o.done?.(); return false;
     });
   }
+  /* Fireworks of wool: a rocket on a thread, then a ring of knitted rays. They have a canvas of their own behind the page,
+     and each one is drawn once and then only grown, which a TV box can keep up with. */
+  const sky = document.createElement('canvas'), h = sky.getContext('2d'); sky.id = 'sky'; sky.setAttribute('aria-hidden', 'true'); let fires = [], lit = false; const rings = {};
+  function ring(a, b) {
+    const k = a + b; if (rings[k]) return rings[k];
+    const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 320; x.translate(160, 160); x.lineCap = 'round';
+    const G = x.createRadialGradient(0, 0, 0, 0, 0, 158); G.addColorStop(0, a + '77'); G.addColorStop(1, a + '00'); x.fillStyle = G; x.fillRect(-160, -160, 320, 320);
+    for (const [n, R, col, w] of [[16, 124, a, 6], [10, 70, b, 5]]) for (let i = 0; i < n; i++) {
+      const t = (i + (n === 10 ? .5 : 0)) / n * 6.283, r = R * (1 + (i % 2) * .12), [p, q] = [Math.cos(t), Math.sin(t)];
+      x.strokeStyle = col; x.lineWidth = w; x.setLineDash([11, 10]); x.beginPath(); x.moveTo(p * 24, q * 24); x.lineTo(p * r, q * r); x.stroke(); x.setLineDash([]); x.drawImage(sprite('pom', col), p * r - w * 2.2, q * r - w * 2.2, w * 4.4, w * 4.4);
+    }
+    x.drawImage(sprite('star', '#fffaf0'), -24, -24, 48, 48); return rings[k] = c;
+  }
+  // From x, y up to a, b, where it opens to a radius of r after wait ms.
+  function rocket(x, y, a, b, r, color, color2, wait = 0) {
+    if (still.matches) return;
+    fires.push({ x, y, a, b, r, color, img: ring(color, color2), t: -wait / 1000 }); if (fires.length > 14) fires.shift();
+    if (!sky.isConnected) (document.getElementById('room') || document.body.firstChild).after(sky);
+    if (!lit) { lit = true; sky.width = innerWidth * Math.min(dpr, 1.5); sky.height = innerHeight * Math.min(dpr, 1.5); sky.hidden = false; let was = performance.now(); const go = now => { const dt = Math.min(.05, (now - was) / 1000); was = now; blaze(dt); if (fires.length) requestAnimationFrame(go); else { lit = false; sky.hidden = true; } }; requestAnimationFrame(go); }
+  }
+  const settle = () => fires.forEach(o => { o.t = o.t < 0 ? 99 : o.t + .3; }); // a new word: the last one's fireworks go sooner
+  function blaze(dt) {
+    const k = sky.width / innerWidth, UP = .28, OPEN = .9; h.setTransform(1, 0, 0, 1, 0, 0); h.clearRect(0, 0, sky.width, sky.height); h.setTransform(k, 0, 0, k, 0, 0);
+    fires = fires.filter(o => {
+      o.t += dt; if (o.t < 0) return true;
+      const at = t => { t = 1 - (1 - t) ** 2; return [o.x + (o.a - o.x) * t + Math.sin(t * 3.14) * (o.a - o.x) * .12, o.y + (o.b - o.y) * t]; }, u = Math.min(1, o.t / UP);
+      if (o.t < UP + .15) { h.globalAlpha = 1 - Math.max(0, o.t - UP) / .15; h.strokeStyle = o.color; h.lineWidth = 5; h.lineCap = 'round'; h.setLineDash([10, 10]); h.beginPath(); for (let i = 0; i <= 8; i++) h.lineTo(...at(Math.max(0, u - .6) + (u - Math.max(0, u - .6)) * i / 8)); h.stroke(); h.setLineDash([]); if (u < 1) { const [x, y] = at(u); h.drawImage(sprite('pom', o.color), x - 9, y - 9, 18, 18); } }
+      if (o.t > UP) { const v = Math.min(1, (o.t - UP) / OPEN), g = 1 - (1 - v) ** 4, R = o.r * (.15 + .95 * g) * 1.3; h.globalAlpha = v < .55 ? 1 : 1 - (v - .55) / .45; h.drawImage(o.img, o.a - R, o.b - R + v * v * 26, R * 2, R * 2); }
+      h.globalAlpha = 1; return o.t < UP + OPEN;
+    });
+  }
   function frame(now) {
     const dt = Math.min(.04, (now - last) / 1000); last = now;
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
@@ -61,6 +92,6 @@ const Fx = (() => {
   }
   function anim(el, frames, o) { if (el && !still.matches && el.animate) return el.animate(frames, { easing: 'cubic-bezier(.3,1.6,.5,1)', duration: 300, ...o }); }
   const shake = (el, px = 8) => anim(el, [0, -px, px, -px * .6, px * .5, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 320, easing: 'linear' });
-  const clear = () => { bits = []; balls = []; document.querySelectorAll('.float,.flying,.thread').forEach(f => f.remove()); };
-  return { toss, roll, clear, burst, confetti, cannon, at, float, mid, anim, shake, still };
+  const clear = () => { bits = []; balls = []; fires = []; document.querySelectorAll('.float,.flying,.thread').forEach(f => f.remove()); };
+  return { rocket, settle, toss, roll, clear, burst, confetti, cannon, at, float, mid, anim, shake, still };
 })();

@@ -83,7 +83,7 @@ const Art = (() => {
   const tile = (i, x, y) => `<g class="plain">${part(sheet(), 'abc'[i % 3], x, y)}</g><g class="lit">${part(sheet(), 'on', x, y)}</g>`;
   const glyph = (l, x, y) => part(sheet(), l, x, y);
   // A knitted cord. Its colour tells how long the word is, up to seven letters and more, when it has every colour.
-  const cordOf = n => n < 3 ? 'a' : n > 6 ? 'f' : 'bcde'[n - 3];
+  const cordOf = n => n < 4 ? 'a' : n > 6 ? 'f' : 'cde'[n - 4];
   function yarn(points, tip) {
     const c = cordOf(points.length), out = [];
     points.slice(1).forEach(([x, y], k) => { const [a, b] = points[k]; out.push(`<g transform="translate(${a} ${b}) rotate(${Math.round(Math.atan2(y - b, x - a) * 180 / Math.PI)})">${part('yarn', c + (x !== a && y !== b ? 2 : 1))}</g>`); });

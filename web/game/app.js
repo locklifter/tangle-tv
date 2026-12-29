@@ -15,6 +15,7 @@ function need(l) {
     .then(([a, b]) => Core.load(l, a, b)).catch(e => { delete loading[l]; throw e; });
 }
 const noWords = () => { app.innerHTML = `<p class="loading">${T('The word list didn’t load. Check your connection and reload the page.')}</p>`; };
+const tone = n => 'n' + Math.min(7, n.length ?? n); // the colour of a word is the colour its thread has on the board
 const word = (w, l) => esc(Core.show(w, l)); // a French word with its accents
 const Brag = Feats({ word, num });
 const langOf = r => r.lang === 'fr' ? 'fr' : 'en'; // rounds saved before French was added have no language
@@ -131,7 +132,7 @@ function mood(cat, m, ms = 1500, hop = true) {
 const cast = Live(app, mood);
 const nextCat = c => { const kin = Art.order.filter(i => !Art.at(i).dog === !Art.at(c).dog); return kin[(kin.indexOf(c) + 1) % kin.length]; };
 const pickCat = () => `<div class="field">${T('Your companion')}<div class="catpick">${Art.order.map(i => [Art.cats[i], i]).map(([c, i]) => `<button type="button" data-cat="${i}" aria-label="${T(c.name)}" aria-pressed="${i === me.cat}" style="--c:${c.scarf}">${Art.head(i, 'idle')}</button>`).join('')}</div></div>`;
-const pop = (html, cls = '') => `<span class="chip ${cls}">${[...html].map((l, i) => `<b style="--i:${i}">${esc(l)}</b>`).join('')}</span>`;
+const pop = (html, cls = '') => `<span class="chip ${cls} ${cls === 'lost' ? '' : tone([...html].length)}">${[...html].map((l, i) => `<b style="--i:${i}">${esc(l)}</b>`).join('')}</span>`;
 
 /* ---------- Board drawing ---------- */
 function board(letters, size, path = [], cls = '', gold = -1) {
@@ -245,7 +246,7 @@ function paintRound() {
   const n = round.words.length;
   $('#score').innerHTML = `<span>${n}</span> <small>${plural(n, 'word').split(' ')[1]}</small>`;
   if (round.quest) paintAim();
-  $('#words').innerHTML = [...round.words].reverse().map(([w], i) => `<li class="${i ? '' : 'new'}">${word(w)}</li>`).join('');
+  $('#words').innerHTML = [...round.words].reverse().map(([w], i) => `<li class="${tone(w)} ${i ? '' : 'new'}">${word(w)}</li>`).join('');
 }
 function say(text, cls = '') { const el = $('#say'); if (el) el.innerHTML = !text ? '' : cls === 'bad' || cls.startsWith('dupe') ? `<span class="${cls}">${esc(text)}</span>` : pop(text, cls); }
 const spell = sel => sel.map(i => round.letters[i]).join('');
@@ -300,6 +301,7 @@ function submit(word, path) {
   if (golden) { const [bx, by] = Fx.mid(svg); Fx.float(bx, by, T('Golden!'), 'praise p5'); Fx.burst(x, y, 14, ['#ffdf5e', '#fff6c4'], ['star'], .9); }
   else if (praise[p]) { const [bx, by] = Fx.mid(svg); Fx.float(bx, by, T(praise[p]), 'praise p' + p); }
   else if (round.chain >= 3) { const [bx, by] = Fx.mid(svg); Fx.float(bx, by, T('{0} in a row', round.chain), 'streak'); }
+  fireworks(word.length, x, y, .6);
   if (p >= 5) { Fx.shake(app, 6); Fx.cannon(-1, 26); Fx.cannon(1, 26); }
   mood(cat, p >= 3 ? 'love' : 'happy', 1100);
   paintRound(); Fx.anim($('#score span'), [{ transform: 'scale(1.6) rotate(-6deg)' }, { transform: 'none' }], { duration: 380 });
@@ -444,7 +446,7 @@ new MutationObserver(() => { if (!$('#meaning').hidden && !tellable().length) cl
 
 /* ---------- Results of one round ---------- */
 function wordButtons(list, shared = null, strike = false, hide = false, rule = null) {
-  return list.map(w => { const star = rule?.special && Core.boosted(rule, w), base = Core.points(w), p = Core.worth(w, shared, strike) * (star ? 2 : 1), twice = shared && !shared.has(w); return `<button data-word="${esc(w)}" aria-pressed="false" class="${hide ? '' : !p ? 'dead' : twice ? 'twice' : ''}">${word(w)}${hide ? '' : `<i>${star && p ? '<em>★</em> ' : ''}${p > base ? `<em>${base} × ${p / base} =</em> ` : ''}${p}</i>`}</button>`; }).join('');
+  return list.map(w => { const star = rule?.special && Core.boosted(rule, w), base = Core.points(w), p = Core.worth(w, shared, strike) * (star ? 2 : 1), twice = shared && !shared.has(w); return `<button data-word="${esc(w)}" aria-pressed="false" class="${!hide && !p ? 'dead' : tone(w) + (twice && !hide ? ' twice' : '')}">${word(w)}${hide ? '' : `<i>${star && p ? '<em>★</em> ' : ''}${p > base ? `<em>${base} × ${p / base} =</em> ` : ''}${p}</i>`}</button>`; }).join('');
 }
 const byValue = (a, b) => b.length - a.length || (a < b ? -1 : 1);
 // shared: words found by more than one player, or null when one person played.
@@ -504,7 +506,7 @@ function finale(r) {
     $('.sum').textContent = sum; $('.f-score small').textContent = plural(sum, 'point').split(' ')[1]; $('.wound').style.width = at(sum) + '%';
     Fx.anim($('.sum'), [{ transform: `scale(${last ? 1.7 : 1.3})` }, { transform: 'none' }], { duration: last ? 500 : 240 });
     if (last || pace > 450) Sound.play('word', fuss(w)); else Sound.play('score', Math.floor(sum / end * 12));
-    if (path.length && (last || pace > 300)) { const [x, y] = Fx.mid(svg.querySelector(`[data-i="${path.at(-1)}"]`)); Fx.burst(x, y, last ? 26 : 5, undefined, last ? ['pom', 'star'] : ['pom', 'scrap'], last ? 1.1 : .6); }
+    if (path.length && (last || pace > 300)) { const [x, y] = Fx.mid(svg.querySelector(`[data-i="${path.at(-1)}"]`)); Fx.burst(x, y, last ? 26 : 5, undefined, last ? ['pom', 'star'] : ['pom', 'scrap'], last ? 1.1 : .6); fireworks(w.length, x, y, .7); }
     app.querySelectorAll('.goal').forEach((g, i) => {
       if (i < stars || sum < goals[i]) return;
       stars = i + 1; $('.star', g).classList.add('on'); Fx.anim(g, [{ transform: 'scale(2.6) rotate(-40deg)' }, { transform: 'none' }], { duration: 480 });
@@ -609,7 +611,17 @@ function saveTable(kind, rows, id) {
 // The words nobody found, and how many everyone found together. It gives nothing away about who leads.
 function between(found, letters, size) {
   const missed = Core.commonOn(letters, size).filter(w => !found.includes(w)).sort(byValue).slice(0, 6);
-  return `<div class="panel between"><h3>${T('{0} found around the table', plural(found.length, 'word'))}</h3>${missed.length ? `<p>${T('Nobody found')}</p><ul class="words">${missed.map(w => `<li><button data-mean="${esc(w)}">${word(w)}</button></li>`).join('')}</ul>` : ''}</div>`;
+  return `<div class="panel between"><h3>${T('{0} found around the table', plural(found.length, 'word'))}</h3>${missed.length ? `<p>${T('Nobody found')}</p><ul class="words">${missed.map(w => `<li><button class="${tone(w)}" data-mean="${esc(w)}">${word(w)}</button></li>`).join('')}</ul>` : ''}</div>`;
+}
+
+// Fireworks of wool, more and bigger with every letter. They start at x, y and open behind everything else.
+const wools = { 4: '#4fc78f', 5: '#43b4ea', 6: '#a17cf2' };
+function fireworks(n, x, y, ease = 1) {
+  const N = Math.round([0, 0, 0, 0, 1, 2, 4, 6][n] * ease) || (n > 7 ? Math.round(9 * ease) : 0), W = innerWidth, H = innerHeight, unit = Math.min(W * .3, H * .22) * (n > 7 ? 1 : .55 + (n - 4) * .13);
+  // One on each side in turn, the first ones near whoever found the word.
+  const spots = [[.14, .24], [.86, .2], [.3, .1], [.7, .1], [.93, .42], [.07, .48], [.5, .07], [.68, .4], [.36, .4]], first = n < 6 ? [[Math.max(.12, Math.min(.88, x / W - .1)), .22], [Math.max(.12, Math.min(.88, x / W + .14)), .14]] : spots;
+  Fx.settle();
+  for (let i = 0; i < N; i++) { const [a, b] = (first[i] || spots[i]), c = wools[n] || Art.wools[(i * 2) % Art.wools.length]; Fx.rocket(x, y, W * a, H * b, unit * (i % 3 === 2 ? .7 : 1), c, wools[n] ? (i % 2 ? '#fff6c4' : '#ffd84d') : Art.wools[(i * 2 + 3) % Art.wools.length], i * (n > 6 ? 90 : 130)); }
 }
 
 /* ---------- The big reveal ----------
@@ -630,7 +642,7 @@ function startShow(players, log, l, done) {
   players.forEach(p => { counts[p.pid] = 0; sums[p.pid] = p.total - log.reduce((s, x) => s + (x[1].includes(p.pid) ? x[2] : 0), 0); });
   const names = who => who.map(id => players.find(p => p.pid === id)?.name).filter(Boolean).map(esc).join(', ');
   const height = pid => (Math.max(0, sums[pid]) / top).toFixed(3), tower = pid => app.querySelector(`.tower[data-pid="${pid}"]`);
-  const chip = x => `<li>${word(x[0], l)}</li>`;
+  const chip = x => `<li class="${x[2] ? tone(x[0]) : 'dead'}">${word(x[0], l)}</li>`;
   const s = show = { i: 0, timer: 0, hush: false };
   const later = (ms, f) => { clearTimeout(s.timer); s.timer = setTimeout(() => { if (show === s) f(); }, ms); };
   const kick = () => s.hush ? T('And the winner is…') : T('The big reveal');
@@ -656,6 +668,9 @@ function startShow(players, log, l, done) {
       t.querySelectorAll('.cat').forEach(cat => mood(cat, !worth ? 'sad' : only && worth >= 6 ? 'love' : 'happy', Math.max(500, sec * 900))); Fx.anim($('.sum', t), [{ transform: 'scale(1.5)' }, { transform: 'none' }], { duration: 260 });
       if (sec > .3 && worth) { const [a, b] = Fx.mid(cat); Fx.burst(a, b, only ? 8 : 4, [(q => q.color || Art.at(q.cat).scarf)(players.find(p => p.pid === pid)), '#fffaf0'], ['pom', 'scrap'], .6); }
     });
+    const from = worth && (sec > .35 || w.length > 6) && tower(who[0]); // a quick list keeps its fireworks for the long words
+    if (from) { const [a, b] = Fx.mid($('.cat', from)); fireworks(w.length, a, b); }
+    if (worth && w.length > 6) { Fx.shake($('.towers'), 6); app.querySelectorAll('.tower .cat').forEach((c, i) => Fx.anim(c, [{ transform: 'none' }, { transform: `translateY(-${w.length > 7 ? 1.9 : 1}em) rotate(${i % 2 ? 7 : -7}deg)` }, { transform: 'none' }], { duration: 520, delay: i * 50, easing: 'ease-out' })); }
     if (last === 1) later(sec * 1000, hush); else later(sec * 1000, step);
   }
   function hush() {
@@ -942,6 +957,7 @@ function pounced(pid, word) {
   mood($('.cat', seat), p >= 3 ? 'love' : 'happy', 900); Sound.play('pounce', cat, p);
   Fx.burst(x, y - 30, 5 + p * 3, [Art.at(cat).scarf, '#fffaf0'], ['pom', 'scrap'], .7);
   cast.found({ pid, name: esc(party.h.names[pid]), length: word.length, words: Object.values(party.words).reduce((n, l) => n + l.length, 0), color: Art.at(cat).scarf });
+  if (word.length > 4) for (let i = 0; i < word.length - 4 && i < 4; i++) Fx.rocket(x, y - 30, x + (i % 2 ? 1 : -1) * innerWidth * (.05 + i * .035), y - innerHeight * (.2 + i % 3 * .06), innerHeight * (.07 + word.length * .005), Art.at(cat).scarf, '#fffaf0', i * 120);
   if (party.h.coop) return Fx.float(x, y - 40, again ? T('Found already!') : '+' + Coop.count([[word]], party.h, {}), 'streak');
   if (word.length >= 5 && !$('.cheer')) Fx.float(x, y - 40, T('{0} letters!', word.length), 'streak');
 }
