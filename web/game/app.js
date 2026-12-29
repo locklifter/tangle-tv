@@ -1721,7 +1721,8 @@ start();
 window.Playing = () => { const g = party && !party.h ? hostState() : null; return { view, party: !!party, seats: party?.h?.seats.length || 0, calm: party ? !!g && ['lobby', 'results', 'final'].includes(g.phase) && (!round || !!round.saved) : view === 'home', behind: !!(VERSION && g?.v && g.v !== VERSION) }; };
 // The companions take turns to wag their tail, nod and blink (see style.css).
 document.body.classList.add('easy');
-setInterval(() => { if (document.hidden || document.body.matches('.counting,.dozing') || (!Net.tv && Math.random() < .6)) return; const list = [...app.querySelectorAll('.cat:not(.awake)')], c = list[Math.floor(Math.random() * list.length)]; if (c) { c.classList.add('awake'); setTimeout(() => c.classList.remove('awake'), 4500); } }, 2400);
+setInterval(() => { if (document.hidden || document.body.matches('.counting,.dozing') || (!Net.tv && (view === 'round' || Math.random() < .6))) return; // on a phone, not while someone looks for words: a found word makes the companion move anyway
+  const list = [...app.querySelectorAll('.cat:not(.awake)')], c = list[Math.floor(Math.random() * list.length)]; if (c) { c.classList.add('awake'); setTimeout(() => c.classList.remove('awake'), 4500); } }, 2400);
 // On a TV: how long each picture took for ten seconds, in the home server's own log, since a computer can't tell how smooth a TV is.
 function gauge(what) {
   if (!Net.tv || gauge.on) return; gauge.on = true; const all = []; let was = 0;
