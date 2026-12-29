@@ -472,8 +472,8 @@ addEventListener('keydown', e => {
 function tickRound() {
   if (!round || view !== 'round' || !$('#timer')) return;
   const ms = Math.max(0, round.endAt - Date.now()), left = Math.ceil(ms / 1000), c = $('#clock');
-  $('#timer').style.setProperty('--left', Math.min(1, ms / 1000 / round.secs).toFixed(3));
-  if (c.textContent !== mmss(left)) { c.textContent = mmss(left); if (left && left <= 10) { Sound.play('tick', left); Fx.anim($('#timer'), [{ transform: 'scale(1.14)' }, { transform: 'none' }]); } }
+  if (c.textContent !== mmss(left)) { c.textContent = mmss(left); $('#timer').style.setProperty('--left', Math.min(1, ms / 1000 / round.secs).toFixed(3)); // the ball turns a notch each second
+    if (left && left <= 10) { Sound.play('tick', left); Fx.anim($('#timer'), [{ transform: 'scale(1.14)' }, { transform: 'none' }]); } }
   $('#timer').classList.toggle('late', left <= 10); document.body.classList.toggle('hurry', left <= 10 && left > 0);
   Sound.heat(left <= 10 ? 2 : left <= round.secs / 2 ? 1 : 0); Sound.rush(ms / 1000);
   if (round.special === 'fight') fightTick();
@@ -966,6 +966,19 @@ async function connect(p) {
   p.room = room;
   return true;
 }
+// The battery of a phone. The screen is only kept on while a party needs it: always on the big screen, and on a phone during a
+// round, or for five minutes after the last touch. The room stands still when nobody looks at it.
+let touched = Date.now(), lock = null, asking = false;
+addEventListener('pointerdown', () => { touched = Date.now(); rests(); }, true); addEventListener('keydown', () => { touched = Date.now(); rests(); }, true);
+const since = () => Date.now() - touched;
+async function stayAwake() {
+  const g = party && !party.h ? hostState() : null, want = !document.hidden && !!party && (!!party.h || ['count', 'play', 'collect', 'tally', 'reveal'].includes(g?.phase) || since() < 300e3);
+  if (!want) { lock?.release().catch(() => {}); lock = null; return; }
+  if (lock && !lock.released || asking) return;
+  asking = true; try { lock = await navigator.wakeLock?.request('screen') || null; } catch {} asking = false;
+}
+function rests() { const small = !Net.tv && !party?.h; document.body.classList.toggle('still', small && (!!party || view === 'round' || since() > 8000)); document.body.classList.toggle('dozing', small && since() > 30000); }
+setInterval(() => { stayAwake(); rests(); }, 2000);
 function leaveParty() { endShow(); Brag.reset(); $('#brag').hidden = true; if (party) { party.room?.leave(); party = null; round = null; Local.del('live'); Local.del('joined'); } }
 function lost() { endShow(); party = null; round = null; view = 'lost'; scene('day', 'lobby'); app.innerHTML = `<div class="stack center"><h1>${T('Connection lost')}</h1><p>${T('Open the party again to carry on. Your score is kept on the party screen.')}</p><button class="btn hot" data-go="home">${T('Back to start')}</button></div>`; }
 function noRoom() {
@@ -988,7 +1001,7 @@ async function host(saved, placed) {
   await Net.refresh();
   if (Net.offline()) { view = 'lost'; app.innerHTML = `<div class="stack center"><h1>${T('The TV isn’t on a network')}</h1><p>${T('Connect the TV to your Wi-Fi in its settings, then try again.')}</p><button class="btn hot" data-act="host">${T('Try again')}</button></div>`; return; }
   if (!await connect({ code: saved?.code || newCode(), h, playing: !!saved?.playing, words: {}, peers: [], ref: saved?.ref || Fight.fresh() })) return;
-  try { await navigator.wakeLock?.request('screen'); } catch {}
+  touched = Date.now(); stayAwake();
   if (party.playing) publishMine();
   sendHost(); hostRoom(); 
 }
@@ -1271,7 +1284,7 @@ function hostPaint() {
   if (h.special === 'fight') paintBadges();
   if (!tick && !show) cast.mill(h.phase);
   app.querySelectorAll('.seat[data-pid]').forEach(el => {
-    const on = here.has(el.dataset.pid), n = (party.words[el.dataset.pid] || []).length, t = !on && h.phase !== 'results' ? T('Away') : h.phase === 'play' ? plural(n, 'word') : VERSION && ['lobby', 'results'].includes(h.phase) && el.dataset.pid !== me.pid && here.get(el.dataset.pid).v !== VERSION ? T('Reopen Tangle!') : h.phase === 'lobby' ? T('Ready') : h.phase === 'results' ? plural(h.res[el.dataset.pid]?.n || 0, 'word') : '';
+    const on = here.has(el.dataset.pid), n = (party.words[el.dataset.pid] || []).length, t = !on && h.phase !== 'results' ? T('Away') : h.phase === 'play' ? plural(n, 'word') : on && VERSION && ['lobby', 'results'].includes(h.phase) && el.dataset.pid !== me.pid && here.get(el.dataset.pid).v !== VERSION ? T('Reopen Tangle!') : h.phase === 'lobby' ? T('Ready') : h.phase === 'results' ? plural(h.res[el.dataset.pid]?.n || 0, 'word') : '';
     el.classList.toggle('away', !on); if ($('.n', el).textContent !== t) $('.n', el).textContent = t;
   });
 }
@@ -1286,7 +1299,7 @@ async function join(code) {
   view = 'phone'; wait(T('Joining…'));
   Local.set('joined', { code, at: Date.now() });
   if (!await connect({ code, peers: [] })) return;
-  try { await navigator.wakeLock?.request('screen'); } catch {}
+  touched = Date.now(); stayAwake();
   publishMine(); phoneRoom();
 }
 function publishMine(done = !!round?.over) {
@@ -1706,8 +1719,9 @@ async function start() {
 start();
 // For the TV remote and for updates. calm: nothing is lost if the page opens again now. behind: the party runs another version.
 window.Playing = () => { const g = party && !party.h ? hostState() : null; return { view, party: !!party, seats: party?.h?.seats.length || 0, calm: party ? !!g && ['lobby', 'results', 'final'].includes(g.phase) && (!round || !!round.saved) : view === 'home', behind: !!(VERSION && g?.v && g.v !== VERSION) }; };
-// On a TV, the companions take turns to wag their tail, nod and blink (see style.css).
-if (Net.tv) setInterval(() => { if (document.body.classList.contains('counting')) return; const list = [...app.querySelectorAll('.cat:not(.awake)')], c = list[Math.floor(Math.random() * list.length)]; if (c) { c.classList.add('awake'); setTimeout(() => c.classList.remove('awake'), 4500); } }, 2400);
+// The companions take turns to wag their tail, nod and blink (see style.css).
+document.body.classList.add('easy');
+setInterval(() => { if (document.hidden || document.body.matches('.counting,.dozing') || (!Net.tv && Math.random() < .6)) return; const list = [...app.querySelectorAll('.cat:not(.awake)')], c = list[Math.floor(Math.random() * list.length)]; if (c) { c.classList.add('awake'); setTimeout(() => c.classList.remove('awake'), 4500); } }, 2400);
 // On a TV: how long each picture took for ten seconds, in the home server's own log, since a computer can't tell how smooth a TV is.
 function gauge(what) {
   if (!Net.tv || gauge.on) return; gauge.on = true; const all = []; let was = 0;

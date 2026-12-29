@@ -215,7 +215,14 @@ const Sound = (() => {
     fire: (n, vol = 1) => { n = cap(n, 8); if (n > 3 && burst(n, vol) && n > 6) lead(1.6, .5); },
     unlock: () => { lead(3, .3); if (!burst('lock', 1)) hit('chime'); },
   });
-  function play(name, ...args) { if (effects && sfxOn && ctx.state === 'running') fx[name] ? fx[name](...args) : hit(name); }
+  // A phone whose sound comes from the TV plays only short effects: between them its sound is switched off, which spares the battery.
+  let lastFx = performance.now(), idle = false;
+  function play(name, ...args) {
+    if (!effects || !sfxOn || !ctx) return; lastFx = performance.now(); const go = () => fx[name] ? fx[name](...args) : hit(name);
+    if (idle && !asleep && !document.hidden) { idle = false; return void ctx.resume().then(() => { if (ctx.state === 'running' && performance.now() - lastFx < 400) go(); }).catch(() => {}); }
+    if (ctx.state === 'running') go();
+  }
+  setInterval(() => { if (ctx && !onTV && !idle && wanted === null && !now && !nature?.source && !hurry?.source && ctx.state === 'running' && performance.now() - lastFx > 15000) { idle = true; ctx.suspend().catch(() => {}); } }, 3000);
 
   function unlock() {
     if (!ctx && onTV && !tuned && !tried) { tried = true; tuning = tune().finally(() => { tuning = null; unlock(); }); }
@@ -225,7 +232,7 @@ const Sound = (() => {
   }
   // No sound while the game is out of sight: another app or tab is in front, or the screen is off.
   function rest() {
-    if (!ctx || ctx.state === 'closed') return;
+    if (!ctx || ctx.state === 'closed') return; idle = false; lastFx = performance.now();
     (asleep || document.hidden ? ctx.suspend() : ctx.resume()).catch(() => {});
   }
   document.addEventListener('visibilitychange', rest); addEventListener('pagehide', () => ctx?.suspend().catch(() => {})); addEventListener('pageshow', rest);
