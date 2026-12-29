@@ -1,4 +1,4 @@
-# Builds the website version and puts it at ghcr.io/locklifter/tangle, after checking that it starts and answers.
+# Builds the website version and puts it at ghcr.io/locklifter/tangle-web, after checking that it starts and answers.
 name: Website image
 on:
   push:
@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      IMAGE: ghcr.io/${{ github.repository_owner }}/tangle
+      IMAGE: ghcr.io/${{ github.repository_owner }}/tangle-web
     steps:
       - uses: actions/checkout@v5
       - run: docker build --label org.opencontainers.image.source=https://github.com/${{ github.repository }} -t "$IMAGE:latest" -t "$IMAGE:${GITHUB_SHA::12}" web
