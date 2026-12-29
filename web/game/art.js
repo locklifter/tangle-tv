@@ -72,7 +72,8 @@ const Art = (() => {
   }
   const hatSize = wins => .84 + crownLevel(wins) * .035;
   const hat = wins => `<g class="hat" transform="translate(60 27) scale(${hatSize(wins).toFixed(3)})">${crown(wins)}</g>`; // the crown where it sits on a cat
-  const crownIcon = wins => wins < 1 ? '' : `<svg class="crownicon" viewBox="-62 -76 124 88" aria-hidden="true">${crown(wins)}</svg>`;
+  // Cut close to each crown, since they differ in height, so it sits in the middle of a line. The one that flies keeps the crown's own origin.
+  const crownIcon = (wins, flying) => wins < 1 ? '' : `<svg class="crownicon" viewBox="${flying ? '-62 -76 124 88' : Sprites.crowns[2]['c' + crownLevel(wins)].slice(0, 4).join(' ')}" aria-hidden="true">${crown(wins)}</svg>`;
 
   /* ---------- Letters, board and yarn ---------- */
   // One letter is one unit wide. The day room has teal letters and coral yarn, the evening room purple letters and pink yarn.

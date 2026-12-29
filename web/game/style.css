@@ -526,3 +526,6 @@ body:not([data-scene=day]) .wearables :disabled .wearicon{filter:grayscale(1) br
 @media(max-width:760px){.podium .step .block,.podium .step.s1 .block{padding:2.4em .7em .7em;margin-inline:0;width:100%}.podium{gap:.35em}.medal{left:-.35em}.stack .wools+.crownline{font-size:1em;max-width:84vw}}
 @media(max-width:760px){.podium,.podium.small{width:min(calc(100vw - 30px),30em);font-size:min(3.2vw,16px);margin-top:1.2em}.podium .step{flex:1 1 0}.podium .step .plate{margin-inline:-.25em}.podium .plate b{font-size:1.2em}}
 .podium .plate b{font-size:min(1.3em,calc(14em/var(--l)))}
+.stack .wools+.crownline{padding:.15em 1.3em;gap:.6em;line-height:1.2}.wools+.crownline .crownicon{width:auto;height:1.9em;max-width:3.6em;overflow:visible;filter:drop-shadow(0 .1em 0 #0004)}
+.stack .wools+.crownline{padding-block:.45em}.crownline b{text-wrap:balance}
+@media(max-width:760px){.crownline b span{display:block}}

@@ -697,7 +697,7 @@ const crownText = n => T(Art.crownNames[Art.crownLevel(n)]) + (n > 1 ? `, ${T('{
 const banner1 = text => { let i = 0; const words = text.split(' '), long = Math.max(...words.map(w => [...w].length), Math.min(16, [...text].length)); return `<div class="big crown wools" role="heading" aria-level="1" aria-label="${esc(text)}" style="--n:${long};--all:${[...text].length}">${words.map(w => `<span aria-hidden="true">${[...w].map(l => `<i style="--i:${i}" class="w${i++ % 5}">${esc(l)}</i>`).join('')}</span>`).join(' ')}</div>`; };
 function winner(rows) {
   const top = Math.max(...rows.map(r => r.total)), win = rows.filter(r => r.total === top), best = Math.max(1, ...win.map(winsOf));
-  return `${banner1(top === 0 ? T('Nobody scored') : win.length > 1 ? T('{0} tie', win.map(w => w.name).join(T(' and '))) : T('{0} wins', win[0].name))}${top ? `<p class="crownline">${Art.crownIcon(best)}<b>${crownText(best)}</b></p>` : ''}`;
+  return `${banner1(top === 0 ? T('Nobody scored') : win.length > 1 ? T('{0} tie', win.map(w => w.name).join(T(' and '))) : T('{0} wins', win[0].name))}${top ? `<p class="crownline">${Art.crownIcon(best)}<b>${crownText(best).split(/(?<=,) /).map(x => `<span>${x}</span>`).join(' ')}</b></p>` : ''}`;
 }
 const winsOf = r => Core.winsInARow(tables(), r.name, r.pid);
 // The crown leaves the cat that wore it and flies to the winner, where it turns into the crown the winner has earned.
@@ -724,7 +724,7 @@ function passCrown(rows) {
       const wins = from ? from.wore : winsOf(to) || 1, b = spot(to, winsOf(to) || 1), a = from ? spot(from, wins) : { x: b.x, y: -40, k: b.k * 1.6 }, same = from === to;
       (old.get(from) || worn.get(from))?.remove();
       if (from && !same) mood(cat(from), 'sad', 6000);
-      const f = document.createElement('div'); f.className = 'flying'; f.innerHTML = Art.crownIcon(wins); document.body.append(f);
+      const f = document.createElement('div'); f.className = 'flying'; f.innerHTML = Art.crownIcon(wins, true); document.body.append(f);
       const up = same ? Math.min(innerHeight * .24, a.y - 60) : from ? Math.max(90, innerHeight * .2) : 0, far = Math.abs(b.x - a.x);
       const at = t => { const e = t < .5 ? 2 * t * t : 1 - 2 * (1 - t) ** 2; return { x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e - Math.sin(Math.PI * e) * up, k: (a.k + (b.k - a.k) * e) * (1 + Math.sin(Math.PI * e) * .7), turn: same || !from ? e * 360 : (b.x < a.x ? -1 : 1) * e * 360 }; };
       const ms = 1900 + Math.min(500, far * .6), frames = Array.from({ length: 31 }, (_, i) => { const p = at(i / 30); return { transform: `translate(${p.x}px,${p.y}px) rotate(${p.turn}deg) scale(${p.k})` }; });
