@@ -18,7 +18,8 @@
 <section id="meaning" class="panel" hidden aria-live="polite"></section>
 <section id="closet" class="panel" hidden aria-label="Wardrobe"></section>
 <button id="earned" data-act="closet" hidden></button>
-<section id="mixer" class="panel" hidden aria-label="Settings"><p data-mix="music">Music</p><div class="mixrow"><button class="icon" data-act="music" id="music" aria-label="Music" title="Music"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linejoin="round"/><circle cx="6" cy="18" r="3.400"/><circle cx="17" cy="16" r="3.400"/><path class="slash" d="M3 3l18 18"/></svg></button><button class="step" data-act="quieter" data-kind="music" aria-label="Quieter">−</button><input type="range" min="0" max="10" step="1" data-kind="music" tabindex="-1"><button class="step" data-act="louder" data-kind="music" aria-label="Louder">+</button></div><p data-mix="sfx">Sound effects</p><div class="mixrow"><button class="icon" data-act="sfx" id="sfx" aria-label="Sound effects" title="Sound effects"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l6-5v16l-6-5H3z"/><path d="M16.500 8.500q3 3.500 0 7M19 6q5 6 0 12" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/><path class="slash" d="M3 3l18 18"/></svg></button><button class="step" data-act="quieter" data-kind="sfx" aria-label="Quieter">−</button><input type="range" min="0" max="10" step="1" data-kind="sfx" tabindex="-1"><button class="step" data-act="louder" data-kind="sfx" aria-label="Louder">+</button></div><p id="lightname">Light</p><div class="seg"><button data-light="day">Day</button><button data-light="night">Night</button><button data-light="auto">Auto</button></div><button class="btn line" data-act="mixed">Done</button></section>
+<section id="brag" class="panel" hidden></section>
+<section id="mixer" class="panel" hidden aria-label="Settings"><p data-mix="music">Music</p><div class="mixrow"><button class="icon" data-act="music" id="music" aria-label="Music" title="Music"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linejoin="round"/><circle cx="6" cy="18" r="3.400"/><circle cx="17" cy="16" r="3.400"/><path class="slash" d="M3 3l18 18"/></svg></button><button class="step" data-act="quieter" data-kind="music" aria-label="Quieter">−</button><input type="range" min="0" max="10" step="1" data-kind="music" tabindex="-1"><button class="step" data-act="louder" data-kind="music" aria-label="Louder">+</button></div><p data-mix="sfx">Sound effects</p><div class="mixrow"><button class="icon" data-act="sfx" id="sfx" aria-label="Sound effects" title="Sound effects"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l6-5v16l-6-5H3z"/><path d="M16.500 8.500q3 3.500 0 7M19 6q5 6 0 12" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/><path class="slash" d="M3 3l18 18"/></svg></button><button class="step" data-act="quieter" data-kind="sfx" aria-label="Quieter">−</button><input type="range" min="0" max="10" step="1" data-kind="sfx" tabindex="-1"><button class="step" data-act="louder" data-kind="sfx" aria-label="Louder">+</button></div><p id="lightname">Light</p><div class="seg"><button data-light="day">Day</button><button data-light="night">Night</button><button data-light="auto">Auto</button></div><p id="placename">Place</p><button class="btn line" data-act="place" id="place">Living room</button><button class="btn line" data-act="mixed">Done</button></section>
 <main id="app"><p class="loading">Untangling the letters…</p></main>
 <div id="tip" role="status" hidden></div>
 <script src="qrcode.js"></script>
@@ -30,6 +31,10 @@
 <script src="sounds.js"></script>
 <script src="audio.js"></script>
 <script src="wear.js"></script>
+<script src="family.js"></script>
+<script src="quest.js"></script>
+<script src="coop.js"></script>
+<script src="brag.js"></script>
 <script src="fx.js"></script>
 <script src="live.js"></script>
 <script src="app.js"></script>

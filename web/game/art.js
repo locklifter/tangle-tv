@@ -118,9 +118,10 @@ const Art = (() => {
     const onSill = { spring: put('tulips', mid - 95, sill, .8), summer: put('starfish', mid - 95, sill, 1.1), autumn: put('gourd', mid - 95, sill, .7) }[now] || '';
     return `${snowy ? glass(white) : ''}${glass(`<g class="air">${air}</g>`)}${snowy ? glass(put('snow', mid, y1 + 2, 2.1), true) : ''}${onSill}${near}`;
   }
-  function room(tall) {
+  function room(tall, place = '') {
     const [w, h] = tall ? [1000, 1875] : [1920, 1080], shape = tall ? 'tall' : 'wide', [cx, cy, k] = tall ? [592, 440, .62] : [306, 232, .84], [sx, sy, sw, sh] = tall ? [420, 330, 470, 520] : [130, 120, 520, 530];
     // Each light is its own layer, so that changing the scene is only a fade between finished pictures.
+    if (place) { const h = tall ? 1875 : 1080, w = tall ? 1000 : 1920; return `${['day', 'night', 'party'].map(n => `<div class="lay ${n}" style="background-image:url(place-${place}-${n === 'day' ? 'day' : 'night'}-${tall ? 'tall' : 'wide'}.webp)"></div>`).join('')}<svg class="garland" viewBox="0 0 ${w} 170" preserveAspectRatio="xMidYMin slice" aria-hidden="true"><defs><radialGradient id="bulb"><stop stop-color="#fff0b0" stop-opacity=".85"/><stop offset=".4" stop-color="#ffe49a" stop-opacity=".35"/><stop offset="1" stop-color="#ffe49a" stop-opacity="0"/></radialGradient></defs>${garland(w, 26, 58, tall ? 9 : 17)}</svg>`; }
     const lay = name => `<div class="lay ${name}" style="background-image:url(room-${name}-${shape}.webp)"></div>`;
     // The cloud and the stars are outside: they only show through the two upper panes, between the curtains (see room.py).
     const mid = sx + sw / 2, low = sy + .47 * sh - 11, levels = Array.from({ length: 9 }, (_, i) => sy + (low - sy) * i / 8);

@@ -113,5 +113,5 @@ const Store = (() => {
     records.set(r.id, r); save(); push(r);
     return r;
   }
-  return { connect, add, sync, players: () => ask('/players'), saves, get state() { return state; }, all: () => [...records.values()].sort((a, b) => a.t - b.t) };
+  return { connect, add, sync, players: () => ask('/players'), family: (since, day, lang) => ask(`/family?peer=${Local.get('me', {}).pid || ''}&since=${since}&day=${day}&lang=${lang}`), saves, get state() { return state; }, all: () => [...records.values()].sort((a, b) => a.t - b.t) };
 })();

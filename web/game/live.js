@@ -2,7 +2,7 @@
 // It never shows a word, a letter that was used, or a score: those stay secret until the reveal.
 const Live = (app, mood) => {
   const rnd = (a, b) => a + Math.random() * (b - a), any = a => a[Math.floor(Math.random() * a.length)];
-  const seats = () => [...app.querySelectorAll('.couch .seat[data-pid]:not(.away)')], catOf = s => s?.querySelector('.cat');
+  const seats = () => [...app.querySelectorAll('.couch .seat[data-pid]:not(.away), .podium [data-pid], .crowd [data-pid], .pack [data-pid]')], catOf = s => s?.querySelector('.cat');
   const free = s => { const c = catOf(s); return c && (!c.dataset.rest || c.dataset.mood === c.dataset.rest); };
   let key = '', nextAct = 0, total = 0, last = {}, runs = {}, saidAt = 0, stage = 0, time = 0, notes = {};
   const calm = () => document.body.classList.contains('calm');
@@ -66,10 +66,50 @@ const Live = (app, mood) => {
     // Nobody has found anything for a while: a nap, until its player's next word.
     nap(s) { mood(catOf(s), 'sleep', 5000, false); const [x, y] = Fx.mid(catOf(s)); for (let i = 0; i < 3; i++) setTimeout(() => { if (s.isConnected && !free(s)) Fx.float(x + 26 + i * 8, y - 30, 'z', 'zed'); }, 500 + i * 800); },
   };
+  Object.assign(acts, {
+    // The whole row dances, every other one the other way.
+    dance(s, i, all) { all.forEach((o, n) => { const d = n % 2 ? -1 : 1; Fx.anim(catOf(o), [{ transform: 'none' }, { transform: `translateY(-7%) rotate(${7 * d}deg)` }, { transform: 'scale(1.05,.95)' }, { transform: `translateY(-7%) rotate(${-7 * d}deg)` }, { transform: 'none' }], { duration: 960, iterations: 4, easing: 'ease-in-out' }); if (free(o)) mood(catOf(o), 'happy', 3800); }); },
+    // One after the other, like the crowd at a match.
+    ola(s, i, all) { all.forEach((o, n) => { Fx.anim(catOf(o), [{ transform: 'none' }, { transform: 'scale(1.08,.88)' }, { transform: 'translateY(-22%) scale(.95,1.08)' }, { transform: 'none' }], { duration: 620, delay: n * 130, easing: 'ease-in-out' }); setTimeout(() => { if (free(o)) mood(catOf(o), 'happy', 700); }, n * 130 + 150); }); },
+    // Jumps right over a neighbour and back.
+    leap(s, i, all) {
+      const o = all[i + 1] || all[i - 1]; if (!o || !free(o)) return acts.spin(s);
+      const far = Fx.mid(catOf(o))[0] - Fx.mid(catOf(s))[0], over = far * 1.55, d = Math.sign(far); s.style.zIndex = 5;
+      const a = Fx.anim(catOf(s), [{ transform: 'none' }, { transform: 'scale(1.1,.85)', offset: .08 }, { transform: `translate(${over / 2}px,-62%) rotate(${10 * d}deg)`, offset: .25 }, { transform: `translate(${over}px,0)`, offset: .42 }, { transform: `translate(${over}px,0)`, offset: .6 }, { transform: `translate(${over / 2}px,-62%) rotate(${-10 * d}deg)`, offset: .78 }, { transform: 'none' }], { duration: 2300, easing: 'linear' });
+      if (a) a.onfinish = () => { s.style.zIndex = ''; }; setTimeout(() => mood(catOf(o), 'shock', 900), 350); setTimeout(() => { if (free(o)) mood(catOf(o), 'laugh', 1000); }, 1500);
+    },
+    // Two of them jump up and clap paws.
+    clap(s, i, all) {
+      const o = all[i + 1] || all[i - 1]; if (!o || !free(o)) return acts.spin(s); const d = all.indexOf(o) > i ? 1 : -1;
+      [[s, d], [o, -d]].forEach(([e, k]) => { Fx.anim(catOf(e), [{ transform: 'none' }, { transform: 'scale(1.08,.9)' }, { transform: `translate(${16 * k}%,-20%) rotate(${12 * k}deg)` }, { transform: 'none' }], { duration: 760, easing: 'ease-in-out' }); mood(catOf(e), 'happy', 1100); });
+      setTimeout(() => { const [x, y] = Fx.mid(catOf(s)), [a] = Fx.mid(catOf(o)); if (s.isConnected) Fx.burst((x + a) / 2, y - 34, 8, ['#ffdf5e', '#fffaf0'], ['star'], .6); }, 480);
+    },
+    // Someone wears something nice: they show it, and the others admire it or grumble about a crown.
+    envy(s, i, all) {
+      const dressed = all.filter(o => o.querySelector('.worn, .crownart')); if (!dressed.length || all.length < 2) return acts.glance(s, i, all);
+      show(any(dressed), all);
+    },
+  });
+  function show(star, all) {
+    const at = all.indexOf(star), crown = !!star.querySelector('.crownart'); if (at < 0) return;
+    Fx.anim(catOf(star), [{ transform: 'none' }, { transform: 'translateY(-10%) rotate(-8deg) scale(1.08)' }, { transform: 'translateY(-4%) rotate(8deg) scale(1.08)' }, { transform: 'none' }], { duration: 1500, easing: 'ease-in-out' }); if (free(star)) mood(catOf(star), 'love', 1700); look(at, 1700);
+    const o = all[at + 1] || all[at - 1]; if (!o) return;
+    setTimeout(() => { if (!free(o)) return; const jealous = crown && Math.random() < .5; mood(catOf(o), jealous ? 'angry' : 'love', 1300); const [x, y] = Fx.mid(catOf(o)); if (!jealous) Fx.burst(x, y - 24, 5, ['#ff3d63', '#ff8fa8'], ['heart'], .5); }, 600);
+  }
+  const admire = pid => { const all = seats(), s = all.find(o => o.dataset.pid === pid); if (s && !Fx.still.matches) show(s, all); };
+  // In the lobby, between rounds and at the end the companions have time for longer games.
+  let nextMill = 0, millAt = '';
+  function mill(phase) {
+    const now = Date.now(); if (millAt !== phase) { millAt = phase; nextMill = now + (phase === 'final' ? 7000 : 2500); return; }
+    if (now < nextMill || Fx.still.matches || document.hidden || document.querySelector('.bragcard, .flying')) return;
+    nextMill = now + rnd(3200, 5600) * (calm() ? 1.6 : 1);
+    const all = seats(), list = all.filter(free); if (!list.length) return; const s = any(list);
+    acts[any(all.length < 2 ? ['spin', 'yawn', 'spin'] : calm() ? ['leap', 'clap', 'glance', 'tease'] : phase === 'final' ? ['dance', 'dance', 'ola', 'clap'] : ['dance', 'ola', 'leap', 'clap', 'envy', 'envy', 'tease', 'play', 'glance'])](s, all.indexOf(s), all);
+  }
   function idle() {
     const all = seats(), list = all.filter(free); if (!list.length) return;
     const s = any(list), i = all.indexOf(s), quiet = Date.now() - (last[s.dataset.pid] || Date.now()) > 25000;
-    acts[quiet && Math.random() < .5 ? 'nap' : any(['glance', 'glance', 'play', 'play', 'tease', 'yawn', 'spin'])](s, i, all);
+    acts[quiet && Math.random() < .5 ? 'nap' : any(['glance', 'play', 'play', 'tease', 'yawn', 'spin', 'leap', 'clap', 'envy'])](s, i, all);
   }
 
   /* ---------- Every tick of a round ---------- */
@@ -101,5 +141,5 @@ const Live = (app, mood) => {
     return out;
   }
   const stop = () => { document.body.classList.remove('tense'); };
-  return { found, tick, stop, awards };
+  return { found, tick, stop, awards, mill, admire };
 };

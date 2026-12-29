@@ -12,7 +12,7 @@ async function fill(list) {
     await store.put(key(f, mark), r);
   }));
 }
-const ASKED = /^def-/; // the meanings of words are kept once they have been looked up
+const ASKED = /^(def|place)-/; // the meanings of words and the places to win are kept once they have been used
 const all = Object.entries(FILES), later = all.filter(([f]) => LATER.test(f)), first = all.filter(([f]) => !LATER.test(f) && !ASKED.test(f));
 self.addEventListener('install', e => e.waitUntil(fill(first).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil((async () => {

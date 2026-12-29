@@ -16,6 +16,7 @@ function need(l) {
 }
 const noWords = () => { app.innerHTML = `<p class="loading">${T('The word list didn’t load. Check your connection and reload the page.')}</p>`; };
 const word = (w, l) => esc(Core.show(w, l)); // a French word with its accents
+const Brag = Feats({ word, num });
 const langOf = r => r.lang === 'fr' ? 'fr' : 'en'; // rounds saved before French was added have no language
 const dailyExtra = r => r.day ? { day: r.day, id: 'daily-' + r.day + (langOf(r) === 'fr' ? '-fr' : '') } : {};
 let switching = 0;
@@ -49,12 +50,25 @@ Local.set('me', me);
 
 /* ---------- The room, the music and the cats ---------- */
 const bg = document.getElementById('room');
-const drawRoom = () => { const tall = innerHeight > innerWidth; if (bg.dataset.tall !== String(tall)) { bg.dataset.tall = tall; bg.innerHTML = Art.room(tall); } };
-drawRoom(); addEventListener('resize', drawRoom);
+// The place behind the game: the living room, or one of those won on the journey. A new picture shows once it has loaded.
+let place = Local.get('place', ''), placeNow = place, roomKey = '';
+const drawRoom = () => {
+  const tall = innerHeight > innerWidth, key = tall + placeNow; if (roomKey === key) return;
+  roomKey = key; const show = () => { if (roomKey === key) { bg.innerHTML = Art.room(tall, placeNow); document.body.dataset.place = placeNow; } };
+  if (!placeNow) return show();
+  const im = new Image(); im.onload = show; im.onerror = () => { if (roomKey === key) { placeNow = ''; drawRoom(); } }; im.src = `place-${placeNow}-${isDay() ? 'day' : 'night'}-${tall ? 'tall' : 'wide'}.webp`;
+};
+const goTo = p => { placeNow = p; drawRoom(); };
+const placesWon = () => [...new Set([...Quest.won(), ...Local.get('placesHome', [])])].filter(id => Quest.worlds.some(w => w.id === id));
+const placeName = id => T(Quest.worlds.find(w => w.id === id)?.name || 'The living room');
+function paintPlace() { $('#place').textContent = placeName(place); $('#placename').textContent = T('Place'); $('#place').disabled = !placesWon().length && !place; $('#place').title = placesWon().length ? '' : T('Win more places on the journey'); }
+function setPlace(id) { place = id; Local.set('place', id); goTo(id); paintPlace(); }
+
 // scene: day, night or party. song: lobby, play, results or none. In a party the music comes from the big screen only.
 // The light: day, night, or by the clock of this device. Without a choice, the clock decides.
 let light = Local.get('light', 'auto');
 const isDay = () => light === 'day' || (light !== 'night' && new Date().getHours() >= 7 && new Date().getHours() < 19);
+drawRoom(); addEventListener('resize', drawRoom);
 const lightOf = stage => isDay() ? 'day' : stage === 'party' ? 'party' : 'night';
 function setLight(v) {
   light = ['day', 'night'].includes(v) ? v : 'auto'; Local.set('light', light); paintLight();
@@ -79,7 +93,7 @@ function setVolume(kind, v) {
   if (!(kind === 'music' ? Sound.musicOn : Sound.sfxOn)) v = Math.max(1, v > Sound.volume[kind] ? Sound.volume[kind] : v); // turned off: the first press brings it back
   Sound.setVolume(kind, v); paintSound(); if (kind === 'sfx') Sound.play('word', 1);
 }
-function openMixer() { $('#mixer').hidden = false; $('#sound').setAttribute('aria-expanded', true); paintSound(); paintLight(); }
+function openMixer() { paintPlace(); $('#mixer').hidden = false; $('#sound').setAttribute('aria-expanded', true); paintSound(); paintLight(); }
 function closeMixer() { $('#mixer').hidden = true; $('#sound').setAttribute('aria-expanded', false); $('#sound').focus({ preventScroll: true }); }
 // Give a cat a mood for a moment, with a hop.
 function mood(cat, m, ms = 1500, hop = true) {
@@ -130,18 +144,18 @@ const records = () => Store.all().map(r => r.w && r.rules !== 2 ? { ...r, score:
 const dailyDone = () => records().find(r => r.kind === 'daily' && r.day === today() && langOf(r) === lang);
 let demo = 0;
 function home() {
-  view = 'home'; tidyLook(); scene('day', 'lobby');
+  view = 'home'; tidyLook(); scene('day', 'lobby'); goTo(place); askHome();
   const hero = 'TONSIARGMELDSUPE'.toLowerCase().split('');
   const hosting = Local.get('host', null), resume = hosting && Date.now() - hosting.saved < 7200e3;
   const done = dailyDone();
   app.innerHTML = `<div class="home"><div class="stack intro"><h1 class="logo" aria-label="Tangle">${Art.logo()}</h1>
     <p class="lead">${Net.tv ? T('Swipe the yarn through touching letters to make words. Start a party, then everyone scans the code with their phone.') : T('Swipe the yarn through touching letters to make words. Put the board on the TV and everyone plays from their phone.')}</p>
-    <div class="row"><button class="btn hot huge" data-act="host">${T('Start a party on this screen')}</button><button class="btn huge" data-act="join">${T('Join with a code')}</button>
+    <div class="row"><button class="btn hot huge" data-act="host">${T('Start a party on this screen')}</button><button class="btn huge" data-act="join">${T('Join with a code')}</button>${Net.tv && Store.saves ? `<button class="btn huge" data-act="family">${T('The household')}</button>` : ''}
     ${resume ? `<button class="btn line" data-act="resume">${T('Resume party {0}', hosting.code.toUpperCase())}</button>` : ''}</div>
     ${Net.tv ? `<div class="version" id="version">${window.Remote?.version() || ''}</div>` : ''}${window.Install?.button() || ''}
     <div class="modes"><button data-act="daily">${Art.head(4, done ? 'happy' : 'idle')}<span><b>${T('Today’s puzzle')}</b>${done ? T('Done, {0}', plural(done.score, 'point')) : T('One board, one try')}</span></button>
     <button data-act="solo">${Art.head(me.cat, 'idle', me.look)}<span><b>${T('Solo')}</b>${T('At your own pace')}</span></button>
-    <button data-act="pass">${Art.head(3, 'happy')}<span><b>${T('Pass the phone')}</b>${T('Take turns')}</span></button>${Net.tv ? '' : `<button data-act="closet">${Art.wearIcon('h1')}<span><b>${T('Wardrobe')}</b>${things().filter(x => x.got).length}/${Wear.items.length}</span></button>`}</div></div>
+    ${Net.tv ? '' : `<button data-act="journey">${Art.head(15, 'happy')}<span><b>${T('The journey')}</b>${Quest.total()} ★ / 96</span></button>`}<button data-act="pass">${Art.head(3, 'happy')}<span><b>${T('Pass the phone')}</b>${T('Take turns')}</span></button>${Net.tv ? '' : `<button data-act="closet">${Art.wearIcon('h1')}<span><b>${T('Wardrobe')}</b>${things().filter(x => x.got).length}/${Wear.items.length}</span></button>`}${Store.saves && !Net.tv ? `<button data-act="family">${Art.head(9, 'love')}<span><b>${T('The household')}</b>${T('Rankings and records')}</span></button>` : ''}</div></div>
     <div class="perch"><div class="onboard">${Art.cat(0, 'idle')}${Art.cat(8, 'sleep')}</div>${board(hero, 4, [0, 5, 2, 7, 10, 15])}<svg class="heroball" viewBox="-9 -8.5 117 117" aria-hidden="true">${Art.ball()}</svg></div></div>`;
   setTimeout(() => { if (view === 'home') earned(); }, 900);
   // The board on the front page spells words by itself.
@@ -190,7 +204,7 @@ const live = () => { const { sel, found, moved, tap, chain, lastAt, ...rest } = 
 function drawRound(fresh) {
   view = 'round'; scene('night', 'play');
   app.innerHTML = `<div class="play"><div class="field-of-play"><div class="hud"><div class="timer" id="timer"><svg viewBox="-9 -8.5 117 117" aria-hidden="true">${Art.ball()}</svg><div class="big clock" id="clock" role="timer"></div></div><div class="buddy">${Art.cat(myCat(), 'idle', 0, me.look)}</div><div class="big score" id="score"></div></div>
-    <div class="say" id="say" aria-live="polite" data-hint="${T('Swipe letters, tap them, or type')}"></div>${board(round.letters, round.size, [], fresh ? 'deal' : '', round.gold)}${round.special ? `<p class="rule">${T(specials[round.special].short)}</p>` : ''}</div>
+    <div class="say" id="say" aria-live="polite" data-hint="${T('Swipe letters, tap them, or type')}"></div>${board(round.letters, round.size, [], fresh ? 'deal' : '', round.gold)}${round.quest || round.co ? '<div class="aim" id="aim"></div>' : ''}${round.special ? `<p class="rule">${T(specials[round.special].short)}</p>` : ''}</div>
     <div class="stack found"><div class="row"><button class="btn line" data-act="rotate">${T('Rotate board')}</button>${round.kind === 'party' ? '' : `<button class="btn line" data-act="finish">${round.pass ? T('I’m done') : T('Finish early')}</button>`}</div><ul class="words" id="words"></ul></div></div>`;
   if (fresh) for (let i = 0; i < round.letters.length; i++) setTimeout(() => Sound.play('deal', i), i * 38);
   bindBoard(); paintRound(); tickRound();
@@ -199,6 +213,7 @@ function paintRound() {
   // Points stay secret until the round is over, so the screen only counts words.
   const n = round.words.length;
   $('#score').innerHTML = `<span>${n}</span> <small>${plural(n, 'word').split(' ')[1]}</small>`;
+  if (round.quest) paintAim();
   $('#words').innerHTML = [...round.words].reverse().map(([w], i) => `<li class="${i ? '' : 'new'}">${word(w)}</li>`).join('');
 }
 function say(text, cls = '') { const el = $('#say'); if (el) el.innerHTML = !text ? '' : cls === 'bad' || cls.startsWith('dupe') ? `<span class="${cls}">${esc(text)}</span>` : pop(text, cls); }
@@ -258,6 +273,7 @@ function submit(word, path) {
   mood(cat, p >= 3 ? 'love' : 'happy', 1100);
   paintRound(); Fx.anim($('#score span'), [{ transform: 'scale(1.6) rotate(-6deg)' }, { transform: 'none' }], { duration: 380 });
   if (round.kind === 'party') publishMine();
+  if (round.quest && Quest.level(round.quest).type === 'cover' && questNow(round).n >= Quest.level(round.quest).goals[0]) { const r = round; setTimeout(() => { if (round === r) endRound(false); }, 700); }
 }
 function bindBoard() {
   const svg = $('.board');
@@ -360,9 +376,9 @@ function endRound(timeUp = true) {
     if (late) setTimeout(() => { if (party === mine && view === 'over') phoneView(); }, LATE);
     return phoneView();
   }
-  const kept = r.pass ? null : Store.add(record(r, dailyExtra(r)));
+  const kept = r.pass ? null : Store.add(record(r, r.quest ? questExtra(r) : dailyExtra(r)));
   // A round of "pass the phone" stays saved until its words are handed over, in case the page closes meanwhile.
-  const next = () => { hush(); Local.del('live'); if (r.pass) passNext(r); else finale(kept); };
+  const next = () => { hush(); Local.del('live'); if (r.pass) passNext(r); else if (r.quest) questEnd(kept, r); else finale(kept); };
   round = null; if (kept) Local.del('live');
   if (!late) return next();
   view = 'late'; setTimeout(() => { if (view === 'late') next(); }, LATE);
@@ -423,7 +439,8 @@ function results(r, again) {
     ${s ? T('{0} in a row. Next puzzle tomorrow.', plural(s, 'day')) : best === null ? '' : r.score > best ? T('A new best, up from {0}.', best) : T('Your best is {0}.', best)}</p></div>
     <div class="row">${r.kind === 'daily' ? `<button class="btn" data-act="copy">${T('Copy result')}</button><button class="btn line" data-act="solo">${T('Play solo')}</button>` : `<button class="btn hot" data-act="solo-go">${T('Play again')}</button><button class="btn line" data-act="solo">${T('Settings')}</button>`}</div></div>
     <div class="picks">${card(T('Your finest word'), top)}${card(T('The one that got away'), missed)}</div>
-    <div class="two top">${boardAndWords(r.letters, r.size, mine, null)}</div></div>`;
+    ${r.kind === 'daily' && Store.saves ? '<div id="famday"></div>' : ''}<div class="two top">${boardAndWords(r.letters, r.size, mine, null)}</div></div>`;
+  if (r.kind === 'daily') house.today(r);
 }
 
 /* ---------- The end of a round for one player ----------
@@ -667,6 +684,7 @@ const specials = {
   big: { name: 'Giant board', long: 'Five by five letters, for longer words!', short: 'Giant board' },
 };
 const teams = [{ name: 'Sun team', color: '#ffb52e' }, { name: 'Moon team', color: '#7f8cff' }];
+const roundLine = h => h.coop ? T('Level {0}', h.level) : T('Round {0} of {1}', h.round, h.rounds);
 const duel = h => !!h.duel, sideOf = (h, p) => h.sides?.[p] ? 1 : 0, bothSides = h => h.teams && new Set(h.seats.map(p => sideOf(h, p))).size > 1;
 const lineUp = h => h.teams ? [...h.seats].sort((a, b) => sideOf(h, a) - sideOf(h, b)) : h.seats;
 const totalOf = (h, p) => h.totals[duel(h) ? 't' + sideOf(h, p) : p] || 0, wordsOf = (h, p) => countWords(h.log, duel(h) ? 't' + sideOf(h, p) : p);
@@ -677,11 +695,12 @@ function goldenCell(letters, size) {
 }
 function newRound(h) {
   if (h.base) Object.assign(h, h.base);
-  const kind = h.extra ? Core.special(h.round + 1, h.rounds, h.past ||= [], h.size) : ''; (h.past ||= []).push(kind);
+  const kind = h.coop ? Coop.kind(h.level, h.extra, h.size) : h.extra ? Core.special(h.round + 1, h.rounds, h.past ||= [], h.size) : ''; (h.past ||= []).push(kind);
   h.base = { secs: h.secs, size: h.size };
   if (kind === 'flash') h.secs = Math.max(Math.min(30, h.secs), Math.round(h.secs / 2)); if (kind === 'big') h.size = 5;
   const letters = Core.board(h.size);
-  Object.assign(h, { phase: 'count', round: h.round + 1, letters, special: kind, gold: kind === 'gold' ? goldenCell(letters, h.size) : -1, until: Date.now() + (kind ? 9000 : 4000), res: {}, dup: [], awards: [] });
+  Object.assign(h, { phase: 'count', round: h.round + 1, letters, special: kind, gold: kind === 'gold' ? goldenCell(letters, h.size) : -1, until: Date.now() + (kind || h.coop ? 9000 : 4000), res: {}, dup: [], awards: [] });
+  if (h.coop) Object.assign(h, { goal: Coop.goal(h, h.seats.length), have: 0, passed: null, back: false, spare: 0 });
 }
 
 /* ---------- Party: shared ----------
@@ -700,7 +719,7 @@ async function connect(p) {
   p.room = room;
   return true;
 }
-function leaveParty() { endShow(); if (party) { party.room?.leave(); party = null; round = null; Local.del('live'); Local.del('joined'); } }
+function leaveParty() { endShow(); Brag.reset(); $('#brag').hidden = true; if (party) { party.room?.leave(); party = null; round = null; Local.del('live'); Local.del('joined'); } }
 function lost() { endShow(); party = null; round = null; view = 'lost'; scene('day', 'lobby'); app.innerHTML = `<div class="stack center"><h1>${T('Connection lost')}</h1><p>${T('Open the party again to carry on. Your score is kept on the party screen.')}</p><button class="btn hot" data-go="home">${T('Back to start')}</button></div>`; }
 function noRoom() {
   party = null; view = 'lost'; scene('day', 'lobby');
@@ -712,8 +731,8 @@ function onRoom() { if (party.h) hostRoom(); if (party && (!party.h || party.pla
 /* ---------- Party: host screen ---------- */
 async function host(saved, placed) {
   leaveParty();
-  view = 'host'; scene('day', 'lobby'); wait(T('Opening a party…'));
-  const h = saved?.h || { phase: 'lobby', round: 0, rounds: 3, secs: 90, size: 4, strike: false, extra: true, teams: false, sides: {}, lang, letters: [], res: {}, seats: [], names: {}, cats: {}, totals: {}, t0: Date.now(), ...Local.get('partyOpts', {}) };
+  view = 'host'; goTo(place); scene('day', 'lobby'); wait(T('Opening a party…'));
+  const h = saved?.h || { phase: 'lobby', round: 0, rounds: 3, secs: 90, size: 4, strike: false, extra: true, teams: false, coop: false, sides: {}, lang, letters: [], res: {}, seats: [], names: {}, cats: {}, totals: {}, t0: Date.now(), ...Local.get('partyOpts', {}) };
   if (saved && h.phase !== 'lobby' && h.phase !== 'final') { if (h.phase !== 'results' && h.phase !== 'reveal') h.round--; h.phase = h.round ? 'results' : 'lobby'; }
   h.lang = h.phase === 'lobby' ? lang : langOf(h);
   try { await need(h.lang); } catch { return noWords(); }
@@ -745,13 +764,14 @@ function hostRoom() {
   h.cats ||= {};
   for (const [pid, p] of here) {
     if (!h.seats.includes(pid) && h.seats.length < 8) { h.seats.push(pid); h.totals[pid] = 0; { const n = h.seats.filter(x => x !== pid).reduce((s, x) => s + sideOf(h, x), 0); (h.sides ||= {})[pid] = n * 2 < h.seats.length - 1 ? 1 : 0; } changed = true; setTimeout(() => { if (!party?.h) return; Sound.play('join', party.h.cats[pid]); const seat = app.querySelector(`[data-pid="${pid}"]`); if (seat) { Fx.at(seat, 24); const all = [...app.querySelectorAll('.seat[data-pid]')]; all.forEach((s, i) => setTimeout(() => mood($('.cat', s), s === seat ? 'love' : 'happy', 1400), Math.abs(i - all.indexOf(seat)) * 90)); if (!party.playing) { const [x, y] = Fx.mid($('.cat', seat)); Fx.float(x, y - 50, T('Hi, {0}!', esc(party.h.names[pid])), 'streak'); } } }, 60); }
-    if (h.seats.includes(pid)) { h.names[pid] = clean(p.name) || T('Player'); { const want = Math.round(num(p.cat, 0, Art.cats.length - 1, 0)), taken = h.seats.filter(x => x !== pid).map(x => h.cats[x]); let c = want; while (taken.includes(c)) c = nextCat(c); /* the next free one, cat for cat and dog for dog */ if (h.cats[pid] === undefined || (h.phase === 'lobby' && h.cats[pid] !== c)) { h.cats[pid] = c; changed = true; } } { const look = lookOf(p.look); if (JSON.stringify(h.looks?.[pid]) !== JSON.stringify(look)) { (h.looks ||= {})[pid] = look; party.painted = h.phase === 'lobby' ? '' : party.painted; } } if (h.phase === 'lobby' && (p.tm === 0 || p.tm === 1) && p.tm !== sideOf(h, pid)) { h.sides[pid] = p.tm; changed = true; } reacted(pid, p.rx); }
+    if (h.seats.includes(pid)) { h.names[pid] = clean(p.name) || T('Player'); { const want = Math.round(num(p.cat, 0, Art.cats.length - 1, 0)), taken = h.seats.filter(x => x !== pid).map(x => h.cats[x]); let c = want; while (taken.includes(c)) c = nextCat(c); /* the next free one, cat for cat and dog for dog */ if (h.cats[pid] === undefined || (h.phase === 'lobby' && h.cats[pid] !== c)) { h.cats[pid] = c; changed = true; } } { const look = lookOf(p.look); if (JSON.stringify(h.looks?.[pid]) !== JSON.stringify(look)) { (h.looks ||= {})[pid] = look; party.painted = h.phase === 'lobby' ? '' : party.painted; if (look.some(Boolean)) setTimeout(() => cast.admire(pid), 700); } } if (h.phase === 'lobby' && (p.tm === 0 || p.tm === 1) && p.tm !== sideOf(h, pid)) { h.sides[pid] = p.tm; changed = true; } reacted(pid, p.rx); bragged(pid, p.bg); }
     if (p.r === h.round && typeof p.words === 'string') {
       const before = (party.words[pid] || []).length, list = party.words[pid] = p.words.slice(0, 2000).split(',').filter(Boolean);
       if (h.phase === 'play' && before && list.length > before || h.phase === 'play' && !before && list.length === 1) pounced(pid, list.at(-1));
     }
   }
   if (h.phase === 'lobby') { const n = h.seats.length; h.seats = h.seats.filter(p => here.has(p)); changed ||= n !== h.seats.length; }
+  if (h.coop && h.phase === 'play') together();
   if (changed) sendHost();
   const ask = `${h.phase}:${h.round}:${h.t0}`;
   if (['lobby', 'results', 'final'].includes(h.phase) && h.seats.some(p => here.get(p)?.go === ask)) return hostNext();
@@ -763,7 +783,11 @@ function hostNext() {
   const { h } = party;
   if (h.phase === 'lobby' && !h.seats.length) return;
   party.tune = false;
-  if (h.phase === 'results' && h.round >= h.rounds) {
+  Brag.clear();
+  if (h.coop && h.phase === 'results' && !h.lives) {
+    h.phase = 'final'; const done = h.level - 1; h.reached = { level: done, record: done > (Coop.best()?.level || 0) };
+    Store.add({ id: `coop-${party.code}-${h.t0}`, kind: 'coop', level: done, lang: h.lang, words: new Set((h.log || []).map(x => x[3] + x[0])).size, players: h.seats.map(p => h.names[p]) });
+  } else if (h.phase === 'results' && !h.coop && h.round >= h.rounds) {
     h.phase = 'reveal'; endShow();
   } else if (h.phase === 'reveal') {
     h.phase = 'final'; endShow();
@@ -773,7 +797,7 @@ function hostNext() {
     if (h.base) Object.assign(h, h.base);
     Object.assign(h, { phase: 'lobby', round: 0, t0: Date.now(), res: {}, log: [], wore: null, lang, base: null, past: [], special: '', gold: -1, awards: [], duel: false, totals: {} });
   } else {
-    Core.use(h.lang); if (h.phase === 'lobby') h.duel = bothSides(h);
+    Core.use(h.lang); if (h.phase === 'lobby') { h.duel = !h.coop && bothSides(h); if (h.coop) Object.assign(h, { level: 1, lives: Coop.LIVES, passed: null, reached: null }); } else if (h.coop && h.passed) h.level++;
     newRound(h);
     party.words = {};
   }
@@ -781,6 +805,7 @@ function hostNext() {
 }
 function hostScore() {
   Core.use(party.h.lang);
+  if (party.h.coop) return coopScore();
   const { h } = party, ids = duel(h) ? ['t0', 't1'] : h.seats, list = p => party.words[p] || [];
   const t = Core.tally(duel(h) ? [0, 1].map(k => h.seats.filter(p => sideOf(h, p) === k).flatMap(list)) : h.seats.map(list), h.letters, h.size, h.strike, w => Core.boosted(h, w));
   const mine = p => [...new Set(list(p))].filter(w => t.value[w] !== undefined);
@@ -793,6 +818,27 @@ function hostScore() {
   h.phase = 'results';
   sendHost(); hostPaint();
 }
+// Everyone together: the words of the whole table, each counted once, against the goal of the level.
+function together() {
+  const { h } = party; if (party.memoOf !== h.round) { party.memoOf = h.round; party.memo = {}; }
+  Core.use(h.lang); h.have = Coop.count(Object.values(party.words), h, party.memo);
+  if (h.have < h.goal) return;
+  // The goal is reached: the level ends here, and a quick table wins a ball of wool back.
+  h.spare = Math.max(0, h.until - Date.now()) / 1000 / h.secs; h.phase = 'collect'; h.until = Date.now() + 2500;
+  sendHost(); document.body.classList.remove('hurry'); cast.stop(); if (!party.playing) Sound.play('over');
+}
+function coopScore() {
+  const { h } = party, list = p => party.words[p] || []; Core.use(h.lang);
+  const t = Core.tally([h.seats.flatMap(list)], h.letters, h.size, false, w => Core.boosted(h, w)), mine = p => [...new Set(list(p))].filter(w => t.value[w] !== undefined);
+  h.have = t.players[0].score; h.passed = h.have >= h.goal;
+  h.back = h.passed && h.spare > .4 && h.lives < Coop.LIVES; h.lives += h.back ? 1 : h.passed ? 0 : -1;
+  h.seats.forEach(p => { const m = mine(p), score = m.reduce((s, w) => s + t.value[w], 0); h.res[p] = { score, n: m.length }; h.totals[p] = (h.totals[p] || 0) + score; });
+  h.awards = cast.awards(h.seats.map(p => ({ pid: p, words: mine(p) })), h.secs).slice(0, 2);
+  (h.log ||= []).push(...logOf({ value: t.value, players: h.seats.map(p => ({ words: mine(p) })) }, h.seats, h.round));
+  party.valid = [t.players[0].words]; h.phase = 'results'; sendHost(); hostPaint();
+}
+const coopResults = h => `<h1 class="slam">${h.passed ? T('Level {0} done!', h.level) : h.passed === null ? T('Let’s carry on') : `${roundLine(h)}${lang === 'fr' ? ' ' : ''}: ${h.lives ? T('so close!') : T('no wool left')}`}</h1><div class="colevel">${Coop.balls(h.lives)}${Coop.bar(h.have || 0, h.goal || 1)}</div><p>${h.back ? T('So quick! You win a ball of wool back.') : h.passed ? T('The next level asks for a little more.') : h.lives ? T('One ball of wool less. Try this level again.') : T('That was a good run!')}</p>`;
+const coopFinal = h => `<h1 class="slam">${h.reached?.level ? T('{0} done together!', plural(h.reached.level, 'level')) : T('Next time you’ll make it!')}</h1>${h.reached?.record ? `<p class="crownline"><b>${T('A new record for the house!')}</b></p>` : Coop.best() ? `<p>${T('The house record is {0}.', plural(Coop.best().level, 'level'))}</p>` : ''}<div class="crowd allin">${h.seats.map(p => `<div data-pid="${p}">${Art.cat(h.cats[p], 'love', crownsOf(p), h.looks?.[p])}<b>${esc(h.names[p])}</b><br>${plural(wordsOf(h, p), 'word')}</div>`).join('')}</div>`;
 function hostTick() {
   const { h } = party, now = Date.now();
   if (h.phase === 'count' && now >= h.until) { h.phase = 'play'; h.until = now + h.secs * 1000; sendHost(); if (!party.playing) Sound.play('go'); }
@@ -809,15 +855,24 @@ function teamFinal() {
   const [a, b] = teamRows(), top = Math.max(a.total, b.total), tie = a.total === b.total;
   return `<div class="big crown slam">${!top ? T('Nobody scored') : tie ? T('The two teams tie') : T('{0} wins', a.total === top ? a.name : b.name)}</div><div class="sides">${[a, b].map(t => `<div class="sidebox ${t.total === top && top ? 'won' : ''}" style="--c:${t.color}"><div class="pack">${t.who.map(r => `<div data-pid="${r.pid}">${Art.cat(r.cat, t.total === top ? 'love' : 'idle', t.total === top && top ? Math.max(1, winsOf(r)) : 0, r.look)}<b>${esc(r.name)}</b></div>`).join('')}</div><div class="block"><b>${t.name}</b><span class="big">${t.total}</span><span>${plural(t.n, 'word')}</span></div></div>`).join('')}</div>`;
 }
+const goWord = h => !h.lives ? T('See how far you got') : h.passed ? T('Next level') : T('Try again');
 function qr(text) { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); }
 // A player found a word: their cat jumps on the big screen. The word itself stays secret.
 function pounced(pid, word) {
+  const again = party.h.coop && Object.entries(party.words).some(([p, l]) => p !== pid && l.includes(word));
   const seat = app.querySelector(`[data-pid="${pid}"]`); if (!seat || party.playing) return;
   const p = fuss(word), [x, y] = Fx.mid($('.cat', seat) || seat), cat = party.h.cats[pid];
   mood($('.cat', seat), p >= 3 ? 'love' : 'happy', 900); Sound.play('pounce', cat, p);
   Fx.burst(x, y - 30, 5 + p * 3, [Art.at(cat).scarf, '#fffaf0'], ['pom', 'scrap'], .7);
   cast.found({ pid, name: esc(party.h.names[pid]), length: word.length, words: Object.values(party.words).reduce((n, l) => n + l.length, 0), color: Art.at(cat).scarf });
+  if (party.h.coop) return Fx.float(x, y - 40, again ? T('Found already!') : '+' + Coop.count([[word]], party.h, {}), 'streak');
   if (word.length >= 5 && !$('.cheer')) Fx.float(x, y - 40, T('{0} letters!', word.length), 'streak');
+}
+function bragged(pid, bg) {
+  if (!Array.isArray(bg)) return;
+  const { h } = party, seen = (party.bg ||= {})[pid]; party.bg[pid] = bg[0]; const feat = Brag.check(bg);
+  if (seen === bg[0] || !feat || party.playing || !['lobby', 'results', 'final'].includes(h.phase)) return;
+  Brag.add({ feat, pid, name: esc(h.names[pid]), cat: h.cats[pid], look: h.looks?.[pid], crown: crownsOf(pid), mood, seat: p => app.querySelector(`[data-pid="${p}"] .cat`) });
 }
 const moods = ['love', 'laugh', 'shock', 'angry', 'sad'];
 function reacted(pid, rx) {
@@ -842,7 +897,7 @@ function podium(r) {
 // The wool that comes off the ball as the time goes lies in loops under it.
 const unwound = () => { let d = 'M50 84C50 100 20 92 -2 103'; for (let i = 0; i <= 160; i++) { const t = i / 160, a = t * Math.PI * 14 - Math.PI / 2; d += `L${(2 + t * 98 + Math.cos(a) * 9.5).toFixed(1)} ${(111 + Math.sin(a) * 7.5).toFixed(1)}`; } return `<svg class="loose" viewBox="0 0 100 100" aria-hidden="true">${['under', 'thread', 'shine'].map(c => `<path class="${c}" pathLength="1" d="${d}"/>`).join('')}</svg>`; };
 // What will be played, in one line.
-const plan = h => [plural(h.rounds, 'round'), { 60: '1 min', 90: '1½ min', 120: '2 min', 180: '3 min' }[h.secs] || mmss(h.secs), `${h.size} × ${h.size}`, h.lang === 'fr' ? 'Français' : 'English', ...(h.teams ? [T('Two teams')] : []), ...(h.extra && h.rounds > 1 ? [T('Special rounds')] : []), ...(h.strike ? [T('Shared words: no points')] : [])];
+const plan = h => [...(h.coop ? [] : [plural(h.rounds, 'round')]), { 60: '1 min', 90: '1½ min', 120: '2 min', 180: '3 min' }[h.secs] || mmss(h.secs), `${h.size} × ${h.size}`, h.lang === 'fr' ? 'Français' : 'English', ...(h.coop ? [T('Everyone together')] : h.teams ? [T('Two teams')] : []), ...(h.extra && (h.coop || h.rounds > 1) ? [T('Special rounds')] : []), ...(h.strike && !h.coop ? [T('Shared words: no points')] : [])];
 // Between rounds the finest words that nobody found are traced on the board, one after the other.
 function missedShow(box, list, letters, size) {
   if (!box || !list.length) return;
@@ -860,29 +915,29 @@ function hostPaint() {
   const { h } = party, ms = Math.max(0, (h.until || 0) - Date.now()), left = Math.ceil(ms / 1000);
   if (party.playing && ['count', 'play', 'collect'].includes(h.phase)) { party.painted = ''; return; } // this screen shows the player's view
   const url = Net.pageUrl(), here = players();
-  const frame = JSON.stringify([h.phase, h.round, h.seats, h.names, h.cats, h.rounds, h.secs, h.size, h.strike, party.playing, h.lang, party.tune, h.extra, h.teams, h.sides, h.phase === 'count' && !!h.special && left > 4]);
+  const frame = JSON.stringify([h.phase, h.round, h.seats, h.names, h.cats, h.rounds, h.secs, h.size, h.strike, party.playing, h.lang, party.tune, h.extra, h.teams, h.sides, h.phase === 'count' && (!!h.special || h.coop) && left > 4, h.coop, h.lives]);
   if (party.painted !== frame || view !== 'host') {
     Core.use(h.lang);
     const news = party.shown !== `${h.phase}:${h.round}`; party.shown = `${h.phase}:${h.round}`;
-    party.painted = frame; view = 'host';
+    party.painted = frame; view = 'host'; if (news && h.phase === 'lobby') Brag.reset();
     scene(...{ lobby: ['day', 'lobby'], count: ['night', 'none'], play: ['night', 'play'], collect: ['night', 'none'], results: ['party', 'lobby'], reveal: ['night', 'play'], final: ['party', 'results'] }[h.phase]);
     const couch = `<div class="couch">${lineUp(h).map((p, i, all) => (h.teams && i && sideOf(h, p) !== sideOf(h, all[i - 1]) ? '<div class="gap"></div>' : '') + seat(p)).join('')}${h.phase === 'lobby' && !h.seats.length ? Array.from({ length: 5 }, () => '<div class="seat empty"><div class="cushion"></div></div>').join('') : ''}</div>`;
     const words = () => [...new Set((party.valid || []).flat())].sort(byValue);
     if (h.phase === 'reveal' && !show) startShow(duel(h) ? teamRows() : rows(), h.log || [], h.lang, hostNext);
     app.innerHTML = `<div class="tv at-${h.phase} ${party.tune ? 'tuning' : ''}">${{
       lobby: () => `<div class="lobbytop"><div class="ticket">${url ? `<div class="qr">${qr(url + '#join-' + party.code)}</div>` : ''}<div><h1>${T('Join the party')}</h1><p>${url ? T('Scan with your phone, or open Tangle and enter') : T('Open Tangle on your phone and enter')}</p><div class="big roomcode">${[...party.code.toUpperCase()].join('')}</div><p class="soft">${Net.needsAccount ? T('Each phone needs a Claude sign-in and an invitation to this page.') : esc(url)}</p></div></div>
-        ${!party.tune ? `<div class="panel plan"><h3>${T('This party')}</h3><ul>${plan(h).map(x => `<li>${x}</li>`).join('')}</ul><button class="btn line" data-act="tune">${T('Change')}</button></div></div>` : `<div class="panel rules"><div class="field">${T('Rounds')}${seg('rounds', h.rounds, [[1, '1'], [3, '3'], [5, '5'], [7, '7']])}</div>${langField()}${sizeField(h)}${timeField(h)}<div class="field">${T('Shared words')}${seg('strike', h.strike, [[false, T('Normal points')], [true, T('No points')]])}</div><div class="field">${T('Special rounds')}${seg('extra', !!h.extra, [[true, T('Yes')], [false, T('No')]])}</div><div class="field">${T('Teams')}${seg('teams', !!h.teams, [[false, T('Everyone alone')], [true, T('Two teams')]])}</div><div class="field">${T('This screen')}${seg('playing', party.playing, [[false, T('Only shows')], [true, T('Plays too')]])}</div>${party.playing ? `<label class="field">${T('Your name')}<input type="text" id="hostname" maxlength="14" value="${esc(me.name)}"></label>` : ''}<button class="btn line" data-act="tune">${T('Done')}</button></div></div>`}
-        <div class="bar call"><h2>${h.seats.length ? T('{0} in', plural(h.seats.length, 'player')) : T('Waiting for players')}</h2><div class="row"><button class="btn hot huge" data-act="next" ${h.seats.length ? '' : 'disabled'}>${T('Start round 1')}</button><button class="btn line" data-act="full">${T('Full screen')}</button>${Net.site && window.Remote?.direct ? `<button class="btn line" data-act="direct">${T('A phone can’t connect?')}</button>` : ''}<button class="btn line" data-act="leave">${T('End party')}</button></div></div>${couch}`,
-      count: () => h.special && left > 4 ? `<div class="stack center announce"><h2>${T('Round {0} of {1}', h.round, h.rounds)}</h2><h1 class="slam huge1 sp-${h.special}">${T(specials[h.special].name)}</h1><p>${T(specials[h.special].long)}</p></div>${couch}` : `<div class="stack center"><h2>${T('Round {0} of {1}', h.round, h.rounds)}</h2><div class="countball"><svg viewBox="-9 -8.5 117 117" aria-hidden="true">${Art.ball()}</svg><div class="big count" id="tick"></div></div></div>${couch}`,
-      play: () => `<div class="stage">${board(h.letters, h.size, [], news ? 'deal' : '', h.gold)}<div class="stagetime"><p>${h.special ? T(specials[h.special].name) : T('Round {0} of {1}', h.round, h.rounds)}</p><div class="timer giant" id="timer">${unwound()}<svg class="spool" viewBox="-9 -8.5 117 117" aria-hidden="true">${Art.ball()}</svg><div class="big clock" id="tick"></div></div></div></div>${couch}`,
-      collect: () => `<div class="stack center"><h1 class="slam huge1">${T('Time’s up!')}</h1><p>${T('Untangling everyone’s words')}</p></div>${couch}`,
-      results: () => `<div class="wrapup"><div class="missedbox">${board(h.letters, h.size, [], '', h.gold)}<div class="missedword"></div></div><div class="stack"><p>${T('Round {0} of {1}', h.round, h.rounds)}</p><h1 class="slam">${h.round >= h.rounds ? T('That was the last round') : T('{0} found around the table', plural(words().length, 'word'))}</h1>${(h.awards || []).length ? `<ul class="awards">${h.awards.map((a, i) => `<li style="--i:${i};--c:${Art.at(h.cats[a.pid]).scarf}">${Art.head(h.cats[a.pid], 'happy', h.looks?.[a.pid])}<span><b>${T(a.title)}</b>${esc(h.names[a.pid])}, ${T(a.text, a.n)}</span></li>`).join('')}</ul>` : ''}<p class="soft hint">${T('Scores stay secret until the big reveal.')}</p><div class="row"><button class="btn hot huge" data-act="next">${h.round >= h.rounds ? T('Reveal the scores') : T('Next round')}</button><button class="btn line" data-act="leave">${T('End party')}</button></div></div></div>${couch}`,
+        ${!party.tune ? `<div class="panel plan"><h3>${T('This party')}</h3><ul>${plan(h).map(x => `<li>${x}</li>`).join('')}</ul><button class="btn line" data-act="tune">${T('Change')}</button></div></div>` : `<div class="panel rules">${h.coop ? '' : `<div class="field">${T('Rounds')}${seg('rounds', h.rounds, [[1, '1'], [3, '3'], [5, '5'], [7, '7']])}</div>`}${langField()}${sizeField(h)}${timeField(h)}${h.coop ? '' : `<div class="field">${T('Shared words')}${seg('strike', h.strike, [[false, T('Normal points')], [true, T('No points')]])}</div>`}<div class="field">${T('Special rounds')}${seg('extra', !!h.extra, [[true, T('Yes')], [false, T('No')]])}</div><div class="field">${T('Way to play')}${seg('teams', h.coop ? 'coop' : !!h.teams, [[false, T('Everyone alone')], [true, T('Two teams')], ['coop', T('Together')]])}</div><div class="field">${T('This screen')}${seg('playing', party.playing, [[false, T('Only shows')], [true, T('Plays too')]])}</div>${party.playing ? `<label class="field">${T('Your name')}<input type="text" id="hostname" maxlength="14" value="${esc(me.name)}"></label>` : ''}<button class="btn line" data-act="tune">${T('Done')}</button></div></div>`}
+        <div class="bar call"><h2>${h.seats.length ? T('{0} in', plural(h.seats.length, 'player')) : T('Waiting for players')}</h2><div class="row"><button class="btn hot huge" data-act="next" ${h.seats.length ? '' : 'disabled'}>${h.coop ? T('Start level 1') : T('Start round 1')}</button><button class="btn line" data-act="full">${T('Full screen')}</button>${Net.site && window.Remote?.direct ? `<button class="btn line" data-act="direct">${T('A phone can’t connect?')}</button>` : ''}<button class="btn line" data-act="leave">${T('End party')}</button></div></div>${couch}`,
+      count: () => h.coop && left > 4 ? `<div class="stack center announce"><h2>${roundLine(h)}</h2><h1 class="slam huge1 ${h.special ? 'sp-' + h.special : ''}">${T('{0} together', plural(h.goal, 'point'))}</h1><p>${h.special ? T(specials[h.special].long) : T('Each word counts once, whoever finds it.')}</p>${Coop.balls(h.lives)}</div>${couch}` : h.special && left > 4 ? `<div class="stack center announce"><h2>${roundLine(h)}</h2><h1 class="slam huge1 sp-${h.special}">${T(specials[h.special].name)}</h1><p>${T(specials[h.special].long)}</p></div>${couch}` : `<div class="stack center"><h2>${roundLine(h)}</h2><div class="countball"><svg viewBox="-9 -8.5 117 117" aria-hidden="true">${Art.ball()}</svg><div class="big count" id="tick"></div></div></div>${couch}`,
+      play: () => `<div class="stage">${board(h.letters, h.size, [], news ? 'deal' : '', h.gold)}<div class="stagetime"><p>${h.special ? T(specials[h.special].name) : roundLine(h)}</p><div class="timer giant" id="timer">${unwound()}<svg class="spool" viewBox="-9 -8.5 117 117" aria-hidden="true">${Art.ball()}</svg><div class="big clock" id="tick"></div></div>${h.coop ? `<div class="colevel" id="colevel">${Coop.balls(h.lives)}<div class="cowrap">${Coop.bar(h.have, h.goal)}</div></div>` : ''}</div></div>${couch}`,
+      collect: () => `<div class="stack center"><h1 class="slam huge1">${h.coop && h.have >= h.goal ? T('Goal reached!') : T('Time’s up!')}</h1><p>${T('Untangling everyone’s words')}</p></div>${couch}`,
+      results: () => `<div class="wrapup"><div class="missedbox">${board(h.letters, h.size, [], '', h.gold)}<div class="missedword"></div></div><div class="stack">${h.coop ? '' : `<p>${roundLine(h)}</p>`}${h.coop ? coopResults(h) : `<h1 class="slam">${h.round >= h.rounds ? T('That was the last round') : T('{0} found around the table', plural(words().length, 'word'))}</h1>`}${(h.awards || []).length ? `<ul class="awards">${h.awards.map((a, i) => `<li style="--i:${i};--c:${Art.at(h.cats[a.pid]).scarf}">${Art.head(h.cats[a.pid], 'happy', h.looks?.[a.pid])}<span><b>${T(a.title)}</b>${esc(h.names[a.pid])}, ${T(a.text, a.n)}</span></li>`).join('')}</ul>` : ''}${h.coop ? '' : `<p class="soft hint">${T('Scores stay secret until the big reveal.')}</p>`}<div class="row"><button class="btn hot huge" data-act="next">${h.coop ? goWord(h) : h.round >= h.rounds ? T('Reveal the scores') : T('Next round')}</button>${h.coop && h.lives ? `<button class="btn line" data-act="co-stop">${T('Stop here')}</button>` : ''}<button class="btn line" data-act="leave">${T('End party')}</button></div></div></div>${couch}`,
       reveal: () => show ? show.html() : '',
-      final: () => { const r = rows(); return `<div class="stack center">${duel(h) ? teamFinal() : winner(r) + podium(r)}<div class="row"><button class="btn hot huge" data-act="next">${T('Play again')}</button><button class="btn line" data-go="stats">${T('Statistics')}</button><button class="btn line" data-act="leave">${T('End party')}</button></div></div>`; },
+      final: () => { const r = rows(); return `<div class="stack center">${h.coop ? coopFinal(h) : duel(h) ? teamFinal() : winner(r) + podium(r)}<div class="row"><button class="btn hot huge" data-act="next">${T('Play again')}</button><button class="btn line" data-go="stats">${T('Statistics')}</button><button class="btn line" data-act="leave">${T('End party')}</button></div></div>`; },
     }[h.phase]()}</div>`;
     if (news && h.phase === 'play') h.letters.forEach((_, i) => setTimeout(() => Sound.play('deal', i), i * 38));
     if (news && h.phase === 'collect') app.querySelectorAll('.cat').forEach(c => mood(c, 'shock', 1800));
-    if (news && h.phase === 'final') { cheer(); if (duel(h)) app.querySelectorAll('.won .hat').forEach(g => Fx.anim(g, [{ transform: 'translateY(-160px) scale(1.8)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 1200, delay: 500, fill: 'backwards' })); else passCrown(rows()); }
+    if (news && h.phase === 'final') { cheer(); if (h.coop) {} else if (duel(h)) app.querySelectorAll('.won .hat').forEach(g => Fx.anim(g, [{ transform: 'translateY(-160px) scale(1.8)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 1200, delay: 500, fill: 'backwards' })); else passCrown(rows()); }
     if (h.phase === 'results') { const got = new Set(words()); missedShow($('.missedbox'), Core.commonOn(h.letters, h.size).filter(w => !got.has(w)).sort(byValue).slice(0, 5), h.letters, h.size); if (news) h.awards?.forEach((a, i) => setTimeout(() => { if (app.querySelector('.awards')) { Sound.play('join', h.cats[a.pid]); mood($(`.seat[data-pid="${a.pid}"] .cat`), 'love', 1600); } }, 900 + i * 900)); }
     if (news && h.phase === 'count' && h.special) { Sound.play('fanfare'); Fx.confetti(50); app.querySelectorAll('.seat .cat').forEach(c => mood(c, 'love', 2500)); }
   }
@@ -896,6 +951,8 @@ function hostPaint() {
     }
     if (!count) { $('#timer').style.setProperty('--left', Math.min(1, ms / 1000 / h.secs).toFixed(3)); $('#timer').classList.toggle('late', left <= 10); document.body.classList.toggle('hurry', left <= 10 && left > 0); Sound.heat(left <= 10 ? 2 : left <= h.secs / 2 ? 1 : 0); if (h.phase === 'play') Sound.rush(ms / 1000); cast.tick(`${party.code}:${h.t0}:${h.round}`, left); }
   }
+  if (h.coop && h.phase === 'play' && $('.cowrap') && $('.cowrap').dataset.have !== String(h.have)) { $('.cowrap').dataset.have = h.have; $('.cowrap').innerHTML = Coop.bar(h.have, h.goal); Fx.anim($('.cowrap'), [{ transform: 'scale(1.06)' }, { transform: 'none' }], { duration: 260 }); }
+  if (!tick && !show) cast.mill(h.phase);
   app.querySelectorAll('.seat[data-pid]').forEach(el => {
     const on = here.has(el.dataset.pid), n = (party.words[el.dataset.pid] || []).length, t = !on && h.phase !== 'results' ? T('Away') : h.phase === 'play' ? plural(n, 'word') : h.phase === 'lobby' ? T('Ready') : h.phase === 'results' ? plural(h.res[el.dataset.pid]?.n || 0, 'word') : '';
     el.classList.toggle('away', !on); if ($('.n', el).textContent !== t) $('.n', el).textContent = t;
@@ -918,7 +975,7 @@ async function join(code) {
 function publishMine(done = !!round?.over) {
   if (!party?.room) return;
   const words = round?.kind === 'party' ? round.words.map(w => w[0]).join(',').slice(0, 1800) : '';
-  party.room.set({ p: { pid: me.pid, name: me.name || T('Player'), cat: me.cat, rx: party.sent1, look: me.look, ...(party.tm === undefined ? {} : { tm: party.tm }), r: round?.tag?.round ?? 0, words, done, go: party.go || '' } });
+  party.room.set({ p: { pid: me.pid, name: me.name || T('Player'), cat: me.cat, rx: party.sent1, bg: party.bg1, look: me.look, ...(party.tm === undefined ? {} : { tm: party.tm }), r: round?.tag?.round ?? 0, words, done, go: party.go || '' } });
 }
 // The host's game as this phone sees it. It comes from another device, so every field is checked.
 function hostState() {
@@ -927,7 +984,7 @@ function hostState() {
   if (!h) return null;
   const size = +h.size === 5 ? 5 : 4, letters = String(h.letters || '').split(',');
   const ok = letters.length === size * size && letters.every(l => /^([a-z]|qu)$/.test(l));
-  return { crowns: Array.isArray(h.crowns) ? h.crowns : [], strike: h.strike === true, teams: h.teams === true, duel: h.duel === true, sides: Array.isArray(h.sides) ? h.sides.map(x => x ? 1 : 0) : [], special: Object.hasOwn(specials, h.special) ? h.special : '', gold: num(h.gold, -1, size * size - 1, -1), big: h.big === true, lang: langOf(h), phase: String(h.phase), round: num(h.round, 0, 99, 0), rounds: num(h.rounds, 1, 99, 3), secs: num(h.secs, 10, 600, 90), size, letters: ok ? letters : [], rem: num(h.rem, 0, 6e5, 0), t0: num(h.t0, 0, 9e15, 0), seats: h.seats.slice(0, 8), cats: Array.isArray(h.cats) ? h.cats : [], res: Array.isArray(h.res) ? h.res : [], dup: String(h.dup || '').split(',').filter(Boolean) };
+  return { coop: h.coop === true, level: num(h.level, 1, 999, 1), lives: num(h.lives, 0, 3, 0), goal: num(h.goal, 0, 1e5, 0), have: num(h.have, 0, 1e5, 0), passed: h.passed === true, reached: { level: num(h.reached?.level, 0, 999, 0), record: h.reached?.record === true }, crowns: Array.isArray(h.crowns) ? h.crowns : [], strike: h.strike === true, teams: h.teams === true, duel: h.duel === true, sides: Array.isArray(h.sides) ? h.sides.map(x => x ? 1 : 0) : [], special: Object.hasOwn(specials, h.special) ? h.special : '', gold: num(h.gold, -1, size * size - 1, -1), big: h.big === true, lang: langOf(h), phase: String(h.phase), round: num(h.round, 0, 99, 0), rounds: num(h.rounds, 1, 99, 3), secs: num(h.secs, 10, 600, 90), size, letters: ok ? letters : [], rem: num(h.rem, 0, 6e5, 0), t0: num(h.t0, 0, 9e15, 0), seats: h.seats.slice(0, 8), cats: Array.isArray(h.cats) ? h.cats : [], res: Array.isArray(h.res) ? h.res : [], dup: String(h.dup || '').split(',').filter(Boolean) };
 }
 function phoneRoom() {
   const g = hostState();
@@ -949,11 +1006,12 @@ function phoneRoom() {
     const endAt = Date.now() + g.rem;
     if (!round) {
       const l = Local.get('live', null);
-      startRound({ kind: 'party', lang: g.lang, letters: g.letters, size: g.size, secs: g.secs, tag, special: g.special, gold: g.gold, ...(same(l) ? { letters: l.letters, words: l.words, gold: l.gold ?? -1 } : {}), endAt });
+      startRound({ kind: 'party', lang: g.lang, letters: g.letters, size: g.size, secs: g.secs, tag, special: g.special, gold: g.gold, ...(g.coop ? { co: true } : {}), ...(same(l) ? { letters: l.letters, words: l.words, gold: l.gold ?? -1 } : {}), endAt });
       return publishMine(false);
     }
     // The host sends the time left, never a clock time, because phones' clocks differ. The earliest estimate has the least delay.
     if (!round.over) round.endAt = Math.min(round.endAt, endAt);
+    if (g.coop && $('#aim')) { $('#aim').classList.toggle('done', g.have >= g.goal); const t = `<b>${T('Together')}</b><i style="--p:${Math.min(1, g.have / Math.max(1, g.goal)).toFixed(3)}"></i><span>${g.have}/${g.goal}</span>`; if ($('#aim').dataset.t !== t) { $('#aim').dataset.t = t; $('#aim').innerHTML = t; } }
     if (view === 'round') return;
   }
   if (g.phase === 'collect' && round && !round.over) return endRound();
@@ -961,12 +1019,12 @@ function phoneRoom() {
     round.saved = true; round.over = true; round.endAt = Math.min(round.endAt, Date.now());
     // The host's score counts: its list of shared words can be too long to send whole.
     const mine = g.res.find(r => r[0] === me.pid);
-    party.last = record(round, { id: `p-${party.code}-${g.t0}-${g.round}-${me.pid}`, ...(mine ? { score: num(mine[1], 0, 1e5, 0) } : {}) }, g.seats.length > 1 ? new Set(g.dup) : null, g.strike);
+    party.last = record(round, { id: `p-${party.code}-${g.t0}-${g.round}-${me.pid}`, ...(mine ? { score: num(mine[1], 0, 1e5, 0) } : {}) }, g.seats.length > 1 && !g.coop ? new Set(g.dup) : null, g.strike);
     Store.add(party.last); Local.del('live');
   }
   if (g.phase === 'final') {
     const mine = g.res.find(r => r[0] === me.pid), totals = g.res.map(r => num(r[2], 0, 1e5, 0));
-    if (mine && totals.length > 1) Store.add({ id: `m-${party.code}-${g.t0}-${me.pid}`, kind: 'match', place: Core.place(totals, num(mine[2], 0, 1e5, 0)), of: totals.length, ...(g.duel ? { team: true } : {}), total: num(mine[2], 0, 1e5, 0) });
+    if (mine && totals.length > 1 && !g.coop) Store.add({ id: `m-${party.code}-${g.t0}-${me.pid}`, kind: 'match', place: Core.place(totals, num(mine[2], 0, 1e5, 0)), of: totals.length, ...(g.duel ? { team: true } : {}), total: num(mine[2], 0, 1e5, 0) });
     if (!party.told) { party.told = true; setTimeout(earned, 3500); }
   }
   phoneView();
@@ -978,9 +1036,9 @@ function phoneView() {
   const g = party.g;
   if (view === 'over' && Date.now() < lateUntil - 20) return; // the "Too late!" tag is still up
   if (party.h && g && ['lobby', 'results', 'reveal', 'final'].includes(g.phase)) return hostPaint();
-  const key = JSON.stringify(g ? [g.phase, g.round, g.seats.length, myCat(), lang, g.seats.includes(me.pid), g.res, g.teams, g.sides, g.phase === 'count' && Math.min(g.special ? 4 : 9, Math.ceil(g.rem / 1000))] : 'none') + (party.go || '');
+  const key = JSON.stringify(g ? [g.phase, g.round, g.seats.length, myCat(), lang, g.seats.includes(me.pid), g.res, g.teams, g.sides, g.phase === 'count' && Math.min(g.special ? 4 : 9, Math.ceil(g.rem / 1000)), g.coop, g.lives] : 'none') + (party.go || '');
   if (view === 'phone' && party.seen === key) return;
-  party.seen = key; view = 'phone'; document.body.classList.remove('hurry');
+  party.seen = key; view = 'phone'; if (!['lobby', 'results', 'final'].includes(g?.phase)) $('#brag').hidden = true; document.body.classList.remove('hurry');
   scene(...({ results: ['party', 'none'], reveal: ['night', 'none'], final: ['party', 'none'], count: ['night', 'none'], play: ['night', 'none'], collect: ['night', 'none'] }[g?.phase] || ['day', 'none']));
   if (!g) return wait(T('Looking for party {0}. Check the code on the big screen.', esc(party.code.toUpperCase())));
   if (!g.seats.includes(me.pid)) return wait(g.seats.length >= 8 ? T('This party is full. Eight people can play.') : T('Joining…'));
@@ -989,13 +1047,29 @@ function phoneView() {
   const mine = g.res.find(r => r[0] === me.pid) || [0, 0, 0], totals = g.res.map(r => num(r[2], 0, 1e5, 0)), my = num(mine[2], 0, 1e5, 0), rank = Core.place(totals, my);
   const bar = `<div class="react" role="group" aria-label="${T('React on the big screen')}">${moods.map(m => `<button data-rx="${m}" aria-label="${T(m)}">${Art.head(myCat(), m)}</button>`).join('')}</div>`, crowns = num(g.crowns[g.seats.indexOf(me.pid)], 0, 999, 0), wore = num(mine[4], 0, 999, 0), mine1 = m => `<div class="bigcat">${Art.cat(myCat(), m, crowns || (g.phase === 'final' ? wore : 0), me.look)}</div>`;
   const side = g.sides[g.seats.indexOf(me.pid)] ? 1 : 0, flag = g.teams ? `<div class="myteam" style="--c:${teams[side].color}"><b>${T(teams[side].name)}</b>${g.phase === 'lobby' ? `<button class="btn line" data-act="team">${T('Change team')}</button>` : ''}</div>` : '';
-  if (g.phase === 'lobby') app.innerHTML = `<div class="stack center">${mine1('happy')}${flag}<h1>${T('You’re in, {0}', esc(me.name || T('Player')))}</h1><p>${T('{0} so far. Anyone can start once you’re all here.', plural(g.seats.length, 'player'))} ${T('A word that only you find counts double.')}${g.lang !== lang ? ' ' + T(g.lang === 'fr' ? 'This party plays in French.' : 'This party plays in English.') : ''}</p>${go(T('Everyone’s here, start'))}${closetButton()}${bar}<button class="btn line" data-act="leave">${T('Leave')}</button></div>`;
-  else if (g.phase === 'count' && g.special && g.rem > 3200) app.innerHTML = `<div class="stack center announce"><h2>${T('Round {0} of {1}', g.round, g.rounds)}</h2><h1 class="slam sp-${g.special}">${T(specials[g.special].name)}</h1><p>${T(specials[g.special].long)}</p></div>`;
-  else if (g.phase === 'count') { const n = Math.min(3, Math.ceil(g.rem / 1000)) || T('Go'); app.innerHTML = `<div class="stack center"><h2>${T('Round {0} of {1}', g.round, g.rounds)}</h2><div class="countball"><svg viewBox="-9 -8.5 117 117" aria-hidden="true">${Art.ball()}</svg><div class="big count">${n}</div></div></div>`; Fx.anim($('.countball'), [{ transform: 'scale(.5) rotate(-25deg)' }, { transform: 'none' }], { duration: 480 }); navigator.vibrate?.(15); }
-  else if (g.phase === 'results' && party.last) app.innerHTML = `<div class="stack"><div class="bar topline panel">${mine1('happy')}<div class="grow"><h1 class="slam">${plural(party.last.w.length, 'word')}</h1><p>${T('Round {0} of {1}', g.round, g.rounds)}. ${T('Scores stay secret until the big reveal.')}</p></div>${go(g.round >= g.rounds ? T('Reveal the scores') : T('Next round'))}</div>${bar}<div class="two top">${boardAndWords(party.last.letters, party.last.size, party.last.w.map(w => w[0]), null, false, true, party.last)}</div></div>`;
+  if (g.phase === 'lobby') app.innerHTML = `<div class="stack center">${mine1('happy')}${flag}<h1>${T('You’re in, {0}', esc(me.name || T('Player')))}</h1><p>${T('{0} so far. Anyone can start once you’re all here.', plural(g.seats.length, 'player'))} ${g.coop ? T('Everyone together: each word counts once, whoever finds it.') : T('A word that only you find counts double.')}${g.lang !== lang ? ' ' + T(g.lang === 'fr' ? 'This party plays in French.' : 'This party plays in English.') : ''}</p>${go(T('Everyone’s here, start'))}${closetButton()}${bragButton()}${bar}<button class="btn line" data-act="leave">${T('Leave')}</button></div>`;
+  else if (g.phase === 'count' && g.coop && g.rem > 3200) app.innerHTML = `<div class="stack center announce"><h2>${roundLine(g)}</h2><h1 class="slam ${g.special ? 'sp-' + g.special : ''}">${T('{0} together', plural(g.goal, 'point'))}</h1><p>${g.special ? T(specials[g.special].long) : T('Each word counts once, whoever finds it.')}</p>${Coop.balls(g.lives)}</div>`;
+  else if (g.phase === 'count' && g.special && g.rem > 3200) app.innerHTML = `<div class="stack center announce"><h2>${roundLine(g)}</h2><h1 class="slam sp-${g.special}">${T(specials[g.special].name)}</h1><p>${T(specials[g.special].long)}</p></div>`;
+  else if (g.phase === 'count') { const n = Math.min(3, Math.ceil(g.rem / 1000)) || T('Go'); app.innerHTML = `<div class="stack center"><h2>${roundLine(g)}</h2><div class="countball"><svg viewBox="-9 -8.5 117 117" aria-hidden="true">${Art.ball()}</svg><div class="big count">${n}</div></div></div>`; Fx.anim($('.countball'), [{ transform: 'scale(.5) rotate(-25deg)' }, { transform: 'none' }], { duration: 480 }); navigator.vibrate?.(15); }
+  else if (g.phase === 'results' && party.last) app.innerHTML = `<div class="stack"><div class="bar topline panel">${mine1('happy')}<div class="grow"><h1 class="slam">${plural(party.last.w.length, 'word')}</h1><p>${roundLine(g)}. ${g.coop ? `${g.have} / ${g.goal}` : T('Scores stay secret until the big reveal.')}</p>${g.coop ? Coop.balls(g.lives) : ''}</div>${go(g.coop ? goWord(g) : g.round >= g.rounds ? T('Reveal the scores') : T('Next round'))}</div>${bar}${bragButton()}<div class="two top">${boardAndWords(party.last.letters, party.last.size, party.last.w.map(w => w[0]), null, false, !g.coop, party.last)}</div></div>`;
   else if (g.phase === 'reveal') app.innerHTML = `<div class="stack center">${mine1('shock')}<h1>${T('The big reveal')}</h1><p>${T('Look at the big screen. Cheer your companion on!')}</p>${bar}</div>`;
-  else if (g.phase === 'final') { const won = rank === 1 && my > 0; app.innerHTML = `<div class="stack center"><div class="${won ? 'crowning' : wore ? 'uncrowned' : ''}">${mine1(won ? 'love' : 'happy')}</div><h1 class="slam">${g.duel ? (won ? (new Set(totals).size === 1 ? T('The two teams tie') : T('Your team wins!')) : T('The other team wins')) : won ? (totals.filter(t => t === my).length > 1 ? T('A tie for first') : T('You win')) : T('You came number {0}', rank)}</h1>${flag}<p>${T('{0} over {1}.', `${plural(my, 'point')}, ${plural(num(mine[3], 0, 1e4, 0), 'word')}`, plural(g.rounds, 'round'))}${won ? `<br><b>${crownText(crowns || 1)}</b>` : wore ? `<br>${T('Your crown has a new owner. Win it back!')}` : ''}</p>${go(T('Play again'))}${bar}<button class="btn line" data-go="stats">${T('Your statistics')}</button></div>${party.last ? `<h2 class="lastround">${T('Your last round')}</h2><div class="two top">${boardAndWords(party.last.letters, party.last.size, party.last.w.map(w => w[0]), g.seats.length > 1 ? new Set(g.dup) : null, g.strike, false, party.last)}</div>` : ''}`; if (won) { Fx.confetti(90); navigator.vibrate?.([40, 60, 40, 60, 120]); } }
+  else if (g.phase === 'final' && g.coop) { app.innerHTML = `<div class="stack center">${mine1('love')}<h1 class="slam">${g.reached.level ? T('{0} done together!', plural(g.reached.level, 'level')) : T('Next time you’ll make it!')}</h1><p>${g.reached.record ? `<b>${T('A new record for the house!')}</b><br>` : ''}${T('You brought {0}.', plural(num(mine[3], 0, 1e4, 0), 'word'))}</p>${go(T('Play again'))}${bragButton()}${bar}<button class="btn line" data-go="stats">${T('Your statistics')}</button></div>`; Fx.confetti(90); }
+  else if (g.phase === 'final') { const won = rank === 1 && my > 0; app.innerHTML = `<div class="stack center"><div class="${won ? 'crowning' : wore ? 'uncrowned' : ''}">${mine1(won ? 'love' : 'happy')}</div><h1 class="slam">${g.duel ? (won ? (new Set(totals).size === 1 ? T('The two teams tie') : T('Your team wins!')) : T('The other team wins')) : won ? (totals.filter(t => t === my).length > 1 ? T('A tie for first') : T('You win')) : T('You came number {0}', rank)}</h1>${flag}<p>${T('{0} over {1}.', `${plural(my, 'point')}, ${plural(num(mine[3], 0, 1e4, 0), 'word')}`, plural(g.rounds, 'round'))}${won ? `<br><b>${crownText(crowns || 1)}</b>` : wore ? `<br>${T('Your crown has a new owner. Win it back!')}` : ''}</p>${go(T('Play again'))}${bragButton()}${bar}<button class="btn line" data-go="stats">${T('Your statistics')}</button></div>${party.last ? `<h2 class="lastround">${T('Your last round')}</h2><div class="two top">${boardAndWords(party.last.letters, party.last.size, party.last.w.map(w => w[0]), g.seats.length > 1 ? new Set(g.dup) : null, g.strike, false, party.last)}</div>` : ''}`; if (won) { Fx.confetti(90); navigator.vibrate?.([40, 60, 40, 60, 120]); } }
   else wait(g.phase === 'collect' || round?.over ? T('Time’s up. Look at the big screen.') : T('You’re in from the next round.'));
+}
+
+/* ---------- Showing off on the big screen ---------- */
+function feats() {
+  const now = party?.g && party.g.phase !== 'final' ? `p-${party.code}-${party.g.t0}-` : null, all = records().filter(r => r.kind !== 'table' && !r.players && !(now && r.id?.startsWith(now)));
+  const days = all.filter(r => r.kind === 'daily').map(r => r.day);
+  return Brag.pick({ records: all, crown: Core.winsInARow(tables(), me.name, me.pid), days: Core.streak(days, today()), stars: Quest.total(), wear: things().filter(x => x.got).length });
+}
+const bragButton = () => party?.g?.big ? `<button class="btn line bragbtn" data-act="brag">${T('Show off on the TV')}</button>` : '';
+function openBrag() { const f = feats(); $('#brag').innerHTML = `<div class="bar"><h2 class="grow">${T('Show off on the TV')}</h2><button class="btn line" data-act="bragdone">${T('Done')}</button></div>${f.length ? `<div class="feats">${Brag.list(f)}</div>` : `<p>${T('Finish a round first, then you’ll have something to show off.')}</p>`}`; $('#brag').hidden = false; }
+let bragAt = 0;
+function showOff(kind) {
+  const f = feats().find(x => x[0] === kind); if (!f || !party || Date.now() - bragAt < 3000) return;
+  bragAt = Date.now(); party.bg1 = [Date.now() % 1e8, ...f]; publishMine(); $('#brag').hidden = true; navigator.vibrate?.([20, 40, 20]); Sound.play('love', me.cat);
 }
 
 /* ---------- The wardrobe ---------- */
@@ -1076,6 +1150,60 @@ function pace([a, , c]) {
   return a > c * 1.3 ? T('You start fast and slow down.') : c > a * 1.3 ? T('You finish stronger than you start.') : T('You keep a steady pace to the end.');
 }
 
+/* ---------- The household ---------- */
+const house = Family({ app, words: wordButtons, word, byValue, tables: () => tables(), today, crowns: name => Core.winsInARow(tables(), name) });
+async function family() {
+  view = 'family'; scene('party', 'lobby'); Core.use(lang);
+  app.innerHTML = `<div class="stack center"><div class="bigcat">${Art.cat(9, 'happy')}</div><p>${T('Gathering everyone’s results…')}</p></div>`;
+  await house.show(() => view === 'family');
+}
+
+/* ---------- The journey ---------- */
+let world = 0;
+function questNow(r) { const l = Quest.level(r.quest), n = Quest.progress(l, r.words, r.gold ?? -1, r.letters); return { l, n, stars: Quest.stars(l, n, Math.max(0, r.endAt - Date.now()) / 1000 / r.secs) }; }
+const questExtra = r => { const q = questNow(r); Quest.keep(r.quest, q.stars); return { quest: r.quest, stars: q.stars, reached: q.n }; };
+function paintAim() {
+  const { l, n } = questNow(round), next = l.goals.find(g => n < g) || l.goals.at(-1), got = l.goals.filter(g => n >= g).length, was = +($('#aim').dataset.got || 0);
+  $('#aim').dataset.got = got; $('#aim').classList.toggle('done', got > 0);
+  $('#aim').innerHTML = `<b>${Quest.goal(l, next)}</b><i style="--p:${Math.min(1, n / next).toFixed(3)}"></i><span>${n}/${next}</span>${l.type === 'cover' ? '' : [0, 1, 2].map(i => star(i < got)).join('')}`;
+  if (got > was && l.type !== 'cover') { Sound.play('chime'); const [x, y] = Fx.mid($('#aim')); Fx.burst(x, y, 16, ['#ffdf5e', '#fff6c4'], ['star'], .8); Fx.anim($('#aim'), [{ transform: 'scale(1.12)' }, { transform: 'none' }], { duration: 420 }); }
+  if (l.type === 'cover') { const used = new Set(round.words.flatMap(w => w[2] || [])); $('.board').querySelectorAll('[data-i]').forEach(g => g.classList.toggle('used', used.has(+g.dataset.i))); $('.board').querySelectorAll('[data-t]').forEach(g => g.classList.toggle('used', used.has(+g.dataset.t))); }
+}
+function questGo(id) {
+  Core.use(lang); const l = Quest.level(id); goTo(Quest.worlds[+id[0]].id);
+  startRound({ kind: 'solo', quest: id, letters: [...l.letters], size: l.size, secs: l.secs, ...(l.gold >= 0 ? { gold: l.gold } : {}) });
+}
+function journey(w, picked) {
+  Core.use(lang); view = 'journey'; scene('day', 'lobby');
+  const got = Quest.known(), first = Quest.worlds.flatMap((_, k) => Quest.ids(k)).find(id => !got[id]) || '3-7';
+  world = w ?? +first[0]; const ids = Quest.ids(world), here = Quest.worlds[world], opened = Quest.open(ids[0], got), id = picked || (first[0] === String(world) ? first : ids[0]), won = Quest.won(got).includes(here.id);
+  goTo(here.id);
+  const l = opened && Quest.level(id), spots = [[9, 30], [35, 18], [62, 30], [89, 20], [89, 74], [62, 66], [35, 78], [9, 68]];
+  const line = spots.map(([x, y], i) => `${i ? (i === 4 ? `C112 ${20} 112 74` : 'S' + ((spots[i - 1][0] + x) / 2) + ' ' + y) : 'M'}${i ? ' ' : ''}${x} ${y}`).join('');
+  app.innerHTML = `<div class="journey stack"><div class="bar"><button class="btn line" data-world="${world - 1}" ${world ? '' : 'disabled'} aria-label="${T('Previous world')}">‹</button><div class="stack center"><h1>${T(here.name)}</h1><p><b>${ids.reduce((s, k) => s + (got[k] || 0), 0)} ★ / 24</b></p></div><button class="btn line" data-world="${world + 1}" ${world < Quest.worlds.length - 1 ? '' : 'disabled'} aria-label="${T('Next world')}">›</button></div>
+    <div class="trailmap"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="under" d="${line}"/><path d="${line}"/></svg>${ids.map((k, i) => { const on = Quest.open(k, got), n = got[k] || 0; return `<button class="knot ${n ? 'done' : ''} ${i === 7 ? 'last' : ''}" style="left:${spots[i][0]}%;top:${spots[i][1]}%" data-knot="${k}" aria-pressed="${k === id && opened}" ${on ? '' : 'disabled'} aria-label="${T('Board {0}', i + 1)}, ${n} ★"><b>${i === 7 ? '♛' : i + 1}</b><span>${[1, 2, 3].map(s => star(s <= n)).join('')}</span></button>`; }).join('')}</div>
+    <div class="panel stack">${l ? `<h2>${Quest.goal(l)}</h2><p>${T('Board {0}', +id[2] + 1)}, ${l.size} × ${l.size}, ${mmss(l.secs)}. ${l.type === 'cover' ? T('Two stars with a quarter of the time left, three with half.') : T('Two stars at {0}, three at {1}.', l.goals[1], l.goals[2])}</p><button class="btn hot huge" data-act="quest-go" data-id="${id}">${got[id] ? T('Play it again') : T('Start')}</button>` : `<p>${T('Finish {0} to open this world.', placeName(Quest.worlds[world - 1].id).toLowerCase())}</p>`}
+      ${won ? `<p>${T('You won this place for your background.')}</p><button class="btn line" data-act="use-place" data-id="${here.id}">${place === here.id ? T('Go back to the living room') : T('Use this place everywhere')}</button>` : `<p class="soft">${T('Finish board 8 and this place becomes yours as a background.')}</p>`}</div></div>`;
+}
+function questEnd(r, played) {
+  const l = Quest.level(r.quest), n = r.reached, w = +r.quest[0], last = r.quest.endsWith('-7'), next = r.stars && Quest.next(r.quest);
+  const before = Store.all().some(x => x.id !== r.id && x.quest === r.quest && x.stars), prize = last && r.stars && !before;
+  view = 'quest-end'; shown = r; scene('party', 'results');
+  app.innerHTML = `<div class="stack"><div class="stack center questend"><div class="bigcat">${Art.cat(me.cat, r.stars ? 'love' : 'sad', 0, me.look)}</div><h1 class="slam">${r.stars ? T(['', 'Goal reached!', 'Superb!', 'Purrfection!'][r.stars]) : T('Almost! Try again.')}</h1><div class="stars big3" role="img" aria-label="${T('{0} of 3 stars', r.stars)}">${[1, 2, 3].map(i => star(i <= r.stars)).join('')}</div>
+    <p>${Quest.goal(l)}: <b>${n}/${l.goals[0]}</b></p>${prize ? `<div class="panel prize"><h2>${T('You win {0}!', placeName(Quest.worlds[w].id).toLowerCase())}</h2><p>${T('It is now a background you can choose in the settings.')}</p><button class="btn" data-act="use-place" data-id="${Quest.worlds[w].id}">${T('Use this place everywhere')}</button></div>` : ''}
+    <div class="row">${next ? `<button class="btn hot" data-act="quest-go" data-id="${next}">${T('Next board')}</button>` : ''}<button class="btn ${next ? 'line' : 'hot'}" data-act="quest-go" data-id="${r.quest}">${T('Play it again')}</button><button class="btn line" data-act="journey">${T('Map')}</button></div></div>
+    <div class="two top">${boardAndWords(r.letters, r.size, r.w.map(x => x[0]), null)}</div></div>`;
+  if (prize) { Sound.play('fanfare'); Fx.confetti(150); Fx.cannon(-1, 50); Fx.cannon(1, 50); } else if (r.stars) { Sound.play(r.stars > 1 ? 'fanfare' : 'go'); Fx.confetti(r.stars * 30); } else Sound.play('sad', me.cat);
+  app.querySelectorAll('.big3 .star.on').forEach((s, i) => Fx.anim(s, [{ transform: 'scale(0) rotate(-90deg)' }, { transform: 'scale(1.4)' }, { transform: 'none' }], { duration: 520, delay: 250 + i * 280, fill: 'backwards' }));
+  if (Store.saves) askHome(true); setTimeout(() => { if (view === 'quest-end') earned(); }, 3500);
+}
+// Places won by anyone in the house can be used on every device, the TV included.
+let askedHome = 0;
+async function askHome(now) {
+  if (!Store.saves || (!now && Date.now() - askedHome < 60000)) return; askedHome = Date.now();
+  try { const d = await Store.family(0, today(), lang), won = Quest.worlds.filter((_, w) => d.players.some(p => p.quest?.[`${w}-7`])).map(w => w.id); Local.set('placesHome', won); if (!$('#mixer').hidden) paintPlace(); } catch {}
+}
+
 /* ---------- Clicks and routes ---------- */
 const routes = { home, stats };
 function go(name) {
@@ -1083,17 +1211,19 @@ function go(name) {
   if (name === 'home') leaveParty(); else if (party) leaveParty();
   if (round?.day) Store.add(record(round, dailyExtra(round))); // the daily puzzle is one try
   round = null; Local.del('live');
-  (routes[name] || home)(); nav(); scrollTo(0, 0);
+  (routes[name] || home)(); if (name !== 'home') goTo(place); nav(); scrollTo(0, 0);
 }
 function nav() { document.querySelectorAll('nav [data-go]').forEach(b => b.toggleAttribute('aria-current', b.dataset.go === (view === 'stats' ? 'stats' : view === 'home' ? 'home' : ''))); }
 const soloGo = () => { Core.use(lang); startRound({ kind: 'solo', letters: Core.board(opts.size), size: opts.size, secs: opts.secs }); };
 const acts = {
-  solo, daily, pass: passSetup,
+  solo, daily, family, pass: passSetup,
   'solo-go': soloGo,
   'daily-go': () => { Core.use(lang); startRound({ kind: 'daily', day: today(), letters: Core.board(4, Core.random('tangle-' + today() + (lang === 'fr' ? '-fr' : ''))), size: 4, secs: 180 }); },
   'pass-add': () => { addName(); $('#names').lastChild.focus(); }, 'pass-go': passStart,
   'pass-turn': () => startRound({ kind: 'pass', pass: true, lang: langOf(pass), letters: pass.letters, size: pass.size, secs: pass.secs }),
   'pass-again': () => newPass(pass.players, pass.n + 1, pass.log, pass.id),
+  brag: () => openBrag(), bragdone: () => { $('#brag').hidden = true; }, 'co-stop': () => { if (party?.h?.coop) { party.h.lives = 0; if (party.h.passed) party.h.level++; hostNext(); } },
+  journey: () => journey(), 'quest-go': b => questGo(b.dataset.id), place: () => { const all = ['', ...placesWon()]; setPlace(all[(all.indexOf(place) + 1) % all.length]); }, 'use-place': b => { setPlace(b.dataset.id === place ? '' : b.dataset.id); journey(world); },
   meaningdone: () => closeMeaning(), wordbefore: () => nextWord(-1), wordafter: () => nextWord(1),
   closet: () => openCloset(), closetdone: () => closeCloset(),
   install: () => Install.go(), find: () => findMe(),
@@ -1129,7 +1259,7 @@ function choose(key, v) {
   if (key === 'statsLang') { statsLang = v; return stats(); }
   if (party?.h) {
     if (key === 'playing') { party.playing = v === 'true'; if (party.playing) publishMine(); else party.room.set({ p: null }); }
-    else { party.h[key] = ['strike', 'extra', 'teams'].includes(key) ? v === 'true' : +v; const { rounds, secs, size, strike, extra, teams } = party.h; Local.set('partyOpts', { rounds, secs, size, strike, extra, teams }); }
+    else { party.h[key] = ['strike', 'extra', 'teams'].includes(key) ? v === 'true' : +v; if (key === 'teams') party.h.coop = v === 'coop'; const { rounds, secs, size, strike, extra, teams, coop } = party.h; Local.set('partyOpts', { rounds, secs, size, strike, extra, teams, coop }); }
     sendHost(); return hostRoom();
   }
   opts[key] = +v; Local.set('opts', opts);
@@ -1147,6 +1277,9 @@ addEventListener('click', e => {
   }
   if (b.dataset.go) return go(b.dataset.go);
   if (b.dataset.kitty) return becomeMe(b);
+  if (b.dataset.feat) return showOff(b.dataset.feat);
+  if (b.dataset.world) return journey(+b.dataset.world);
+  if (b.dataset.knot) return journey(world, b.dataset.knot);
   if (b.dataset.light) return setLight(b.dataset.light);
   if (b.dataset.wear) return putOn(b.dataset.wear);
   if (b.dataset.act) { acts[b.dataset.act](b); return nav(); }
