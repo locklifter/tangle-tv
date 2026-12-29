@@ -1,7 +1,7 @@
-code=7
-name=1.6
-file=tangle-tv-1.6.apk
-size=10883242
-sha256=52dd48ced230b74b1ebba0274f980e320207a87f9bfa605a1a11689bbd103a85
-notes.fr=Chaque chat a sa propre voix quand il complète un mot.
-notes.en=Each cat now has its own voice when it completes a word.
+code=8
+name=1.7
+file=tangle-tv-1.7.apk
+size=11715264
+sha256=80e5ca70a63730f9ed305f85d93dadd3fdbe78ee7aedcff207866f2d3f935a68
+notes.fr=Huit chiens se joignent aux chats, chacun avec son jappement.
+notes.en=Eight dogs join the cats, each with its own bark.
