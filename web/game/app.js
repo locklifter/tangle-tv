@@ -235,15 +235,15 @@ function startRound(r) {
   Local.set('live', live());
   drawRound(!round.words.length);
 }
-const live = () => { const { sel, found, moved, tap, chain, lastAt, ...rest } = round; return rest; };
+const live = () => { const { sel, found, moved, tap, chain, lastAt, mal, tip, said, ...rest } = round; return rest; };
 // In a game with others nobody sees points until the big reveal at the end.
 function drawRound(fresh) {
   view = 'round'; scene('night', 'play');
   app.innerHTML = `<div class="play"><div class="field-of-play"><div class="hud"><div class="timer" id="timer"><svg viewBox="-9 -8.5 117 117" aria-hidden="true">${Art.ball()}</svg><div class="big clock" id="clock" role="timer"></div></div><div class="buddy">${Art.cat(myCat(), 'idle', 0, me.look)}</div><div class="big score" id="score"></div></div>
-    <div class="say" id="say" aria-live="polite" data-hint="${T('Swipe letters, tap them, or type')}"></div>${board(round.letters, round.size, [], fresh ? 'deal' : '', round.gold)}${round.quest || round.co ? '<div class="aim" id="aim"></div>' : ''}${round.special ? `<p class="rule">${T(specials[round.special].short)}</p>` : ''}</div>
-    <div class="stack found"><div class="row"><button class="btn line" data-act="rotate">${T('Rotate board')}</button>${round.kind === 'party' ? '' : `<button class="btn line" data-act="finish">${round.pass ? T('I’m done') : T('Finish early')}</button>`}</div><ul class="words" id="words"></ul></div></div>`;
+    <div class="say" id="say" aria-live="polite" data-hint="${T('Swipe letters, tap them, or type')}"></div>${round.special === 'fight' ? '<div class="fbar" id="fbar"></div>' : ''}${board(round.letters, round.size, [], fresh ? 'deal' : '', round.gold)}${round.quest || round.co ? '<div class="aim" id="aim"></div>' : ''}${round.special && round.special !== 'fight' ? `<p class="rule">${T(specials[round.special].short)}</p>` : ''}</div>
+    <div class="stack found"><div class="choose" id="choose" hidden></div><div class="row"><button class="btn line" data-act="rotate">${T('Rotate board')}</button>${round.kind === 'party' ? '' : `<button class="btn line" data-act="finish">${round.pass ? T('I’m done') : T('Finish early')}</button>`}</div><ul class="words" id="words"></ul></div></div>`;
   if (fresh) for (let i = 0; i < round.letters.length; i++) setTimeout(() => Sound.play('deal', i), i * 38);
-  bindBoard(); paintRound(); tickRound();
+  bindBoard(); paintRound(); paintFight(); tickRound();
 }
 function paintRound() {
   // Points stay secret until the round is over, so the screen only counts words.
@@ -271,7 +271,7 @@ const praise = { 2: 'Nice', 3: 'Lovely', 5: 'Purrfect', 11: 'Unreal' };
 // A word already on the list: the path blinks, a tag lands on the board and the word jumps in the list.
 function repeat(word, path) {
   const svg = $('.board'), shownWord = Core.show(word).toUpperCase(), [x, y] = Fx.mid(svg);
-  round.chain = 0; Sound.play('again'); navigator.vibrate?.([45, 60, 45]); mood($('.buddy .cat'), 'shock', 900);
+  round.chain = 0; streak(0); Sound.play('again'); navigator.vibrate?.([45, 60, 45]); mood($('.buddy .cat'), 'shock', 900);
   release(svg, path, 'dupe');
   say(T('{0} already found', shownWord), 'dupe');
   hush(); Fx.float(x, y, `<b>${esc(shownWord)}</b>${T('Already found!')}`, 'dupe');
@@ -284,15 +284,18 @@ const hush = () => document.querySelectorAll('.float.dupe').forEach(f => f.remov
 function submit(word, path) {
   round.sel = []; trace($('.board'), [], round.size);
   if (Date.now() >= round.endAt) return;
+  if (path?.some(tied)) path = null;
   const W = word.toUpperCase(), svg = $('.board'), cat = $('.buddy .cat');
-  const no = (sound, why) => { Sound.play(sound); if (path) release(svg, path, false); mood(cat, sound === 'wrong' ? 'shock' : 'angry', 700); round.chain = 0; say(why, 'bad'); Fx.shake($('#say')); };
+  const no = (sound, why) => { Sound.play(sound); if (path) release(svg, path, false); mood(cat, sound === 'wrong' ? 'shock' : 'angry', 700); round.chain = 0; if (sound === 'wrong') streak(0); say(why, 'bad'); Fx.shake($('#say')); };
   if (word.length < 3) return word.length < 2 ? say('') : no('again', T('Too short, use three letters or more'));
+  if (!path && round.mal && Core.pathFor(round.letters, round.size, word)) return no('again', T('Some of its letters are tied up!'));
   if (!path) return no('wrong', T('{0} isn’t on the board', W));
   if (round.found.has(word)) return repeat(word, path);
   if (!Core.has(word)) return no('wrong', T('{0} isn’t in the word list', W));
   round.found.add(word);
-  const golden = round.special === 'gold' && Core.boosted(round, word);
-  round.words.push([word, Math.min(round.secs, Math.max(0, Math.round(round.secs - (round.endAt - Date.now()) / 1000))), path]);
+  const golden = round.special === 'gold' && Core.boosted(round, word) || !!round.golden;
+  if (round.golden) { round.golden = false; (round.au ||= []).push(word); }
+  round.words.push([word, Math.min(round.secs, Math.max(0, Math.round(round.secs - (round.endAt - (round.extra || 0) - Date.now()) / 1000))), path]);
   Local.set('live', live());
   const p = fuss(word), now = Date.now();
   round.chain = now - (round.lastAt || 0) < 8000 ? (round.chain || 0) + 1 : 1; round.lastAt = now;
@@ -309,6 +312,7 @@ function submit(word, path) {
   if (p >= 5) { Fx.shake(app, 6); Fx.cannon(-1, 26); Fx.cannon(1, 26); }
   mood(cat, p >= 3 ? 'love' : 'happy', 1100);
   paintRound(); Fx.anim($('#score span'), [{ transform: 'scale(1.6) rotate(-6deg)' }, { transform: 'none' }], { duration: 380 });
+  if (round.special === 'fight') { if (round.tip?.word === word) round.tip = null; streak((round.run || 0) + 1, word.length); }
   if (round.kind === 'party') publishMine();
   if (round.quest && Quest.level(round.quest).type === 'cover' && questNow(round).n >= Quest.level(round.quest).goals[0]) { const r = round; setTimeout(() => { if (round === r) endRound(false); }, 700); }
 }
@@ -324,6 +328,86 @@ function spin(from) {
   svg.querySelectorAll('[data-t]').forEach(l => l.animate(steps.map(u => ({ transform: `rotate(${-from * (1 - glide(u))}deg)` })), o));
   Sound.play('swish');
 }
+/* ---------- Wool fight: on the phone ---------- */
+const tied = i => round?.mal?.kind === 'knots' && round.mal.cells.includes(i);
+const loose = () => round.letters.map((l, i) => tied(i) ? '#' : l); // the letters that can be used now
+const rivals = () => { const g = party?.g; if (!g || g.coop) return false; const mine = g.seats.indexOf(me.pid); return g.seats.some((p, i) => i !== mine && !(g.duel && g.sides[i] === g.sides[mine])); };
+// n good words in a row. Six of them, or one of six letters, give a power; a wrong word starts the row again.
+function streak(n, length = 0) {
+  if (round.special !== 'fight') return;
+  const wins = (n >= Fight.NEED ? 1 : 0) + (length >= Fight.NEED ? 1 : 0); round.run = n >= Fight.NEED ? 0 : n;
+  if (wins && playing()) { round.owed = Math.min(3, (round.owed || 0) + wins); deal(); }
+  Local.set('live', live()); paintFight();
+}
+// Powers are for the time that everybody plays, not for the extra seconds.
+const playing = () => round.endAt - (round.extra || 0) - Date.now() > 1500;
+function deal() {
+  if (round.offer || !round.owed) return;
+  round.owed--; round.offer = Fight.offer({ rivals: rivals(), before: round.before, time: round.times, shield: round.shield, golden: round.golden }); round.before = round.offer;
+  const [x, y] = Fx.mid($('.board')); Fx.float(x, y, T('A power!'), 'praise p5'); Sound.play('unlock'); navigator.vibrate?.([30, 40, 30, 40, 80]);
+}
+function usePower(kind) {
+  if (!round?.offer?.includes(kind) || !playing()) return;
+  round.offer = null; (round.pw ||= []).push(kind); const [x, y] = Fx.mid($('.board')), told = (text, k = kind) => tell(text, k, 'good', 2600);
+  Fx.float(x, y, Art.power(kind), 'face'); Sound.play(Fight.tricks.includes(kind) ? 'swish' : 'join', myCat()); navigator.vibrate?.(30);
+  if (kind === 'time') { round.extra = (round.extra || 0) + Fight.MORE * 1000; round.times = (round.times || 0) + 1; round.endAt += Fight.MORE * 1000; Fx.anim($('#timer'), [{ transform: 'scale(1.35)' }, { transform: 'none' }], { duration: 500 }); told(T('5 more seconds at the end!')); }
+  else if (kind === 'shield') { round.shield = true; told(T('Your shield is up!')); }
+  else if (kind === 'golden') { round.golden = true; told(T('Your next word counts double!')); }
+  else if (kind === 'hint') hint(); else told(T('On its way!'));
+  deal(); Local.set('live', live()); publishMine(); paintFight();
+}
+// A good word nobody has shown yet on this phone: its first letter glows, and its length is told.
+function hint() {
+  const left = Core.commonOn(loose(), round.size).filter(w => !round.found.has(w)), long = left.filter(w => w.length >= 5 && w.length <= 8), from = long.length ? long : left; if (!from.length) return;
+  const word = from[Math.floor(Math.random() * from.length)]; round.tip = { word, cell: Core.pathFor(loose(), round.size, word)[0], until: Date.now() + 15000 };
+  tell(T('A word of {0} letters starts here', word.length), 'hint', 'good', 15000);
+}
+// What the strip above the board says for a while, instead of the row of beads.
+function tell(text, kind, cls = '', ms = 2600) { round.said = { text, kind, cls, until: Date.now() + ms }; paintFight(); }
+// Somebody's trick lands here. x: [id, to, from, kind, blocked, name]
+function trickOn([id, , from, kind, blocked, name]) {
+  round.hitAt = id; const who = esc(clean(String(name || '')) || T('Player')), n = round.letters.length, cat = Math.round(num(party.g.cats[party.g.seats.indexOf(from)], 0, Art.cats.length - 1, 0)), svg = $('.board'); if (!svg) return;
+  if (blocked) { round.shield = false; tell(T('Your shield stopped {0}!', who), 'shield', 'good', 3000); svg.insertAdjacentHTML('afterend', `<div class="guard">${Art.power('shield')}</div>`); const g = $('.guard'); setTimeout(() => g.remove(), 1300); Sound.play('laugh', myCat()); navigator.vibrate?.(40); return Local.set('live', live()); }
+  round.said = null; round.mal = { kind, who, cat, cells: Fight.cellsFor(kind, n), taps: 0, until: Date.now() + Fight.lasts[kind] * 1000 }; typed = '';
+  if (round.sel.length) select([]);
+  mood($('.buddy .cat'), 'shock', 1200); Sound.play('shock', cat); navigator.vibrate?.([80, 40, 80]); Fx.shake($('.field-of-play'));
+  if (kind === 'spin') { const mine = round.mal, turn = () => { if (round?.mal === mine && view === 'round') acts.rotate(); }; turn(); setTimeout(turn, 1500); setTimeout(turn, 3000); }
+  paintFight(true); Local.set('live', live());
+}
+// Five taps and the visitor laughs so much that they leave.
+function tickle(e) {
+  const m = round.mal, cat = $('.mal .cat'); m.taps++; Sound.play('laugh', m.cat); navigator.vibrate?.(15); mood(cat, 'laugh', 1500); Fx.shake($('.mal')); Fx.burst(e.clientX, e.clientY, 6, ['#ffd84d', '#ffffff'], ['star', 'pom'], .5);
+  if (m.taps >= 5) endTrick(true);
+}
+function endTrick(won) {
+  const g = $('.mal'); round.mal = null; if (won) Sound.play('hop');
+  if (g) { g.classList.add('gone'); setTimeout(() => g.remove(), 450); } paintFight();
+}
+function fightTick() {
+  const now = Date.now(); if (round.mal?.until <= now) endTrick(); if (round.tip?.until <= now) { round.tip = null; paintFight(); }
+  if (round.offer && !playing()) round.offer = null;
+  paintFight();
+}
+const trickSays = { knots: '{0} tied you up!', fog: 'Fog from {0}!', cat: 'Tickle them away!', spin: '{0} spins your board!' };
+function paintFight(news) {
+  const bar = $('#fbar'); if (!bar || !round || round.special !== 'fight') return;
+  const now = Date.now(), m = round.mal; if (round.said?.until <= now) round.said = null;
+  const set = (el, html) => { if (el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html; return true; } };
+  const hit = (cls, k, text) => `<span class="hit ${cls}">${Art.power(k)}<b>${text}</b></span>`, run = round.run || 0;
+  const badges = `${round.shield ? Art.power('shield') : ''}${round.golden ? Art.power('golden') : ''}`;
+  set(bar, m ? hit('', m.kind, `${T(trickSays[m.kind], m.who)} ${Math.max(1, Math.ceil((m.until - now) / 1000))}`) : round.said ? hit(round.said.cls, round.said.kind, round.said.text) : round.offer ? `<span class="hit good"><b>${T('Pick your power!')}</b></span>` : `<span class="beads" role="img" aria-label="${T('{0} of {1} words in a row', run, Fight.NEED)}">${Array.from({ length: Fight.NEED }, (_, i) => `<i class="${i < run ? 'f' : ''}"></i>`).join('')}</span>${badges}`);
+  const pick = $('#choose'); pick.hidden = !round.offer; pick.parentNode.classList.toggle('picking', !!round.offer);
+  if (set(pick, round.offer ? round.offer.map(k => `<button class="${Fight.tricks.includes(k) ? 'trick' : 'help'}" data-act="power" data-power="${k}">${Art.power(k)}<b>${T(Fight.names[k])}</b><span>${T(Fight.does[k])}</span></button>`).join('') : '') && round.offer) Fx.anim(pick, [{ transform: 'scale(.7)' }, { transform: 'scale(1.04)', offset: .7 }, { transform: 'none' }], { duration: 320 });
+  const svg = $('.board'), old = $('.mal:not(.gone)', svg), at = i => [i % round.size, Math.floor(i / round.size)], NS = 'http://www.w3.org/2000/svg';
+  if (m && !old && m.kind !== 'spin') {
+    const g = document.createElementNS(NS, 'g'), s = round.size; g.setAttribute('class', `mal m-${m.kind} ${news ? 'new' : ''}`);
+    g.innerHTML = m.kind === 'cat' ? Art.cat(m.cat, 'happy').replace('<svg class="cat"', `<svg class="cat" x="${s * .19}" y="${s * .22}" width="${s * .62}" height="${s * .724}"`) : m.cells.map((c, i) => { const [x, y] = at(c); return `<g class="one" style="--i:${i};transform-origin:${x + .5}px ${y + .5}px">${m.kind === 'knots' ? `<rect x="${x + .06}" y="${y + .05}" width=".88" height=".88" rx=".24" fill="#4a2c35" opacity=".28"/>${Art.onCell('bow', x, y, .0104)}` : Art.onCell('fog', x, y, .0138)}</g>`; }).join('');
+    svg.append(g);
+  }
+  const tip = round.tip && String(round.tip.cell), ring = $('.tipring', svg);
+  if ((ring?.dataset.c || null) !== (tip || null)) { ring?.remove(); if (tip) { const [x, y] = at(+tip), r = document.createElementNS(NS, 'rect'); Object.entries({ class: 'ring tipring', x: x + .07, y: y + .06, width: .86, height: .86, rx: .24, 'data-c': tip }).forEach(([k, v]) => r.setAttribute(k, v)); svg.append(r); } }
+  svg.classList.toggle('goldnext', !!round.golden);
+}
 function bindBoard() {
   const svg = $('.board');
   let last = null;
@@ -336,10 +420,12 @@ function bindBoard() {
   const touches = i => Core.neighbours(round.size)[round.sel.at(-1)].includes(i);
   svg.onpointerdown = e => {
     if (last || swinging() < .6) return; // the letters are still on their way
+    if (round.mal?.kind === 'cat') { e.preventDefault(); return tickle(e); }
     e.preventDefault(); try { svg.setPointerCapture(e.pointerId); } catch {}
     last = { id: e.pointerId, x: e.clientX, y: e.clientY };
     const i = at(e.clientX, e.clientY);
     round.moved = false; round.tap = false;
+    if (tied(i)) { Sound.play('again'); Fx.shake($('.mal')); return select([]); }
     if (i < 0) return select([]);
     if (round.sel.length && i === round.sel.at(-1)) round.tap = true;
     else if (round.sel.length && !round.sel.includes(i) && touches(i)) select([...round.sel, i]);
@@ -351,7 +437,7 @@ function bindBoard() {
     const dx = e.clientX - last.x, dy = e.clientY - last.y, n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 8));
     for (let k = 1; k <= n; k++) {
       const i = at(last.x + dx * k / n, last.y + dy * k / n), s = round.sel;
-      if (i < 0 || i === s.at(-1)) continue;
+      if (i < 0 || i === s.at(-1) || tied(i)) continue;
       if (s.length > 1 && i === s.at(-2)) { select(s.slice(0, -1)); round.moved = true; }
       else if (!s.includes(i) && touches(i)) { select([...s, i]); round.moved = true; }
     }
@@ -376,10 +462,10 @@ addEventListener('keydown', e => {
   if (/^[a-z]+$/.test(letter)) typed = (round.sel.length ? '' : typed) + letter;
   else if (e.key === 'Backspace') typed = typed.slice(0, -1);
   else if (e.key === 'Escape') typed = '';
-  else if (e.key === 'Enter' && typed) { e.preventDefault(); const w = typed; typed = ''; return submit(w, Core.pathFor(round.letters, round.size, w)); }
+  else if (e.key === 'Enter' && typed) { e.preventDefault(); const w = typed; typed = ''; return submit(w, Core.pathFor(loose(), round.size, w)); }
   else return;
   round.sel = [];
-  trace($('.board'), typed ? Core.pathFor(round.letters, round.size, typed) || [] : [], round.size);
+  trace($('.board'), typed ? Core.pathFor(loose(), round.size, typed) || [] : [], round.size);
   Sound.play('letter', Math.max(0, typed.length - 1));
   say(typed.toUpperCase(), 'live');
 });
@@ -390,18 +476,19 @@ function tickRound() {
   if (c.textContent !== mmss(left)) { c.textContent = mmss(left); if (left && left <= 10) { Sound.play('tick', left); Fx.anim($('#timer'), [{ transform: 'scale(1.14)' }, { transform: 'none' }]); } }
   $('#timer').classList.toggle('late', left <= 10); document.body.classList.toggle('hurry', left <= 10 && left > 0);
   Sound.heat(left <= 10 ? 2 : left <= round.secs / 2 ? 1 : 0); Sound.rush(ms / 1000);
+  if (round.special === 'fight') fightTick();
   if (view === 'round') cast.alone($('.buddy .cat'), left, round.lastAt || round.endAt - round.secs * 1000);
   if (!left) endRound();
 }
 function record(r, extra = {}, shared = null, strike = false) {
-  const boost = w => r.special && Core.boosted(r, w) ? 2 : 1;
+  const more = w => (r.special && Core.boosted(r, w) ? 1 : 0) + (r.au?.includes(w) ? 1 : 0);
   Core.use(langOf(r));
   const cells = Array(r.size ** 2).fill(0);
   r.words.forEach(([, , p]) => p?.forEach(i => cells[i]++));
   const easy = Core.commonOn(r.letters, r.size), mine = new Set(r.words.map(w => w[0]));
   return { kind: r.kind, lang: langOf(r), t: Date.now(), size: r.size, secs: r.secs, letters: r.letters, cells,
     used: Math.max(Math.min(30, r.secs), Math.min(r.secs, Math.round(r.secs - Math.max(0, r.endAt - Date.now()) / 1000))),
-    score: r.words.reduce((s, [w]) => s + Core.worth(w, shared, strike) * boost(w), 0), rules: 2, ...(r.special ? { special: r.special, gold: r.gold } : {}),
+    score: r.words.reduce((s, [w]) => s + Core.worth(w, shared, strike, more(w)), 0), rules: 2, ...(r.special ? { special: r.special, gold: r.gold } : {}), ...(r.au?.length ? { au: r.au } : {}),
     w: r.words.map(([w, s]) => [w, s, !shared ? 0 : !shared.has(w) ? 2 : strike ? 1 : 0]), common: [easy.filter(w => mine.has(w)).length, easy.length], ...extra };
 }
 // Time ran out with a word half made: the board stays a moment under a "Too late!" tag, then the next screen comes.
@@ -462,7 +549,7 @@ new MutationObserver(() => { if (!$('#meaning').hidden && !tellable().length) cl
 
 /* ---------- Results of one round ---------- */
 function wordButtons(list, shared = null, strike = false, hide = false, rule = null) {
-  return list.map(w => { const star = rule?.special && Core.boosted(rule, w), base = Core.points(w), p = Core.worth(w, shared, strike) * (star ? 2 : 1), twice = shared && !shared.has(w); return `<button data-word="${esc(w)}" aria-pressed="false" class="${!hide && !p ? 'dead' : tone(w) + (twice && !hide ? ' twice' : '')}">${word(w)}${hide ? '' : `<i>${star && p ? '<em>★</em> ' : ''}${p > base ? `<em>${base} × ${p / base} =</em> ` : ''}${p}</i>`}</button>`; }).join('');
+  return list.map(w => { const star = rule?.special && Core.boosted(rule, w) || !!rule?.au?.includes(w), base = Core.points(w), p = Core.worth(w, shared, strike, star ? 1 : 0), twice = shared && !shared.has(w); return `<button data-word="${esc(w)}" aria-pressed="false" class="${!hide && !p ? 'dead' : tone(w) + (twice && !hide ? ' twice' : '')}">${word(w)}${hide ? '' : `<i>${star && p ? '<em>★</em> ' : ''}${p > base ? `<em>${base} × ${p / base} =</em> ` : ''}${p}</i>`}</button>`; }).join('');
 }
 const byValue = (a, b) => b.length - a.length || (a < b ? -1 : 1);
 // shared: words found by more than one player, or null when one person played.
@@ -647,32 +734,36 @@ function fireworks(n, x, y, ease = 1, loud = ease) {
      the lowest total up, until two are left. Who of those has won is only seen with the winner's name.
    plain: for a player alone, everything is counted in the open.
    The show keeps its own state, so the screen can be redrawn in the middle (another language, a new name). */
+const gain = (x, pid) => x[1].includes(pid) ? x[2] + (x[2] && x[4]?.includes(pid) ? Core.points(x[0]) : 0) : 0;
+const times = (x, pid) => Math.round(gain(x, pid) / Core.points(x[0])); // 2 or 3 when it counts double or triple
 const sceptres = n => n ? `<span class="scs" role="img" aria-label="${plural(n, 'sceptre')}">${Array.from({ length: Math.min(n, 4) }, () => Art.sceptre(true)).join('')}</span>` : '';
 let show = null;
 let toldAt = 0;
-function endShow() { if (show) { clearTimeout(show.timer); show = null; } }
+function endShow() { document.body.classList.remove('counting'); if (show) { clearTimeout(show.timer); show = null; } }
 // What a round adds to the reveal.
-function logOf(t, ids, n) {
+// Its last part names those for whom the word was golden: they get its plain points once more.
+function logOf(t, ids, n, golden = () => false) {
   const by = new Map();
   t.players.forEach((p, i) => p.words.forEach(w => by.set(w, [...(by.get(w) || []), ids[i]])));
-  return [...by].map(([w, who]) => [w, who, t.value[w], n]);
+  return [...by].map(([w, who]) => { const au = who.filter(id => golden(id, w)); return [w, who, t.value[w], n, ...(au.length ? [au] : [])]; });
 }
 // players: [{ pid, name, cat, total, got }], got being the sceptres they have. done runs when the winner is to be shown.
 function startShow(players, log, l, done, { kind = 'plain', title } = {}) {
-  const list = Core.revealOrder(log), pace = Core.revealPace(list.length, { round: 24, last: 30 }[kind]), secret = kind === 'last', sums = {}, counts = {}, top = Math.max(1, ...players.map(p => p.total));
-  players.forEach(p => { counts[p.pid] = 0; sums[p.pid] = p.total - log.reduce((s, x) => s + (x[1].includes(p.pid) ? x[2] : 0), 0); });
-  if (kind === 'round') players = players.map(p => ({ ...p, total: log.reduce((s, x) => s + (x[1].includes(p.pid) ? x[2] : 0), 0) }));
+  const list = Core.revealOrder(log), pace = Core.revealPace(list.length, { round: 24, last: 30 }[kind]).map((s, i) => s + [0, .15, .45, .8, 1.2][Math.max(0, Math.min(8, list[i][0].length) - 4)]), // the longer a word, the longer it stays
+    secret = kind === 'last', sums = {}, counts = {}, top = Math.max(1, ...players.map(p => p.total));
+  players.forEach(p => { counts[p.pid] = 0; sums[p.pid] = p.total - log.reduce((s, x) => s + gain(x, p.pid), 0); });
+  if (kind === 'round') players = players.map(p => ({ ...p, total: log.reduce((s, x) => s + gain(x, p.pid), 0) }));
   const names = who => who.map(id => players.find(p => p.pid === id)?.name).filter(Boolean).map(esc).join(', ');
   const stopped = {}; let lift = .3, won = null; // for the last round: who has stopped, and how high the others are
   const height = pid => secret ? (stopped[pid]?.h ?? lift).toFixed(3) : (Math.max(0, sums[pid]) / top).toFixed(3), tower = pid => app.querySelector(`.tower[data-pid="${pid}"]`);
   const chip = x => `<li class="${x[2] ? tone(x[0]) : 'dead'}">${word(x[0], l)}</li>`;
-  const s = show = { i: 0, timer: 0, hush: false };
+  const s = show = { i: 0, timer: 0, hush: false }; document.body.classList.add('counting'); gauge('count'); // the room holds still, so that the count runs smoothly
   const later = (ms, f) => { clearTimeout(s.timer); s.timer = setTimeout(() => { if (show === s) f(); }, ms); };
   const kick = () => s.hush ? T('And the winner is…') : s.climb ? T('The final climb') : title?.() || T('The big reveal');
   const sum = pid => secret ? stopped[pid]?.total ?? '?' : sums[pid], under = pid => secret ? stopped[pid] ? T('Place {0}', stopped[pid].place) : '' : plural(counts[pid], 'word');
   const spoils = () => { const win = players.filter(p => won.includes(p.pid)), more = win.length === 1 && win[0].got; return won.length ? `${banner1(win.length > 1 ? win.length > 3 ? T('{0} winners this round', win.length) : T('{0} share the round', win.map(p => p.name).join(T(' and '))) : T('{0} wins the round', win[0].name))}<p class="crownline">${Art.sceptre()}<b>${win.length > 1 ? T('A sceptre each!') : more ? T('Sceptre number {0} for {1}!', more + 1, esc(win[0].name)) : T('A sceptre for {0}!', esc(win[0].name))}</b></p>` : `<h1 class="slam">${T('Nobody scored')}</h1>`; };
   s.html = () => `<div class="reveal ${s.hush ? 'hush' : ''} ${secret ? 'secret' : ''} ${won ? 'awarded' : ''}"><div class="spot">${won ? spoils() : `<p class="kick">${kick()}</p><div class="bigword"></div>`}<ul class="words trail">${won || s.climb ? '' : list.slice(Math.max(0, s.i - 9), Math.max(0, s.i - 1)).reverse().map(chip).join('')}</ul></div>
-    <div class="towers ${players.length > 4 ? 'many' : ''}">${players.map(p => `<div class="tower ${p.cats ? 'team' : ''} ${won?.includes(p.pid) ? 'on' : ''}" data-pid="${p.pid}" style="--c:${p.color || Art.at(p.cat).scarf};--h:${height(p.pid)}">${p.cats ? `<div class="pack">${p.cats.map(([c, wore, look]) => Art.cat(c, 'idle', wore, look)).join('')}</div>` : Art.cat(p.cat, 'idle', p.wore, p.look)}${won?.includes(p.pid) ? `<span class="held">${Art.sceptre()}</span>` : ''}<div class="block"><span class="big sum">${sum(p.pid)}</span><b>${esc(p.name)}</b><span class="count-w">${under(p.pid)}</span>${sceptres((p.got || 0) + (won?.includes(p.pid) ? 1 : 0))}</div></div>`).join('')}</div>
+    <div class="towers ${players.length > 4 ? 'many' : ''}">${players.map(p => `<div class="tower ${p.cats ? 'team' : ''} ${won?.includes(p.pid) ? 'on' : ''}" data-pid="${p.pid}" style="--c:${p.color || Art.at(p.cat).scarf};--h:${height(p.pid)}"><div class="lift">${p.cats ? `<div class="pack">${p.cats.map(([c, wore, look]) => Art.cat(c, 'idle', wore, look)).join('')}</div>` : Art.cat(p.cat, 'idle', p.wore, p.look)}${won?.includes(p.pid) ? `<span class="held">${Art.sceptre()}</span>` : ''}<div class="block"><span class="big sum">${sum(p.pid)}</span><b class="sewn" style="--n:${Math.max(4, [...p.name].length)}">${esc(p.name)}</b><span class="count-w">${under(p.pid)}</span>${sceptres((p.got || 0) + (won?.includes(p.pid) ? 1 : 0))}</div></div></div>`).join('')}</div>
     <div class="row"><button class="btn line" data-act="skip">${kind === 'round' ? won ? T('Go on') : T('Skip to the sceptre') : T('Skip to the winner')}</button></div></div>`;
   const paint = pid => { const t = tower(pid); if (!t) return; t.style.setProperty('--h', height(pid)); $('.sum', t).textContent = sum(pid); $('.count-w', t).textContent = under(pid); };
   // Whoever found the word: their step lights up in their colour, with the points above their head.
@@ -682,14 +773,14 @@ function startShow(players, log, l, done, { kind = 'plain', title } = {}) {
     const [w, who, worth] = x, only = players.length > 1 && who.length === 1, sec = pace[s.i], big = $('.bigword'), trail = $('.trail');
     if (s.i && trail) { trail.insertAdjacentHTML('afterbegin', chip(list[s.i - 1])); if (trail.children.length > 8) trail.lastChild.remove(); }
     s.i++;
-    who.forEach(pid => { sums[pid] += worth; counts[pid]++; });
+    who.forEach(pid => { sums[pid] += gain(x, pid); counts[pid]++; });
     if (big) big.innerHTML = `${pop(Core.show(w, l).toUpperCase(), worth ? 'good' : 'lost')}<p class="sr">${names(who)}${secret ? '' : `, +${worth}`}</p>`;
     unlight(); $('.towers')?.classList.toggle('lit', sec > .45); // a quick list would flicker, so there the others stay bright
     Sound.heat(s.i / list.length > .75 ? 2 : s.i / list.length > .35 ? 1 : 0);
     if (!worth) Sound.play('snip'); else if (last <= 6 || sec > .7) Sound.play('word', fuss(w)); else Sound.play('score', Math.floor(s.i / list.length * 12));
     who.forEach(pid => {
       paint(pid); const t = tower(pid), cat = t && $('.cat', t); if (!cat) return;
-      t.classList.add('on'); t.insertAdjacentHTML('afterbegin', `<span class="bub ${worth ? '' : 'none'}">${secret ? worth ? '!' : '×' : `+${worth}${only && worth ? ' <i>×2</i>' : ''}`}</span>`);
+      t.classList.add('on'); t.firstChild.insertAdjacentHTML('afterbegin', `<span class="bub ${worth ? '' : 'none'}">${secret ? worth ? '!' : '×' : `+${gain(x, pid)}${times(x, pid) > 1 ? ` <i class="${times(x, pid) > (only ? 2 : 1) ? 'au' : ''}">×${times(x, pid)}</i>` : ''}`}</span>`);
       t.querySelectorAll('.cat').forEach(cat => mood(cat, !worth ? 'sad' : only && worth >= 6 ? 'love' : 'happy', Math.max(500, sec * 900))); if (!secret) Fx.anim($('.sum', t), [{ transform: 'scale(1.5)' }, { transform: 'none' }], { duration: 260 });
       if (sec > .3 && worth) { const [a, b] = Fx.mid(cat); Fx.burst(a, b, only ? 8 : 4, [(q => q.color || Art.at(q.cat).scarf)(players.find(p => p.pid === pid)), '#fffaf0'], ['pom', 'scrap'], .6); }
     });
@@ -698,7 +789,7 @@ function startShow(players, log, l, done, { kind = 'plain', title } = {}) {
     if (worth && w.length > 6) { Fx.shake($('.towers'), 6); app.querySelectorAll('.tower .cat').forEach((c, i) => Fx.anim(c, [{ transform: 'none' }, { transform: `translateY(-${w.length > 7 ? 1.9 : 1}em) rotate(${i % 2 ? 7 : -7}deg)` }, { transform: 'none' }], { duration: 520, delay: i * 50, easing: 'ease-out' })); }
     if (last === 1) later(sec * 1000, after); else later(sec * 1000, step);
   }
-  const addUp = () => { unlight(); while (s.i < list.length) { const x = list[s.i++]; x[1].forEach(pid => { sums[pid] += x[2]; counts[pid]++; }); } };
+  const addUp = () => { unlight(); while (s.i < list.length) { const x = list[s.i++]; x[1].forEach(pid => { sums[pid] += gain(x, pid); counts[pid]++; }); } };
   const after = () => kind === 'round' ? award() : secret ? climb() : hush();
   // The round's winner is given a sceptre, which comes down turning into their paw.
   function award() {
@@ -742,6 +833,10 @@ function startShow(players, log, l, done, { kind = 'plain', title } = {}) {
     later(2900, done);
   }
   s.skip = () => { if (s.hush) return; clearTimeout(s.timer); clearInterval(s.notes); if (kind !== 'round') hush(); else if (won) done(); else award(); };
+  setTimeout(() => { // the numbers to come are sewn while the title shows
+    const jobs = [...app.querySelectorAll('.tower')].flatMap(t => { const c = getComputedStyle(t).getPropertyValue('--c'), sum = $('.sum', t), n = $('.count-w', t); return [...(sum ? Sew.ready(sum, c, '0123456789') : []), ...(n ? Sew.ready(n, c, '0123456789' + [...new Set(plural(1, 'word') + plural(2, 'word'))].join('').replace(/\d/g, '')) : [])]; });
+    const go = () => { const t0 = performance.now(); while (jobs.length && performance.now() - t0 < 7) jobs.shift()(); if (jobs.length && show === s) setTimeout(go, 9); }; go();
+  }, 60);
   later(1500, step);
 }
 /* ---------- The crowning ----------
@@ -824,6 +919,7 @@ function passCrown(rows) {
 const specials = {
   gold: { name: 'Golden letter', long: 'Every word that goes through the golden letter counts double!', short: 'Golden letter: words through it count double' },
   flash: { name: 'Lightning round', long: 'Half the time, and every word counts double!', short: 'Lightning round: every word counts double' },
+  fight: { name: 'Wool fight', long: 'A word of 6 letters, or 6 good words in a row, gives you a power!', short: 'Wool fight' },
   big: { name: 'Giant board', long: 'Five by five letters, for longer words!', short: 'Giant board' },
 };
 // Two teams: every crown comes down on the winning side at once.
@@ -846,11 +942,11 @@ function goldenCell(letters, size) {
 }
 function newRound(h) {
   if (h.base) Object.assign(h, h.base);
-  const kind = h.coop ? Coop.kind(h.level, h.extra, h.size) : h.extra ? Core.special(h.round + 1, h.rounds, h.past ||= [], h.size) : ''; (h.past ||= []).push(kind);
+  const kind = h.coop ? Coop.kind(h.level, h.extra, h.size) : h.fight ? 'fight' : h.extra ? Core.special(h.round + 1, h.rounds, h.past ||= [], h.size, Math.random, h.seats.length > 1) : '', told = h.fight && !h.coop && h.round > 0; (h.past ||= []).push(kind);
   h.base = { secs: h.secs, size: h.size };
   if (kind === 'flash') h.secs = Math.max(Math.min(30, h.secs), Math.round(h.secs / 2)); if (kind === 'big') h.size = 5;
   const letters = Core.board(h.size);
-  Object.assign(h, { phase: 'count', round: h.round + 1, letters, special: kind, gold: kind === 'gold' ? goldenCell(letters, h.size) : -1, until: Date.now() + (kind || h.coop ? 9000 : 4000), res: {}, dup: [], awards: [] });
+  Object.assign(h, { phase: 'count', round: h.round + 1, letters, special: kind, gold: kind === 'gold' ? goldenCell(letters, h.size) : -1, until: Date.now() + ((kind || h.coop) && !told ? 9000 : 4000), res: {}, dup: [], awards: [], hits: [], more: {} });
   if (h.coop) Object.assign(h, { goal: Coop.goal(h, h.seats.length), have: 0, passed: null, back: false, spare: 0 });
 }
 
@@ -898,10 +994,10 @@ async function host(saved, placed) {
 }
 function sendHost() {
   const { h } = party;
-  if (h.phase === 'count' || h.phase === 'play') h.rem = Math.max(0, h.until - Date.now());
+  if (h.phase === 'count' || h.phase === 'play') h.rem = Math.max(h.phase === 'play' ? -60000 : 0, h.until - Date.now()); // below zero, only those who won extra time are still playing
   const { until, names, totals, log, cats = {}, base, past, awards, looks = {}, told, got, best, ...rest } = h; // log stays here: it is long, and it is a secret
   h.crowns = rest.crowns = h.seats.map(crownsOf);
-  party.room?.set({ h: { ...rest, big: !party.playing, letters: h.letters.join(','), cats: h.seats.map(p => cats[p] ?? 0), sides: h.seats.map(p => sideOf(h, p)), best: h.seats.map(p => (h.best || []).includes(idOf(h, p)) ? 1 : 0), res: h.seats.map(p => [p, h.res[p]?.score || 0, totalOf(h, p), wordsOf(h, p), h.wore?.[p] || 0]), dup: `${(h.dup || []).join(',')},`.slice(0, party.playing ? 1100 : 2300).replace(/,[^,]*$/, '') } });
+  party.room?.set({ h: { ...rest, big: !party.playing, letters: h.letters.join(','), cats: h.seats.map(p => cats[p] ?? 0), sides: h.seats.map(p => sideOf(h, p)), more: h.seats.map(p => h.more?.[p] || 0), best: h.seats.map(p => (h.best || []).includes(idOf(h, p)) ? 1 : 0), res: h.seats.map(p => [p, h.res[p]?.score || 0, totalOf(h, p), wordsOf(h, p), h.wore?.[p] || 0]), dup: `${(h.dup || []).join(',')},`.slice(0, party.playing ? 1100 : 2300).replace(/,[^,]*$/, '') } });
   Local.set('host', { saved: Date.now(), code: party.code, playing: party.playing, h });
 }
 const players = () => {
@@ -917,12 +1013,15 @@ function hostRoom() {
     if (!h.seats.includes(pid) && h.seats.length < 8) { h.seats.push(pid); h.totals[pid] = 0; { const n = h.seats.filter(x => x !== pid).reduce((s, x) => s + sideOf(h, x), 0); (h.sides ||= {})[pid] = n * 2 < h.seats.length - 1 ? 1 : 0; } changed = true; setTimeout(() => { if (!party?.h) return; Sound.play('join', party.h.cats[pid]); const seat = app.querySelector(`[data-pid="${pid}"]`); if (seat) { Fx.at(seat, 24); const all = [...app.querySelectorAll('.seat[data-pid]')]; all.forEach((s, i) => setTimeout(() => mood($('.cat', s), s === seat ? 'love' : 'happy', 1400), Math.abs(i - all.indexOf(seat)) * 90)); if (!party.playing) { const [x, y] = Fx.mid($('.cat', seat)); Fx.float(x, y - 50, T('Hi, {0}!', esc(party.h.names[pid])), 'streak'); } } }, 60); }
     if (h.seats.includes(pid)) { h.names[pid] = clean(p.name) || T('Player'); { const want = Math.round(num(p.cat, 0, Art.cats.length - 1, 0)), taken = h.seats.filter(x => x !== pid).map(x => h.cats[x]); let c = want; while (taken.includes(c)) c = nextCat(c); /* the next free one, cat for cat and dog for dog */ if (h.cats[pid] === undefined || (h.phase === 'lobby' && h.cats[pid] !== c)) { h.cats[pid] = c; changed = true; } } { const look = lookOf(p.look); if (JSON.stringify(h.looks?.[pid]) !== JSON.stringify(look)) { (h.looks ||= {})[pid] = look; party.painted = h.phase === 'lobby' ? '' : party.painted; if (look.some(Boolean)) setTimeout(() => cast.admire(pid), 700); } } if (h.phase === 'lobby' && (p.tm === 0 || p.tm === 1) && p.tm !== sideOf(h, pid)) { h.sides[pid] = p.tm; changed = true; } reacted(pid, p.rx); bragged(pid, p.bg); }
     if (p.r === h.round && typeof p.words === 'string') {
+      (party.au ||= {})[pid] = String(p.au || '').slice(0, 600).split(',').filter(Boolean);
+      if (h.special === 'fight' && h.phase === 'play' && Date.now() < h.until && Array.isArray(p.pw)) for (const k of Fight.take(party.ref, pid, p.pw.slice(0, 40))) changed = helped(pid, k) || changed;
       const before = (party.words[pid] || []).length, list = party.words[pid] = p.words.slice(0, 2000).split(',').filter(Boolean);
       if (h.phase === 'play' && before && list.length > before || h.phase === 'play' && !before && list.length === 1) pounced(pid, list.at(-1));
     }
   }
   if (h.phase === 'lobby') { const n = h.seats.length; h.seats = h.seats.filter(p => here.has(p)); changed ||= n !== h.seats.length; }
   if (h.coop && h.phase === 'play') together();
+  if (h.special === 'fight' && h.phase === 'play') changed = tricksLand(here) || changed;
   if (changed) sendHost();
   const ask = `${h.phase}:${h.round}:${h.t0}`;
   if (['lobby', 'results', 'final'].includes(h.phase) && h.seats.some(p => here.get(p)?.go === ask)) return hostNext();
@@ -952,7 +1051,7 @@ function hostNext() {
   } else {
     Core.use(h.lang); if (h.phase === 'lobby') { h.duel = !h.coop && bothSides(h); if (h.coop) Object.assign(h, { level: 1, lives: Coop.LIVES, passed: null, reached: null }); } else if (h.coop && h.passed) h.level++;
     newRound(h);
-    party.words = {};
+    party.words = {}; party.au = {}; party.ref = Fight.fresh(); party.under = {};
   }
   sendHost(); party.painted = ''; hostPaint();
 }
@@ -962,11 +1061,12 @@ function hostScore() {
   const { h } = party, ids = duel(h) ? ['t0', 't1'] : h.seats, list = p => party.words[p] || [];
   const t = Core.tally(duel(h) ? [0, 1].map(k => h.seats.filter(p => sideOf(h, p) === k).flatMap(list)) : h.seats.map(list), h.letters, h.size, h.strike, w => Core.boosted(h, w));
   const mine = p => [...new Set(list(p))].filter(w => t.value[w] !== undefined);
+  const au = golden(id => duel(h) ? h.seats.filter(p => 't' + sideOf(h, p) === id) : [id]); t.players.forEach((x, i) => { x.score += x.words.reduce((s, w) => s + (au(ids[i], w) && t.value[w] ? Core.points(w) : 0), 0); });
   h.seats.forEach((p, i) => { h.res[p] = { score: t.players[duel(h) ? sideOf(h, p) : i].score, n: mine(p).length }; });
   ids.forEach((id, i) => { h.totals[id] = (h.totals[id] || 0) + t.players[i].score; });
   h.awards = cast.awards(h.seats.map(p => ({ pid: p, words: mine(p) })), h.secs);
   h.dup = t.shared;
-  (h.log ||= []).push(...logOf(t, ids, h.round));
+  (h.log ||= []).push(...logOf(t, ids, h.round, au));
   party.valid = t.players.map(p => p.words);
   h.phase = 'results'; h.best = [];
   if (h.round < h.rounds && ids.length > 1) { // each round but the last is counted at once, and its winner gets a sceptre
@@ -978,7 +1078,7 @@ function hostScore() {
 // Everyone together: the words of the whole table, each counted once, against the goal of the level.
 function together() {
   const { h } = party; if (party.memoOf !== h.round) { party.memoOf = h.round; party.memo = {}; }
-  Core.use(h.lang); h.have = Coop.count(Object.values(party.words), h, party.memo);
+  Core.use(h.lang); h.have = Coop.count(Object.values(party.words), h, party.memo, goldNow());
   if (h.have < h.goal) return;
   // The goal is reached: the level ends here, and a quick table wins a ball of wool back.
   h.spare = Math.max(0, h.until - Date.now()) / 1000 / h.secs; h.phase = 'collect'; h.until = Date.now() + 2500;
@@ -987,7 +1087,7 @@ function together() {
 function coopScore() {
   const { h } = party, list = p => party.words[p] || []; Core.use(h.lang);
   const t = Core.tally([h.seats.flatMap(list)], h.letters, h.size, false, w => Core.boosted(h, w)), mine = p => [...new Set(list(p))].filter(w => t.value[w] !== undefined);
-  h.have = t.players[0].score; h.passed = h.have >= h.goal;
+  goldNow().forEach(w => { if (t.value[w]) t.value[w] += Core.points(w); }); h.have = t.players[0].words.reduce((s, w) => s + t.value[w], 0); h.passed = h.have >= h.goal;
   h.back = h.passed && h.spare > .4 && h.lives < Coop.LIVES; h.lives += h.back ? 1 : h.passed ? 0 : -1;
   h.seats.forEach(p => { const m = mine(p), score = m.reduce((s, w) => s + t.value[w], 0); h.res[p] = { score, n: m.length }; h.totals[p] = (h.totals[p] || 0) + score; });
   h.awards = cast.awards(h.seats.map(p => ({ pid: p, words: mine(p) })), h.secs).slice(0, 2);
@@ -998,8 +1098,8 @@ const coopResults = h => `<h1 class="slam">${h.passed ? T('Level {0} done!', h.l
 const coopFinal = h => `<h1 class="slam">${h.reached?.level ? T('{0} done together!', plural(h.reached.level, 'level')) : T('Next time you’ll make it!')}</h1>${h.reached?.record ? `<p class="crownline"><b>${T('A new record for the house!')}</b></p>` : Coop.best() ? `<p>${T('The house record is {0}.', plural(Coop.best().level, 'level'))}</p>` : ''}<div class="crowd allin">${h.seats.map(p => `<div data-pid="${p}">${Art.cat(h.cats[p], 'love', crownsOf(p), h.looks?.[p])}<b>${esc(h.names[p])}</b><br>${plural(wordsOf(h, p), 'word')}</div>`).join('')}</div>`;
 function hostTick() {
   const { h } = party, now = Date.now();
-  if (h.phase === 'count' && now >= h.until) { h.phase = 'play'; h.until = now + h.secs * 1000; sendHost(); if (!party.playing) Sound.play('go'); }
-  else if (h.phase === 'play' && now >= h.until) { h.phase = 'collect'; h.until = now + 4000; sendHost(); if (!party.playing) Sound.play('over'); document.body.classList.remove('hurry'); cast.stop(); return hostRoom(); }
+  if (h.phase === 'count' && now >= h.until) { h.phase = 'play'; h.until = now + h.secs * 1000; sendHost(); if (Net.tv) setTimeout(() => gauge('play'), 3000); if (!party.playing) Sound.play('go'); }
+  else if (h.phase === 'play' && now >= h.until + overtime(h)) { h.phase = 'collect'; h.until = now + 4000; sendHost(); if (!party.playing) Sound.play('over'); document.body.classList.remove('hurry'); cast.stop(); return hostRoom(); }
   else if (h.phase === 'collect' && now >= h.until) return hostScore();
   else if ((h.phase === 'play' || h.phase === 'count') && now - (party.sent || 0) > 1000) { party.sent = now; sendHost(); }
   hostPaint();
@@ -1015,6 +1115,60 @@ function teamFinal() {
 const goWord = h => !h.lives ? T('See how far you got') : h.passed ? T('Next level') : T('Try again');
 function qr(text) { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); }
 // A player found a word: their cat jumps on the big screen. The word itself stays secret.
+// Golden words. A player can't have more of them than they used golden powers.
+const goldOf = p => (party.au?.[p] || []).slice(0, party.ref?.golden[p] || 0).filter(w => (party.words[p] || []).includes(w));
+const golden = who => (id, w) => who(id).some(p => goldOf(p).includes(w));
+const goldNow = () => [...new Set(party.h.seats.flatMap(goldOf))];
+// Extra time that somebody won: the round ends for everyone else, and they play on for a few seconds.
+const overtime = h => Math.max(0, ...Object.values(h.more || {})) * 1000;
+
+/* ---------- Wool fight: on the big screen ---------- */
+const fightSays = { knots: '{0} ties up {1}!', fog: '{0} sends fog to {1}!', cat: '{0} sits on the board! Poor {1}!', spin: '{0} makes {1}’s head spin!', time: '{0} wins 5 seconds!', golden: '{0} has a golden word!', shield: '{0} takes a shield!' };
+function fightSay(text, kind) {
+  const el = $('.fightsay'); if (!el) return;
+  el.innerHTML = `<span class="hit ${Fight.tricks.includes(kind) ? '' : 'good'}">${Art.power(kind)}<b>${text}</b></span>`; Fx.anim(el.firstChild, [{ transform: 'scale(.4)' }, { transform: 'scale(1.08)', offset: .7 }, { transform: 'none' }], { duration: 380 });
+  clearTimeout(fightSay.t); fightSay.t = setTimeout(() => { if (el.isConnected) el.innerHTML = ''; }, 3600);
+}
+// A player used a power for themselves. True when the other devices should know.
+function helped(pid, kind) {
+  const { h, ref } = party; if (kind === 'time') h.more = { ...ref.more };
+  const el = !party.playing && app.querySelector(`.seat[data-pid="${pid}"] .cat`);
+  if (el && fightSays[kind]) { const [x, y] = Fx.mid(el); fightSay(T(fightSays[kind], esc(h.names[pid])), kind); Fx.float(x, y - 40, Art.power(kind), 'face'); Fx.burst(x, y - 20, 12, ['#ffdf5e', '#fffaf0'], ['star'], .7); mood(el, 'love', 1300); Sound.play('join', h.cats[pid]); }
+  return kind === 'time';
+}
+// The tricks that are waiting land on someone. True when there were any.
+function tricksLand(here) {
+  const { h, ref } = party; if (Date.now() >= h.until - 1500) return false;
+  const news = Fight.land(ref, Date.now(), from => h.coop ? [] : h.seats.filter(p => p !== from && here.has(p) && !(duel(h) && sideOf(h, p) === sideOf(h, from))));
+  if (!news.length) return false;
+  h.hits = [...(h.hits || []), ...news.map(x => [x.id, x.to, x.from, x.kind, x.blocked ? 1 : 0, h.names[x.from]])].slice(-12);
+  if (!party.playing) news.forEach(throwWool);
+  return true;
+}
+// A ball of wool flies from one companion to the other, and lands on their head or bounces off their shield.
+function throwWool({ to, from, kind, blocked }) {
+  const { h } = party, cat = p => app.querySelector(`.seat[data-pid="${p}"] .cat`), a = cat(from), b = cat(to); if (!a || !b) return;
+  const p0 = Fx.mid(a), p1 = Fx.mid(b), top = Math.min(p0[1], p1[1]) - innerHeight * .2, ms = Fx.still.matches ? 0 : 800, size = b.getBoundingClientRect().width * .6, at = u => [p0[0] + (p1[0] - p0[0]) * u, (1 - u) ** 2 * p0[1] + 2 * u * (1 - u) * top + u * u * (p1[1] - size * .4)];
+  mood(a, 'laugh', 2200); Sound.play('swish'); fightSay(T(blocked ? '{1}’s shield stops {0}!' : fightSays[kind], esc(h.names[from]), esc(h.names[to])), blocked ? 'shield' : kind);
+  const ball = document.createElement('div'); ball.className = 'thrown'; ball.innerHTML = Art.power(kind); ball.style.width = size + 'px'; document.body.append(ball);
+  const steps = Array.from({ length: 17 }, (_, i) => { const [x, y] = at(i / 16); return { transform: `translate(${x - size / 2}px,${y - size / 2}px) rotate(${(kind === 'fog' ? 0 : i * 45) * (p1[0] > p0[0] ? 1 : -1)}deg)` }; });
+  const thread = document.createElement('div'); thread.className = 'thread'; thread.innerHTML = `<svg><path pathLength="1" d="M${Array.from({ length: 25 }, (_, i) => at(i / 24).map(v => v.toFixed(1)).join(' ')).join('L')}"/></svg>`; thread.style.setProperty('--ms', ms + 'ms'); if (ms) ball.before(thread); setTimeout(() => thread.remove(), ms + 600);
+  if (ms) ball.animate(steps, { duration: ms, easing: 'linear', fill: 'forwards' });
+  setTimeout(() => {
+    const c = cat(to), [x, y] = p1;
+    if (blocked) { if (ms) ball.animate([steps.at(-1), { transform: `translate(${x + (p0[0] < p1[0] ? -1 : 1) * innerWidth * .15}px,${-size * 2}px) rotate(720deg)` }], { duration: 700, easing: 'ease-out', fill: 'forwards' }); setTimeout(() => ball.remove(), ms ? 700 : 0); Sound.play('pounce', h.cats[to], 2); if (c) mood(c, 'laugh', 1800); return Fx.burst(x, y - 20, 22, ['#6f83ee', '#ffd24a', '#ffffff'], ['star'], 1); }
+    ball.remove(); (party.under ||= {})[to] = { kind, until: Date.now() + Fight.lasts[kind] * 1000 }; paintBadges();
+    if (c) { mood(c, 'shock', 1600); Fx.shake(c); } Sound.play('shock', h.cats[to]); Fx.burst(x, y - 20, 14, ['#e8745e', '#ffc9b8', '#fffaf0'], ['pom', 'scrap'], .8);
+  }, ms);
+}
+// Beside each companion: the trick they are under, and their shield.
+function paintBadges() {
+  const { h, ref } = party, on = h.special === 'fight' && h.phase === 'play';
+  app.querySelectorAll('.seat[data-pid]').forEach(el => {
+    const p = el.dataset.pid, u = party.under?.[p], k = !on ? '' : [ref?.shield[p] && 'shield', u?.until > Date.now() && u.kind].filter(Boolean).join();
+    if ((el.dataset.badge || '') === k) return; el.dataset.badge = k; $('.badges', el)?.remove(); if (k) el.insertAdjacentHTML('beforeend', `<span class="badges">${k.split(',').map(Art.power).join('')}</span>`);
+  });
+}
 function pounced(pid, word) {
   const again = party.h.coop && Object.entries(party.words).some(([p, l]) => p !== pid && l.includes(word));
   const seat = app.querySelector(`[data-pid="${pid}"]`); if (!seat || party.playing) return;
@@ -1024,7 +1178,7 @@ function pounced(pid, word) {
   cast.found({ pid, name: esc(party.h.names[pid]), length: word.length, words: Object.values(party.words).reduce((n, l) => n + l.length, 0), color: Art.at(cat).scarf });
   if (word.length > 4 && !Fx.still.matches) Sound.play('fire', word.length, .55);
   if (word.length > 4) for (let i = 0; i < word.length - 4 && i < 4; i++) Fx.rocket(x, y - 30, x + (i % 2 ? 1 : -1) * innerWidth * (.05 + i * .035), y - innerHeight * (.2 + i % 3 * .06), innerHeight * (.07 + word.length * .005), Art.at(cat).scarf, '#fffaf0', i * 120);
-  if (party.h.coop) return Fx.float(x, y - 40, again ? T('Found already!') : '+' + Coop.count([[word]], party.h, {}), 'streak');
+  if (party.h.coop) return Fx.float(x, y - 40, again ? T('Found already!') : '+' + Coop.count([[word]], party.h, {}, goldNow()), 'streak');
   if (word.length >= 5 && !$('.cheer')) Fx.float(x, y - 40, T('{0} letters!', word.length), 'streak');
 }
 function bragged(pid, bg) {
@@ -1056,7 +1210,7 @@ function podium(r) {
 // The wool that comes off the ball as the time goes lies in loops under it.
 const unwound = () => { let d = 'M50 84C50 100 20 92 -2 103'; for (let i = 0; i <= 160; i++) { const t = i / 160, a = t * Math.PI * 14 - Math.PI / 2; d += `L${(2 + t * 98 + Math.cos(a) * 9.5).toFixed(1)} ${(111 + Math.sin(a) * 7.5).toFixed(1)}`; } return `<svg class="loose" viewBox="0 0 100 100" aria-hidden="true">${['under', 'thread', 'shine'].map(c => `<path class="${c}" pathLength="1" d="${d}"/>`).join('')}</svg>`; };
 // What will be played, in one line.
-const plan = h => [...(h.coop ? [] : [plural(h.rounds, 'round')]), { 60: '1 min', 90: '1½ min', 120: '2 min', 180: '3 min' }[h.secs] || mmss(h.secs), `${h.size} × ${h.size}`, h.lang === 'fr' ? 'Français' : 'English', ...(h.coop ? [T('Everyone together')] : h.teams ? [T('Two teams')] : []), ...(h.extra && (h.coop || h.rounds > 1) ? [T('Special rounds')] : []), ...(h.strike && !h.coop ? [T('Shared words: no points')] : [])];
+const plan = h => [...(h.coop ? [] : [plural(h.rounds, 'round')]), { 60: '1 min', 90: '1½ min', 120: '2 min', 180: '3 min' }[h.secs] || mmss(h.secs), `${h.size} × ${h.size}`, h.lang === 'fr' ? 'Français' : 'English', ...(h.coop ? [T('Everyone together')] : h.teams ? [T('Two teams')] : []), ...(h.fight && !h.coop ? [T('Combat mode')] : h.extra && (h.coop || h.rounds > 1) ? [T('Special rounds')] : []), ...(h.strike && !h.coop ? [T('Shared words: no points')] : [])];
 // Between rounds the finest words that nobody found are traced on the board, one after the other.
 function missedShow(box, list, letters, size) {
   if (!box || !list.length) return;
@@ -1071,10 +1225,10 @@ function missedShow(box, list, letters, size) {
   setTimeout(one, 1200);
 }
 function hostPaint() {
-  const { h } = party, ms = Math.max(0, (h.until || 0) - Date.now()), left = Math.ceil(ms / 1000);
+  const { h } = party, over = h.phase === 'play' && Date.now() >= h.until, ms = Math.max(0, (h.until || 0) + (over ? overtime(h) : 0) - Date.now()), left = Math.ceil(ms / 1000);
   if (party.playing && ['count', 'play', 'collect'].includes(h.phase)) { party.painted = ''; return; } // this screen shows the player's view
   const url = Net.pageUrl(), here = players();
-  const frame = JSON.stringify([h.phase, h.round, h.seats, h.names, h.cats, h.rounds, h.secs, h.size, h.strike, party.playing, h.lang, party.tune, party.more, h.extra, h.teams, h.sides, h.phase === 'count' && (!!h.special || h.coop) && left > 4, h.coop, h.lives]);
+  const frame = JSON.stringify([h.phase, h.round, h.seats, h.names, h.cats, h.rounds, h.secs, h.size, h.strike, party.playing, h.lang, party.tune, party.more, h.extra, h.fight, h.teams, h.sides, h.phase === 'count' && (!!h.special || h.coop) && left > 4, h.coop, h.lives]);
   if (party.painted !== frame || view !== 'host') {
     Core.use(h.lang);
     const news = party.shown !== `${h.phase}:${h.round}`; party.shown = `${h.phase}:${h.round}`;
@@ -1086,10 +1240,10 @@ function hostPaint() {
     if (h.phase === 'reveal' && !show) { const all = duel(h) ? teamRows() : rows(), open = all.length < 2, told = h.told || []; startShow(all, (h.log || []).filter(x => !told.includes(x[3])), h.lang, hostNext, open ? {} : { kind: 'last', title: () => h.rounds > 1 ? T('Last round: the points stay secret') : T('The points stay secret') }); }
     app.innerHTML = `<div class="tv at-${h.phase} ${party.tune ? party.more ? 'tuning full' : 'tuning' : ''}">${{
       lobby: () => `<div class="lobbytop"><div class="ticket">${url ? `<div class="qr">${qr(url + '#join-' + party.code)}</div>` : ''}<div><h1>${T('Join the party')}</h1><p>${url ? T('Scan with your phone, or open Tangle and enter') : T('Open Tangle on your phone and enter')}</p><div class="big roomcode">${[...party.code.toUpperCase()].join('')}</div><p class="soft">${Net.needsAccount ? T('Each phone needs a Claude sign-in and an invitation to this page.') : esc(url)}</p></div></div>
-        ${!party.tune ? `<div class="panel plan"><h3>${T('This party')}</h3><ul>${plan(h).map(x => `<li>${x}</li>`).join('')}</ul><button class="btn line" data-act="tune">${T('Change')}</button></div></div>` : `<div class="panel rules"><div class="ways seg" data-seg="teams" role="group" aria-label="${T('Way to play')}">${[[false, 'alone', T('Everyone alone')], [true, 'duo', T('Two teams')], ['coop', 'all', T('Together')]].map(([v, icon, name]) => `<button data-v="${v}" aria-pressed="${String(h.coop ? 'coop' : !!h.teams) === String(v)}">${Art.icon(icon)}<span>${name}</span></button>`).join('')}</div>${h.coop ? '' : `<div class="field">${T('Rounds')}${seg('rounds', h.rounds, [[1, '1'], [3, '3'], [5, '5'], [7, '7']])}</div>`}${timeField(h)}${party.more ? `${langField()}${sizeField(h)}${h.coop ? '' : `<div class="field">${T('Shared words')}${seg('strike', h.strike, [[false, T('Normal points')], [true, T('No points')]])}</div>`}<div class="field">${T('Special rounds')}${seg('extra', !!h.extra, [[true, T('Yes')], [false, T('No')]])}</div><div class="field">${T('This screen')}${seg('playing', party.playing, [[false, T('Only shows')], [true, T('Plays too')]])}</div>${party.playing ? `<label class="field">${T('Your name')}<input type="text" id="hostname" maxlength="14" value="${esc(me.name)}"></label>` : ''}` : ''}<div class="bar"><button class="btn line" data-act="more">${party.more ? T('Fewer options') : T('More options')}</button><button class="btn" data-act="tune">${T('Done')}</button></div></div></div>`}
+        ${!party.tune ? `<div class="panel plan"><h3>${T('This party')}</h3><ul>${plan(h).map(x => `<li>${x}</li>`).join('')}</ul><button class="btn line" data-act="tune">${T('Change')}</button></div></div>` : `<div class="panel rules"><div class="ways seg" data-seg="teams" role="group" aria-label="${T('Way to play')}">${[[false, 'alone', T('Everyone alone')], [true, 'duo', T('Two teams')], ['coop', 'all', T('Together')]].map(([v, icon, name]) => `<button data-v="${v}" aria-pressed="${String(h.coop ? 'coop' : !!h.teams) === String(v)}">${Art.icon(icon)}<span>${name}</span></button>`).join('')}</div>${h.coop ? '' : `<div class="field">${T('Rounds')}${seg('rounds', h.rounds, [[1, '1'], [3, '3'], [5, '5'], [7, '7']])}</div>`}${h.coop ? '' : `<div class="field">${T('Combat mode')}${seg('fight', !!h.fight, [[false, T('No')], [true, T('Yes')]])}</div>`}${timeField(h)}${party.more ? `${langField()}${sizeField(h)}${h.coop ? '' : `<div class="field">${T('Shared words')}${seg('strike', h.strike, [[false, T('Normal points')], [true, T('No points')]])}</div>`}${h.fight && !h.coop ? '' : `<div class="field">${T('Special rounds')}${seg('extra', !!h.extra, [[true, T('Yes')], [false, T('No')]])}</div>`}<div class="field">${T('This screen')}${seg('playing', party.playing, [[false, T('Only shows')], [true, T('Plays too')]])}</div>${party.playing ? `<label class="field">${T('Your name')}<input type="text" id="hostname" maxlength="14" value="${esc(me.name)}"></label>` : ''}` : ''}<div class="bar"><button class="btn line" data-act="more">${party.more ? T('Fewer options') : T('More options')}</button><button class="btn" data-act="tune">${T('Done')}</button></div></div></div>`}
         <div class="bar call"><h2>${h.seats.length ? T('{0} in', plural(h.seats.length, 'player')) : T('Waiting for players')}</h2><div class="row"><button class="btn hot huge" data-act="next" ${h.seats.length ? '' : 'disabled'}>${h.coop ? T('Start level 1') : T('Start round 1')}</button><button class="btn line" data-act="full">${T('Full screen')}</button>${Net.site && window.Remote?.direct ? `<button class="btn line" data-act="direct">${T('A phone can’t connect?')}</button>` : ''}<button class="btn line" data-act="leave">${T('End party')}</button></div></div>${couch}`,
       count: () => h.coop && left > 4 ? `<div class="stack center announce"><h2>${roundLine(h)}</h2><h1 class="slam huge1 ${h.special ? 'sp-' + h.special : ''}">${T('{0} together', plural(h.goal, 'point'))}</h1><p>${h.special ? T(specials[h.special].long) : T('Each word counts once, whoever finds it.')}</p>${Coop.balls(h.lives)}</div>${couch}` : h.special && left > 4 ? `<div class="stack center announce"><h2>${roundLine(h)}</h2><h1 class="slam huge1 sp-${h.special}">${T(specials[h.special].name)}</h1><p>${T(specials[h.special].long)}</p></div>${couch}` : `<div class="stack center"><h2>${roundLine(h)}</h2><div class="countball"><svg viewBox="-9 -8.5 117 117" aria-hidden="true">${Art.ball()}</svg><div class="big count" id="tick"></div></div></div>${couch}`,
-      play: () => `<div class="stage">${board(h.letters, h.size, [], news ? 'deal' : '', h.gold)}<div class="stagetime"><p>${h.special ? T(specials[h.special].name) : roundLine(h)}</p><div class="timer giant" id="timer">${unwound()}<svg class="spool" viewBox="-9 -8.5 117 117" aria-hidden="true">${Art.ball()}</svg><div class="big clock" id="tick"></div></div>${h.coop ? `<div class="colevel" id="colevel">${Coop.balls(h.lives)}<div class="cowrap">${Coop.bar(h.have, h.goal)}</div></div>` : ''}</div></div>${couch}`,
+      play: () => `<div class="stage">${board(h.letters, h.size, [], news ? 'deal' : '', h.gold)}<div class="stagetime"><p>${h.special ? T(specials[h.special].name) : roundLine(h)}</p><div class="timer giant" id="timer">${unwound()}<svg class="spool" viewBox="-9 -8.5 117 117" aria-hidden="true">${Art.ball()}</svg><div class="big clock" id="tick"></div></div>${h.special === 'fight' && !h.coop ? '<div class="fightsay" aria-live="polite"></div>' : ''}${h.coop ? `<div class="colevel" id="colevel">${Coop.balls(h.lives)}<div class="cowrap">${Coop.bar(h.have, h.goal)}</div></div>` : ''}</div></div>${couch}`,
       collect: () => `<div class="stack center"><h1 class="slam huge1">${h.coop && h.have >= h.goal ? T('Goal reached!') : T('Time’s up!')}</h1><p>${T('Untangling everyone’s words')}</p></div>${couch}`,
       results: () => `<div class="wrapup"><div class="missedbox">${board(h.letters, h.size, [], '', h.gold)}<div class="missedword"></div></div><div class="stack">${h.coop ? '' : `<p>${roundLine(h)}</p>`}${h.coop ? coopResults(h) : `<h1 class="slam">${h.round >= h.rounds ? T('That was the last round') : T('{0} found around the table', plural(words().length, 'word'))}</h1>`}${(h.awards || []).length ? `<ul class="awards">${h.awards.map((a, i) => `<li style="--i:${i};--c:${Art.at(h.cats[a.pid]).scarf}">${Art.head(h.cats[a.pid], 'happy', h.looks?.[a.pid])}<span><b>${T(a.title)}</b>${esc(h.names[a.pid])}, ${T(a.text, a.n)}</span></li>`).join('')}</ul>` : ''}${h.coop ? '' : `<p class="soft hint">${T(h.seats.length < 2 ? 'Scores stay secret until the big reveal.' : h.round >= h.rounds ? 'This round’s points stay secret until the end.' : 'Who is ahead? That stays secret until the end.')}</p>`}<div class="row"><button class="btn hot huge" data-act="next">${h.coop ? goWord(h) : h.round >= h.rounds ? T('Reveal the scores') : T('Next round')}</button>${h.coop && h.lives ? `<button class="btn line" data-act="co-stop">${T('Stop here')}</button>` : ''}<button class="btn line" data-act="leave">${T('End party')}</button></div></div></div>${couch}`,
       tally: () => show ? show.html() : '', reveal: () => show ? show.html() : '',
@@ -1109,9 +1263,10 @@ function hostPaint() {
       if (count) { Sound.play('count'); Fx.anim($('.countball'), [{ transform: 'scale(.5) rotate(-25deg)' }, { transform: 'none' }], { duration: 480 }); }
       else if (left && left <= 10) { Sound.play('tick', left); Fx.anim($('#timer'), [{ transform: 'scale(1.12)' }, { transform: 'none' }]); }
     }
-    if (!count && $('#timer')) { $('#timer').style.setProperty('--left', Math.min(1, ms / 1000 / h.secs).toFixed(3)); $('#timer').classList.toggle('late', left <= 10); document.body.classList.toggle('hurry', left <= 10 && left > 0); Sound.heat(left <= 10 ? 2 : left <= h.secs / 2 ? 1 : 0); if (h.phase === 'play') Sound.rush(ms / 1000); cast.tick(`${party.code}:${h.t0}:${h.round}`, left); }
+    if (!count && $('#timer')) { $('#timer').style.setProperty('--left', Math.min(1, ms / 1000 / h.secs).toFixed(3)); $('#timer').classList.toggle('late', left <= 10); document.body.classList.toggle('hurry', left <= 10 && left > 0); Sound.heat(left <= 10 ? 2 : left <= h.secs / 2 ? 1 : 0); if (h.phase === 'play' && !over) Sound.rush(ms / 1000); cast.tick(`${party.code}:${h.t0}:${h.round}`, left); if (over && !$('.stagetime.over')) { $('.stagetime').classList.add('over'); $('.stagetime>p').innerHTML = T('Extra time: {0}', h.seats.filter(p => h.more?.[p]).map(p => esc(h.names[p])).join(', ')); Sound.play('go'); } }
   }
   if (h.coop && h.phase === 'play' && $('.cowrap') && $('.cowrap').dataset.have !== String(h.have)) { $('.cowrap').dataset.have = h.have; $('.cowrap').innerHTML = Coop.bar(h.have, h.goal); Fx.anim($('.cowrap'), [{ transform: 'scale(1.06)' }, { transform: 'none' }], { duration: 260 }); }
+  if (h.special === 'fight') paintBadges();
   if (!tick && !show) cast.mill(h.phase);
   app.querySelectorAll('.seat[data-pid]').forEach(el => {
     const on = here.has(el.dataset.pid), n = (party.words[el.dataset.pid] || []).length, t = !on && h.phase !== 'results' ? T('Away') : h.phase === 'play' ? plural(n, 'word') : h.phase === 'lobby' ? T('Ready') : h.phase === 'results' ? plural(h.res[el.dataset.pid]?.n || 0, 'word') : '';
@@ -1135,16 +1290,16 @@ async function join(code) {
 function publishMine(done = !!round?.over) {
   if (!party?.room) return;
   const words = round?.kind === 'party' ? round.words.map(w => w[0]).join(',').slice(0, 1800) : '';
-  party.room.set({ p: { pid: me.pid, name: me.name || T('Player'), cat: me.cat, rx: party.sent1, bg: party.bg1, look: me.look, ...(party.tm === undefined ? {} : { tm: party.tm }), r: round?.tag?.round ?? 0, words, done, go: party.go || '' } });
+  party.room.set({ p: { pid: me.pid, name: me.name || T('Player'), cat: me.cat, rx: party.sent1, bg: party.bg1, look: me.look, ...(party.tm === undefined ? {} : { tm: party.tm }), r: round?.tag?.round ?? 0, words, ...(round?.special === 'fight' ? { pw: round.pw || [], au: (round.au || []).join(',') } : {}), done, go: party.go || '' } });
 }
 // The host's game as this phone sees it. It comes from another device, so every field is checked.
 function hostState() {
-  if (party.h && party.playing) return { ...party.h, cats: party.h.seats.map(p => party.h.cats?.[p]), sides: party.h.seats.map(p => sideOf(party.h, p)), res: party.h.seats.map(p => [p, party.h.res[p]?.score || 0, totalOf(party.h, p), wordsOf(party.h, p), party.h.wore?.[p] || 0]), dup: party.h.dup || [], best: party.h.seats.map(p => (party.h.best || []).includes(idOf(party.h, p)) ? 1 : 0), rem: Math.max(0, (party.h.until || 0) - Date.now()) };
+  if (party.h && party.playing) return { ...party.h, cats: party.h.seats.map(p => party.h.cats?.[p]), sides: party.h.seats.map(p => sideOf(party.h, p)), res: party.h.seats.map(p => [p, party.h.res[p]?.score || 0, totalOf(party.h, p), wordsOf(party.h, p), party.h.wore?.[p] || 0]), dup: party.h.dup || [], best: party.h.seats.map(p => (party.h.best || []).includes(idOf(party.h, p)) ? 1 : 0), more: party.h.seats.map(p => party.h.more?.[p] || 0), hits: party.h.hits || [], rem: Math.max(party.h.phase === 'play' ? -60000 : 0, (party.h.until || 0) - Date.now()) };
   const h = (party.peers || []).map(p => p.data?.h).filter(h => h && Array.isArray(h.seats)).sort((a, b) => num(a.t0, 0, 9e15, 9e15) - num(b.t0, 0, 9e15, 9e15))[0];
   if (!h) return null;
   const size = +h.size === 5 ? 5 : 4, letters = String(h.letters || '').split(',');
   const ok = letters.length === size * size && letters.every(l => /^([a-z]|qu)$/.test(l));
-  return { coop: h.coop === true, level: num(h.level, 1, 999, 1), lives: num(h.lives, 0, 3, 0), goal: num(h.goal, 0, 1e5, 0), have: num(h.have, 0, 1e5, 0), passed: h.passed === true, reached: { level: num(h.reached?.level, 0, 999, 0), record: h.reached?.record === true }, crowns: Array.isArray(h.crowns) ? h.crowns : [], best: Array.isArray(h.best) ? h.best.map(x => x ? 1 : 0) : [], strike: h.strike === true, teams: h.teams === true, duel: h.duel === true, sides: Array.isArray(h.sides) ? h.sides.map(x => x ? 1 : 0) : [], special: Object.hasOwn(specials, h.special) ? h.special : '', gold: num(h.gold, -1, size * size - 1, -1), big: h.big === true, lang: langOf(h), phase: String(h.phase), round: num(h.round, 0, 99, 0), rounds: num(h.rounds, 1, 99, 3), secs: num(h.secs, 10, 600, 90), size, letters: ok ? letters : [], rem: num(h.rem, 0, 6e5, 0), t0: num(h.t0, 0, 9e15, 0), seats: h.seats.slice(0, 8), cats: Array.isArray(h.cats) ? h.cats : [], res: Array.isArray(h.res) ? h.res : [], dup: String(h.dup || '').split(',').filter(Boolean) };
+  return { coop: h.coop === true, level: num(h.level, 1, 999, 1), lives: num(h.lives, 0, 3, 0), goal: num(h.goal, 0, 1e5, 0), have: num(h.have, 0, 1e5, 0), passed: h.passed === true, reached: { level: num(h.reached?.level, 0, 999, 0), record: h.reached?.record === true }, crowns: Array.isArray(h.crowns) ? h.crowns : [], best: Array.isArray(h.best) ? h.best.map(x => x ? 1 : 0) : [], strike: h.strike === true, teams: h.teams === true, duel: h.duel === true, sides: Array.isArray(h.sides) ? h.sides.map(x => x ? 1 : 0) : [], special: Object.hasOwn(specials, h.special) ? h.special : '', gold: num(h.gold, -1, size * size - 1, -1), big: h.big === true, lang: langOf(h), phase: String(h.phase), round: num(h.round, 0, 99, 0), rounds: num(h.rounds, 1, 99, 3), secs: num(h.secs, 10, 600, 90), size, letters: ok ? letters : [], rem: num(h.rem, -6e4, 6e5, 0), hits: (Array.isArray(h.hits) ? h.hits : []).filter(x => Array.isArray(x) && Fight.tricks.includes(x[3])).slice(0, 12), t0: num(h.t0, 0, 9e15, 0), seats: h.seats.slice(0, 8), cats: Array.isArray(h.cats) ? h.cats : [], res: Array.isArray(h.res) ? h.res : [], dup: String(h.dup || '').split(',').filter(Boolean) };
 }
 function phoneRoom() {
   const g = hostState();
@@ -1166,11 +1321,12 @@ function phoneRoom() {
     const endAt = Date.now() + g.rem;
     if (!round) {
       const l = Local.get('live', null);
-      startRound({ kind: 'party', lang: g.lang, letters: g.letters, size: g.size, secs: g.secs, tag, special: g.special, gold: g.gold, ...(g.coop ? { co: true } : {}), ...(same(l) ? { letters: l.letters, words: l.words, gold: l.gold ?? -1 } : {}), endAt });
+      startRound({ kind: 'party', lang: g.lang, letters: g.letters, size: g.size, secs: g.secs, tag, special: g.special, gold: g.gold, ...(g.coop ? { co: true } : {}), ...(same(l) ? { letters: l.letters, words: l.words, gold: l.gold ?? -1, ...Object.fromEntries(['run', 'owed', 'offer', 'before', 'pw', 'au', 'golden', 'shield', 'times', 'extra', 'hitAt'].filter(k => l[k] !== undefined).map(k => [k, l[k]])) } : {}), endAt: endAt + (same(l) && l.extra || 0) });
       return publishMine(false);
     }
     // The host sends the time left, never a clock time, because phones' clocks differ. The earliest estimate has the least delay.
-    if (!round.over) round.endAt = Math.min(round.endAt, endAt);
+    if (!round.over) round.endAt = Math.min(round.endAt, endAt + (round.extra || 0));
+    if (!round.over && round.special === 'fight') g.hits.forEach(x => { if (x[1] === me.pid && x[0] > (round.hitAt || 0)) trickOn(x); });
     if (g.coop && $('#aim')) { $('#aim').classList.toggle('done', g.have >= g.goal); const t = `<b>${T('Together')}</b><i style="--p:${Math.min(1, g.have / Math.max(1, g.goal)).toFixed(3)}"></i><span>${g.have}/${g.goal}</span>`; if ($('#aim').dataset.t !== t) { $('#aim').dataset.t = t; $('#aim').innerHTML = t; } }
     if (view === 'round') return;
   }
@@ -1425,11 +1581,11 @@ const acts = {
   install: () => Install.go(), find: () => findMe(),
   'app-look': () => Remote.look(), 'app-update': () => Remote.update(), direct: () => Remote.direct(),
   'pass-end': passReveal, skip: () => show?.skip(),
-  finish: () => endRound(false),
+  finish: () => endRound(false), power: b => usePower(b.dataset.power),
   rotate: () => {
     const n = round.size, turn = i => (i % n) * n + (n - 1 - Math.floor(i / n)); // where cell i lands
     round.letters = Core.rotate(round.letters, n); if (round.gold >= 0) round.gold = turn(round.gold);
-    round.words.forEach(w => { w[2] = w[2].map(turn); });
+    round.words.forEach(w => { w[2] = w[2].map(turn); }); if (round.mal) round.mal.cells = round.mal.cells.map(turn); if (round.tip) round.tip.cell = turn(round.tip.cell);
     round.sel = []; Local.set('live', live()); const left = turning(); drawRound(); spin(-90 - left);
   },
   host: () => host(), resume: () => host(Local.get('host', null)), join: () => joinForm(),
@@ -1454,7 +1610,7 @@ function choose(key, v) {
   if (key === 'lang') return setLang(v);
   if (party?.h) {
     if (key === 'playing') { party.playing = v === 'true'; if (party.playing) publishMine(); else party.room.set({ p: null }); }
-    else { party.h[key] = ['strike', 'extra', 'teams'].includes(key) ? v === 'true' : +v; if (key === 'teams') party.h.coop = v === 'coop'; const { rounds, secs, size, strike, extra, teams, coop } = party.h; Local.set('partyOpts', { rounds, secs, size, strike, extra, teams, coop }); }
+    else { party.h[key] = ['strike', 'extra', 'teams', 'fight'].includes(key) ? v === 'true' : +v; if (key === 'teams') party.h.coop = v === 'coop'; const { rounds, secs, size, strike, extra, teams, coop, fight } = party.h; Local.set('partyOpts', { rounds, secs, size, strike, extra, teams, coop, fight }); }
     sendHost(); return hostRoom();
   }
   opts[key] = +v; Local.set('opts', opts);
@@ -1547,6 +1703,18 @@ async function start() {
 }
 start();
 window.Playing = () => ({ view, party: !!party, seats: party?.h?.seats.length || 0 }); // for the TV remote
+// On a TV, the companions take turns to wag their tail, nod and blink (see style.css).
+if (Net.tv) setInterval(() => { if (document.body.classList.contains('counting')) return; const list = [...app.querySelectorAll('.cat:not(.awake)')], c = list[Math.floor(Math.random() * list.length)]; if (c) { c.classList.add('awake'); setTimeout(() => c.classList.remove('awake'), 4500); } }, 2400);
+// On a TV: how long each picture took for ten seconds, in the home server's own log, since a computer can't tell how smooth a TV is.
+function gauge(what) {
+  if (!Net.tv || gauge.on) return; gauge.on = true; const all = []; let was = 0;
+  const step = t => { if (was) all.push(t - was); was = t; if (all.length < 1200 && t - gauge.t0 < 11000) return requestAnimationFrame(step); gauge.on = false; if (all.length < 9) return; all.sort((a, b) => a - b);
+    const mean = all.reduce((a, b) => a + b, 0) / all.length; gauge[what] = Math.round(1000 / mean); if (what === 'play') document.body.classList.toggle('calm', mean > 45);
+    if (Store.saves) fetch(`health?fps=${what}_${gauge[what]}_slow-${Math.round(all[Math.floor(all.length * .95)])}_${innerWidth}x${innerHeight}x${devicePixelRatio}`).catch(() => {}); };
+  requestAnimationFrame(t => { gauge.t0 = t; step(t); });
+}
+// Everything written on a present is sewn again as soon as it changes.
+new MutationObserver(() => app.querySelectorAll('.tower .block > :is(.sum,.sewn,.count-w):not(:has(> canvas))').forEach(el => el.textContent && Sew.on(el, getComputedStyle(el).getPropertyValue('--c')))).observe(app, { childList: true, subtree: true });
 // Watch the first seconds: if pictures are drawn slower than about 25 a second, stop the idle movements.
 Art.ready.then(() => setTimeout(() => {
   let n = 0, t0 = 0;

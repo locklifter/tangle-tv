@@ -26,7 +26,9 @@ const Core = (() => {
   const points = w => Math.max(0, w.length - 2);
   // What a word is worth once everyone's words are known. `shared` holds the words found by two or more players, and is
   // null for one player. A word only one player found counts double. With `strike` on, shared words score nothing.
-  const worth = (w, shared, strike) => !shared ? points(w) : !shared.has(w) ? points(w) * 2 : strike ? 0 : points(w);
+  // `more` counts the other bonuses: a golden letter, a flash round, a golden word. Bonuses add up, they never multiply
+  // each other: double for being the only one, and double for the golden letter, make triple.
+  const worth = (w, shared, strike, more = 0) => strike && shared?.has(w) ? 0 : points(w) * (1 + (shared && !shared.has(w) ? 1 : 0) + more);
 
   // First index in list[lo, hi) whose character at position d is >= c.
   // Every word in the range shares its first d letters.
@@ -149,10 +151,10 @@ const Core = (() => {
     return letters.some((_, i) => go(i, 0, []));
   }
   // Special rounds. gold: words through the golden letter count double. flash: half the time, every word counts double.
-  // big: a 5 by 5 board. The first round is always an ordinary one, the last is always special, and no kind comes twice running.
-  function special(round, rounds, before, size, rnd = Math.random) {
+  // big: a 5 by 5 board. fight: words earn powers (fight.js), when there is somebody to use them on. The first round is always an ordinary one, the last is always special, and no kind comes twice running.
+  function special(round, rounds, before, size, rnd = Math.random, rivals = false) {
     if (rounds < 2 || round < 2 || (round < rounds && (before.at(-1) || rnd() < .4))) return '';
-    const kinds = ['gold', 'flash', 'big'].filter(k => k !== before.filter(Boolean).at(-1) && !(k === 'big' && size === 5));
+    const kinds = ['gold', 'flash', 'big', ...(rivals ? ['fight'] : [])].filter(k => k !== before.filter(Boolean).at(-1) && !(k === 'big' && size === 5));
     return kinds[Math.floor(rnd() * kinds.length)];
   }
   const boosted = (g, w) => g.special === 'flash' || (g.special === 'gold' && uses(g.letters, g.size, w, g.gold));
@@ -164,7 +166,7 @@ const Core = (() => {
     valid.flat().forEach(w => { count[w] = (count[w] || 0) + 1; });
     const shared = Object.keys(count).filter(w => count[w] > 1);
     const known = lists.length > 1 ? new Set(shared) : null;
-    const value = {}; Object.keys(count).forEach(w => { value[w] = worth(w, known, strike) * (boost(w) ? 2 : 1); });
+    const value = {}; Object.keys(count).forEach(w => { value[w] = worth(w, known, strike, boost(w) ? 1 : 0); });
     return { shared, value, players: valid.map(l => ({ words: l, score: l.reduce((s, w) => s + value[w], 0) })) };
   }
   // Places with ties: equal scores share a place.

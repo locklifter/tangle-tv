@@ -36,7 +36,7 @@ const Numbers = ({ app, board, wordButtons, boardAndWords, word, byValue, record
   const plain = r => r.w.reduce((s, [w]) => s + Core.points(w), 0), secs = r => Math.max(20, r.used || r.secs || 60);
   const pace = list => list.reduce((s, r) => s + plain(r), 0) / (list.reduce((s, r) => s + secs(r), 0) / 60 || 1);
   const has = r => Array.isArray(r.letters) && r.letters.length === r.size ** 2;
-  const worth = (r, w, mark) => { Core.use(langOf(r)); return Core.points(w) * (mark === 2 ? 2 : mark === 1 ? 0 : 1) * (r.special && has(r) && Core.boosted(r, w) ? 2 : 1); };
+  const worth = (r, w, mark) => { Core.use(langOf(r)); return mark === 1 ? 0 : Core.points(w) * ((mark === 2 ? 2 : 1) + (r.special && has(r) && Core.boosted(r, w) ? 1 : 0)); };
   const ready = l => Core.ready(l) || (need(l).then(() => here() && !open && paint(), () => {}), false);
 
   function headline(rounds, p) {
