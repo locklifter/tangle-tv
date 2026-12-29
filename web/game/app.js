@@ -42,7 +42,7 @@ function speak(l) {
   ({ home, stats, solo, daily, 'pass-turn': passTurn }[view] || home)(); nav();
 }
 
-let view = '', round = null, party = null, statsKind = 'all', statsLang = 'all';
+let view = '', round = null, party = null;
 let opts = { size: 4, secs: 180, ...Local.get('opts', {}) };
 let me = Local.get('me', null) || { pid: Math.random().toString(36).slice(2, 10), name: '' };
 me.cat ??= Math.floor(Math.random() * 16);
@@ -145,7 +145,8 @@ function release(svg, path, good) {
 /* ---------- Home ---------- */
 const today = () => Core.dayOf();
 // Rounds saved under the first scoring rules are shown with the points their words are worth now.
-const records = () => Store.all().map(r => r.w && r.rules !== 2 ? { ...r, score: r.w.reduce((s, [w, , mark]) => s + (mark === 1 ? 0 : Core.points(w)), 0) } : r);
+const fix = r => r.w && r.rules !== 2 ? { ...r, score: r.w.reduce((s, [w, , mark]) => s + (mark === 1 ? 0 : Core.points(w)), 0) } : r;
+const records = () => Store.all().map(fix);
 const dailyDone = () => records().find(r => r.kind === 'daily' && r.day === today() && langOf(r) === lang);
 let demo = 0;
 function home() {
@@ -1123,45 +1124,12 @@ async function findMe() {
 }
 async function becomeMe(b) {
   me = { ...me, pid: b.dataset.pid, name: clean(b.dataset.name), cat: +b.dataset.kitty, look: lookOf(JSON.parse(b.dataset.look)) }; Local.set('me', me);
-  await Store.sync(); statsKind = 'all'; go('stats');
+  await Store.sync(); go('stats');
 }
 
 /* ---------- Statistics ---------- */
-function stats() {
-  view = 'stats'; scene('day', 'lobby');
-  const all = records(), every = all.filter(r => r.w), both = new Set(every.map(langOf)).size > 1, inLang = r => !both || statsLang === 'all' || langOf(r) === statsLang, rounds = every.filter(r => (statsKind === 'all' || r.kind === statsKind) && inLang(r));
-  if (rounds.some(r => langOf(r) === 'fr') && !Core.ready('fr')) need('fr').then(() => { if (view === 'stats') stats(); }, () => {}); // for the accents
-  const parties = all.filter(r => r.kind === 'table'), matches = all.filter(r => r.kind === 'match');
-  const filter = seg('stats', statsKind, [['all', T('Everything')], ['party', T('Party')], ['daily', T('Daily')], ['solo', T('Solo')]]) + (both ? seg('statsLang', statsLang, [['all', T('Both languages')], ['en', 'English'], ['fr', 'Français']]) : '');
-  const from = new Map(rounds.flatMap(r => r.w.map(w => [w[0], langOf(r)]))), nice = w => word(w, from.get(w));
-  const partyPanel = parties.length ? `<div class="panel wide"><h3>${T('Party table')}</h3><p class="soft">${Store.saves ? T('{0} at home.', plural(parties.length, 'party')) : T('{0} hosted or played by passing this device.', plural(parties.length, 'party'))}</p><div class="scroll"><table><tr><th>${T('Player')}</th><th>${T('Wins')}</th><th>${T('Played')}</th><th>${T('Average')}</th><th>${T('Best')}</th></tr>${Core.standings(parties).map(p => `<tr><td><b>${esc(p.name)}</b> ${Art.crownIcon(Core.winsInARow(parties, p.name))}</td><td>${p.wins}</td><td>${p.played}</td><td>${Math.round(p.points / p.played)}</td><td>${p.best}</td></tr>`).join('')}</table></div></div>` : '';
-  if (!rounds.length) {
-    app.innerHTML = `<div class="stack"><h1>${T('Statistics')}</h1>${every.length || parties.length ? filter : ''}<div class="panel stack"><h2>${every.length ? T('No rounds of this kind yet') : T('Your numbers start with your first round')}</h2><p>${T('You’ll see your scores over time, points per minute, word lengths, where on the board you look, and who wins your parties.')}</p><div class="row"><button class="btn hot" data-act="solo-go">${T('Play a round')}</button>${Store.saves ? `<button class="btn line" data-act="find">${T('Find my results')}</button>` : ''}</div></div>${partyPanel}</div>`;
-    return;
-  }
-  const s = Core.summary(rounds), lately = rounds.slice(-30), rate = r => r.score / (r.used / 60), top = Math.max(1, ...lately.map(rate));
-  const lens = [3, 4, 5, 6, 7, 8].map(k => [k === 8 ? T('8 or more') : T('{0} letters', k), s.lengths[k] || 0]), maxLen = Math.max(1, ...lens.map(l => l[1]));
-  const size = rounds.filter(r => r.size === 5).length > rounds.length / 2 ? 5 : 4, h = Core.heat(rounds, size), maxHeat = Math.max(1, ...h);
-  const thirds = ['First third', 'Middle third', 'Last third'].map((l, i) => [T(l), s.thirds[i]]), maxThird = Math.max(1, ...s.thirds);
-  const days = every.filter(r => r.kind === 'daily').map(r => r.day), wins = matches.filter(m => m.place === 1).length;
-  const bars = (list, max) => `<div class="bars">${list.map(([l, n]) => `<span>${l}</span><span><i style="width:${n / max * 100}%"></i></span><b>${n}</b>`).join('')}</div>`;
-  const fig = (v, l) => `<div><b>${v}</b>${l}</div>`;
-  app.innerHTML = `<div class="stack stats"><div class="bar topline"><div class="bigcat">${Art.cat(me.cat, 'happy', 0, me.look)}</div><h1 class="grow">${T('Statistics')}</h1></div>${savedLine()}${filter}
-    <div class="figs panel">${fig(s.best.score, T('best round, on {0}', dateOf(s.best.t)))}${fig(decimal(s.perMinute), T('points per minute'))}${fig(decimal(s.average), T('average round'))}${fig(s.words, T('words in {0}', plural(s.rounds, 'round')))}${s.longest ? fig(nice(s.longest), T('longest word')) : ''}${fig(Math.round(s.foundShare * 100) + (lang === 'fr' ? ' %' : '%'), T('of everyday words found'))}
-      ${days.length ? fig(Core.streak(days, today()), T('day daily streak')) : ''}${matches.length ? fig(T('{0} of {1}', wins, matches.length), T('parties won')) : ''}</div>
-    <div class="charts">
-    <div class="panel wide"><h3>${T('Points per minute')}</h3><p class="soft">${T(lately.length < rounds.length ? 'Your last 30 rounds, oldest first. The tallest is {0}.' : 'Every round, oldest first. The tallest is {0}.', decimal(top))}</p><div class="trend">${lately.map(r => { const t = T('{0}, {1}: {2}, {3} a minute', dateOf(r.t), T(kinds[r.kind]), plural(r.score, 'point'), decimal(rate(r))); return `<button data-tip="${esc(t)}" aria-label="${esc(t)}"><i style="height:${rate(r) / top * 100}%"></i></button>`; }).join('')}</div></div>
-    <div class="panel"><h3>${T('Word lengths')}</h3>${bars(lens, maxLen)}</div>
-    <div class="panel"><h3>${T('When you find words')}</h3>${bars(thirds, maxThird)}<p class="soft" style="margin-top:14px">${pace(s.thirds)}</p></div>
-    <div class="panel"><h3>${T('Where you look')}</h3><p class="soft">${T('Letters used at each spot on {0} × {0} boards.', size)}</p><div class="heat" style="grid-template-columns:repeat(${size},minmax(0,1fr))">${h.map(n => { const k = Math.round(n / maxHeat * 100); return `<span style="background:color-mix(in srgb,var(--hot) ${k}%,#ffe7b8);color:${k > 60 ? '#fff' : 'var(--ink)'}">${n}</span>`; }).join('')}</div></div>
-    <div class="panel"><h3>${T('Words you keep finding')}</h3>${s.favourites.length ? bars(s.favourites.map(([w, n]) => [nice(w), n]), s.favourites[0][1]) : `<p class="soft" style="margin-top:12px">${T('Nothing twice yet. Play a few more rounds.')}</p>`}</div>
-    ${partyPanel}
-    <div class="panel wide"><h3>${T('Recent rounds')}</h3><div class="scroll"><table><tr><th>${T('Round')}</th><th>${T('Points')}</th><th>${T('Words')}</th><th>${T('Best word')}</th></tr>${rounds.slice(-10).reverse().map(r => `<tr><td>${dateOf(r.t)}, ${T(kinds[r.kind])}</td><td>${r.score}</td><td>${r.w.length}</td><td>${r.w.length ? word([...r.w].map(w => w[0]).sort(byValue)[0], langOf(r)) : T('none')}</td></tr>`).join('')}</table></div></div></div></div>`;
-}
-function pace([a, , c]) {
-  if (a + c < 6) return T('A few more rounds will show your pace.');
-  return a > c * 1.3 ? T('You start fast and slow down.') : c > a * 1.3 ? T('You finish stronger than you start.') : T('You keep a steady pace to the end.');
-}
+const numbers = Numbers({ app, board, wordButtons, boardAndWords, word, byValue, records: () => records(), fix, tables: () => tables(), me: () => me, saved: () => savedLine(), kinds, dateOf, langOf, need, today: () => today(), here: () => view === 'stats', opened: () => paintTabs() });
+function stats(fresh) { view = 'stats'; scene('day', 'lobby'); numbers.show(fresh); }
 
 /* ---------- The household ---------- */
 const house = Family({ app, words: wordButtons, word, byValue, tables: () => tables(), today, crowns: name => Core.winsInARow(tables(), name) });
@@ -1218,7 +1186,7 @@ async function askHome(now) {
 }
 
 /* ---------- Clicks and routes ---------- */
-const routes = { home, stats };
+const routes = { home, stats: () => stats(true) };
 // While a round or a party runs there is no way out by accident: no page links, and leaving asks first.
 const busyNow = () => !!round && !round.over || ['pass-turn', 'pass-round', 'pass-reveal', 'late', 'over'].includes(view) || !!party && (party.h?.phase || party.g?.phase) !== 'final';
 let onYes = null;
@@ -1286,8 +1254,6 @@ const acts = {
 };
 function choose(key, v) {
   if (key === 'lang') return setLang(v);
-  if (key === 'stats') { statsKind = v; return stats(); }
-  if (key === 'statsLang') { statsLang = v; return stats(); }
   if (party?.h) {
     if (key === 'playing') { party.playing = v === 'true'; if (party.playing) publishMine(); else party.room.set({ p: null }); }
     else { party.h[key] = ['strike', 'extra', 'teams'].includes(key) ? v === 'true' : +v; if (key === 'teams') party.h.coop = v === 'coop'; const { rounds, secs, size, strike, extra, teams, coop } = party.h; Local.set('partyOpts', { rounds, secs, size, strike, extra, teams, coop }); }
@@ -1342,7 +1308,7 @@ const showTip = e => {
   const b = e.target.closest?.('[data-tip]');
   tip.hidden = !b; if (!b) return;
   tip.textContent = b.dataset.tip;
-  const r = $('i', b).getBoundingClientRect(), w = tip.offsetWidth;
+  const r = ($('i', b) || b).getBoundingClientRect(), w = tip.offsetWidth;
   tip.style.left = Math.min(innerWidth - w - 8, Math.max(8, r.left + r.width / 2 - w / 2)) + 'px'; tip.style.top = Math.max(8, r.top - tip.offsetHeight - 8) + 'px';
 };
 addEventListener('pointerover', showTip); addEventListener('focusin', showTip);

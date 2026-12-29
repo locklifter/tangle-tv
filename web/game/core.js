@@ -12,6 +12,7 @@ const Core = (() => {
   }
   const ready = lang => !!lists[lang];
   function use(lang) { at = lang; ({ words, common } = lists[lang]); }
+  function everyday(w) { let lo = 0, hi = common.length; while (lo < hi) { const m = (lo + hi) >> 1; if (common[m] < w) lo = m + 1; else hi = m; } return common[lo] === w; }
   function show(w, lang = at) {
     const l = lists[lang]; if (!l?.nice) return w;
     let lo = 0, hi = l.words.length;
@@ -240,7 +241,7 @@ const Core = (() => {
     return Object.values(by).sort((a, b) => b.wins - a.wins || b.points / b.played - a.points / a.played);
   }
 
-  return { load, use, lang: () => at, ready, show, plain, points, worth, has, neighbours, solve, pathFor, random, board, rotate, tally, uses, special, boosted, place, dayOf, streak, winsInARow, revealOrder, revealPace, goals, summary, heat, standings,
+  return { load, use, lang: () => at, ready, everyday, show, plain, points, worth, has, neighbours, solve, pathFor, random, board, rotate, tally, uses, special, boosted, place, dayOf, streak, winsInARow, revealOrder, revealPace, goals, summary, heat, standings,
     commonOn: (letters, size) => solve(letters, size, common) };
 })();
 if (typeof module !== 'undefined') module.exports = Core;
