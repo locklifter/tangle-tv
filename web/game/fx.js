@@ -1,0 +1,48 @@
+// Moving bits that sit above the page: pom-poms, wool scraps, hearts, stars and floating labels.
+const Fx = (() => {
+  const still = matchMedia('(prefers-reduced-motion:reduce)');
+  const cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.id = 'fx'; cv.setAttribute('aria-hidden', 'true');
+  let bits = [], last = 0, on = false, dpr = 1;
+  document.body.append(cv);
+  const fit = () => { dpr = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; };
+  addEventListener('resize', fit); fit();
+  const rnd = (a, b) => a + Math.random() * (b - a), any = a => a[Math.floor(Math.random() * a.length)];
+  const sprites = {};
+  function sprite(kind, color) {
+    const k = kind + color; if (sprites[k]) return sprites[k];
+    const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 64; x.translate(32, 32); x.fillStyle = x.strokeStyle = color; x.lineCap = 'round';
+    if (kind === 'pom') { x.lineWidth = 3; for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283; x.beginPath(); x.moveTo(0, 0); x.lineTo(Math.cos(a) * rnd(22, 28), Math.sin(a) * rnd(22, 28)); x.stroke(); } x.beginPath(); x.arc(0, 0, 20, 0, 7); x.fill(); x.fillStyle = '#ffffff55'; x.beginPath(); x.arc(-7, -8, 7, 0, 7); x.fill(); }
+    if (kind === 'scrap') { x.lineWidth = 8; x.beginPath(); x.moveTo(-24, 8); x.bezierCurveTo(-12, -22, 8, 24, 24, -8); x.stroke(); x.strokeStyle = '#ffffff66'; x.lineWidth = 2.5; x.setLineDash([3, 6]); x.stroke(); }
+    if (kind === 'heart') { x.beginPath(); x.moveTo(0, 24); x.bezierCurveTo(-44, -6, -20, -36, 0, -12); x.bezierCurveTo(20, -36, 44, -6, 0, 24); x.fill(); }
+    if (kind === 'star') { x.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283 - 1.571, r = i % 2 ? 11 : 27; x.lineTo(Math.cos(a) * r, Math.sin(a) * r); } x.fill(); }
+    return sprites[k] = c;
+  }
+  function frame(now) {
+    const dt = Math.min(.04, (now - last) / 1000); last = now;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
+    bits = bits.filter(b => (b.life -= dt) > 0 && b.y < innerHeight + 60);
+    for (const b of bits) {
+      b.vy += b.g * dt; b.vx *= 1 - b.drag * dt; b.vy *= 1 - b.drag * dt; b.x += (b.vx + Math.sin(now / 300 + b.ph) * b.sway) * dt; b.y += b.vy * dt; b.a += b.spin * dt;
+      const s = b.size * Math.min(1, b.life * 4) * dpr, flip = b.kind === 'scrap' ? Math.cos(now / 160 + b.ph) : 1;
+      g.setTransform(Math.cos(b.a) * s / 64, Math.sin(b.a) * s / 64, -Math.sin(b.a) * s / 64 * flip, Math.cos(b.a) * s / 64 * flip, b.x * dpr, b.y * dpr); g.drawImage(b.img, -32, -32);
+    }
+    if (bits.length) requestAnimationFrame(frame); else on = false;
+  }
+  function add(list) { if (still.matches) return; bits.push(...list); if (bits.length > 420) bits.splice(0, bits.length - 420); if (!on) { on = true; last = performance.now(); requestAnimationFrame(frame); } }
+  const make = (x, y, a, v, kind, color, o = {}) => ({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, kind, img: sprite(kind, color), size: rnd(14, 30), g: 900, drag: 1.2, sway: 0, a: rnd(0, 6), spin: rnd(-6, 6), life: rnd(.7, 1.3), ph: rnd(0, 6), ...o });
+  const burst = (x, y, n = 14, colors = Art.wools, kinds = ['pom', 'scrap'], power = 1) => add(Array.from({ length: n }, () => make(x, y, rnd(0, 6.283), rnd(120, 520) * power, any(kinds), any(colors))));
+  const confetti = (n = 140) => add(Array.from({ length: n }, () => make(rnd(0, innerWidth), rnd(-innerHeight * .7, -20), 1.57, rnd(40, 160), any(['pom', 'scrap', 'scrap', 'star']), any(Art.wools), { g: 130, drag: .5, sway: 50, life: rnd(4, 7), size: rnd(18, 36) })));
+  const cannon = (side, n = 50) => add(Array.from({ length: n }, () => make(side < 0 ? -10 : innerWidth + 10, innerHeight * .85, side < 0 ? rnd(-1.35, -.7) : rnd(-2.44, -1.8), rnd(500, 1300), any(['pom', 'scrap', 'star']), any(Art.wools), { life: rnd(1.6, 3), size: rnd(18, 38) })));
+  // A letter is measured by its felt square: its picture sheet would count as part of it.
+  const mid = el => { const r = (el.matches('.board') ? el : el.querySelector('.drop') || el).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+  const at = (el, ...a) => el && burst(...mid(el), ...a);
+  // A label or picture that floats up from a point and goes.
+  function float(x, y, html, cls = '') {
+    const d = document.createElement('div'); d.className = 'float ' + cls; d.innerHTML = html; d.style.left = x + 'px'; d.style.top = y + 'px'; d.setAttribute('aria-hidden', 'true');
+    document.body.append(d); setTimeout(() => d.remove(), 1900);
+  }
+  function anim(el, frames, o) { if (el && !still.matches && el.animate) return el.animate(frames, { easing: 'cubic-bezier(.3,1.6,.5,1)', duration: 300, ...o }); }
+  const shake = (el, px = 8) => anim(el, [0, -px, px, -px * .6, px * .5, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 320, easing: 'linear' });
+  const clear = () => { bits = []; document.querySelectorAll('.float,.flying,.thread').forEach(f => f.remove()); };
+  return { clear, burst, confetti, cannon, at, float, mid, anim, shake, still };
+})();

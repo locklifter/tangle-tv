@@ -1,0 +1,28 @@
+# Builds the website version and puts it at ghcr.io/locklifter/tangle, after checking that it starts and answers.
+name: Website image
+on:
+  push:
+    branches: [main]
+    paths: ['web/**', '.github/workflows/web.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+concurrency: web
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      IMAGE: ghcr.io/${{ github.repository_owner }}/tangle
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --label org.opencontainers.image.source=https://github.com/${{ github.repository }} -t "$IMAGE:latest" -t "$IMAGE:${GITHUB_SHA::12}" web
+      - name: Check that it runs
+        run: |
+          docker run -d --name t --read-only --cap-drop ALL -p 4646:4646 "$IMAGE:latest"
+          for i in $(seq 20); do curl -fs localhost:4646/health && break; sleep 1; done
+          curl -fs --compressed localhost:4646/ | grep -q app.webmanifest
+          curl -fs --compressed localhost:4646/sw.js | grep -q '"app.js"'
+      - run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - run: docker push --all-tags "$IMAGE"

@@ -1,0 +1,1049 @@
+{
+const app = document.getElementById('app');
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+const clean = s => String(s ?? '').replace(/[\u0000-\u001f\u200b-\u200f\u2028-\u202e]/g, '').trim().slice(0, 14);
+const num = (v, lo, hi, d) => Number.isFinite(+v) ? Math.min(hi, Math.max(lo, +v)) : d;
+const dateOf = t => new Date(t).toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
+const kinds = { solo: 'Solo', daily: 'Daily', party: 'Party', pass: 'Pass the phone' };
+
+// The words a game uses can differ from the language of the buttons: a phone set to English can join a French party.
+const loading = {};
+function need(l) {
+  return loading[l] ||= Promise.all((l === 'fr' ? ['words.fr.txt', 'common.fr.txt'] : ['words.txt', 'common.txt']).map(async f => { const r = await fetch(f); if (!r.ok) throw r.status; return r.text(); }))
+    .then(([a, b]) => Core.load(l, a, b)).catch(e => { delete loading[l]; throw e; });
+}
+const noWords = () => { app.innerHTML = `<p class="loading">${T('The word list didn’t load. Check your connection and reload the page.')}</p>`; };
+const word = (w, l) => esc(Core.show(w, l)); // a French word with its accents
+const langOf = r => r.lang === 'fr' ? 'fr' : 'en'; // rounds saved before French was added have no language
+const dailyExtra = r => r.day ? { day: r.day, id: 'daily-' + r.day + (langOf(r) === 'fr' ? '-fr' : '') } : {};
+let switching = 0;
+async function setLang(l) {
+  const turn = ++switching;
+  try { await need(l); } catch { return noWords(); }
+  if (turn !== switching) return;
+  Local.set('lang', l); speak(l);
+}
+// Draw the current screen again in another language. A round that has started keeps its words.
+function speak(l) {
+  lang = l; paintLang();
+  if (party?.h) { if (party.h.phase === 'lobby') { party.h.lang = l; sendHost(); } party.painted = ''; }
+  if (party) party.seen = '';
+  if (view === 'round') return drawRound();
+  if (view === 'results' || view === 'finale') return endShow(), results(shown.kind === 'daily' && langOf(shown) !== l ? dailyDone() || shown : shown, true);
+  if (view === 'join') return joinForm($('#joincode').value, $('#joinname').value);
+  if (view === 'pass-setup') { const names = [...$('#names').children].map(i => i.value); Local.set('passNames', names); return passSetup(); }
+  if (view === 'pass-round') return passRound();
+  if (view === 'pass-reveal') { app.innerHTML = show.html(); return; }
+  if (view === 'pass-final') return passFinal(true);
+  if (party) return party.h && !party.playing ? hostPaint() : party.room && phoneRoom();
+  ({ home, stats, solo, daily, 'pass-turn': passTurn }[view] || home)(); nav();
+}
+
+let view = '', round = null, party = null, statsKind = 'all', statsLang = 'all';
+let opts = { size: 4, secs: 180, ...Local.get('opts', {}) };
+let me = Local.get('me', null) || { pid: Math.random().toString(36).slice(2, 10), name: '' };
+me.cat ??= Math.floor(Math.random() * 16);
+Local.set('me', me);
+
+/* ---------- The room, the music and the cats ---------- */
+const bg = document.getElementById('room');
+const drawRoom = () => { const tall = innerHeight > innerWidth; if (bg.dataset.tall !== String(tall)) { bg.dataset.tall = tall; bg.innerHTML = Art.room(tall); } };
+drawRoom(); addEventListener('resize', drawRoom);
+// scene: day, night or party. song: lobby, play, results or none. In a party the music comes from the big screen only.
+function scene(name, song) { document.body.dataset.scene = name; Sound.music(party && !party.h ? null : song); }
+const paintSound = () => { $('#music').classList.toggle('off', !Sound.musicOn); $('#sfx').classList.toggle('off', !Sound.sfxOn); $('#music').setAttribute('aria-pressed', Sound.musicOn); $('#sfx').setAttribute('aria-pressed', Sound.sfxOn); };
+// Give a cat a mood for a moment, with a hop.
+function mood(cat, m, ms = 1500, hop = true) {
+  if (!cat) return;
+  cat.dataset.rest ||= cat.dataset.mood; cat.dataset.mood = m;
+  clearTimeout(cat.timer); cat.timer = setTimeout(() => { cat.dataset.mood = cat.dataset.rest; }, ms);
+  if (hop) Fx.anim(cat, m === 'angry' || m === 'shock' ? [0, -5, 5, -4, 4, 0].map(x => ({ transform: `translateX(${x}%)` }))
+    : m === 'sad' ? [{ transform: 'none' }, { transform: 'scale(1.08,.86)' }, { transform: 'none' }]
+    : [{ transform: 'none' }, { transform: 'translateY(6%) scale(1.12,.84)' }, { transform: 'translateY(-26%) scale(.92,1.12)' }, { transform: 'translateY(4%) scale(1.08,.92)' }, { transform: 'none' }], { duration: 520, easing: 'ease-out' });
+}
+const pickCat = () => `<div class="field">${T('Your companion')}<div class="catpick">${Art.cats.map((c, i) => `<button type="button" data-cat="${i}" aria-label="${T(c.name)}" aria-pressed="${i === me.cat}" style="--c:${c.scarf}">${Art.head(i, 'idle')}</button>`).join('')}</div></div>`;
+const pop = (html, cls = '') => `<span class="chip ${cls}">${[...html].map((l, i) => `<b style="--i:${i}">${esc(l)}</b>`).join('')}</span>`;
+
+/* ---------- Board drawing ---------- */
+function board(letters, size, path = [], cls = '') {
+  const tile = (l, i) => { const x = i % size, y = Math.floor(i / size); return `<g data-i="${i}" class="tile ${path.includes(i) ? 'on' : ''}" style="--i:${i};transform-origin:${x + .5}px ${y + .5}px"><rect class="drop" x="${x + .06}" y="${y + .1}" width=".88" height=".9" rx=".24"/>${Art.tile(i, x + .5, y + .49)}</g>`; };
+  const text = (l, i) => `<g data-t="${i}" class="glyph ${path.includes(i) ? 'on' : ''}" style="--i:${i};transform-origin:${i % size + .5}px ${Math.floor(i / size) + .5}px">${Art.glyph(l === 'qu' ? 'Qu' : l.toUpperCase(), i % size + .5, Math.floor(i / size) + .49)}</g>`;
+  const pts = points(path, size), w = size + .36;
+  return `<svg class="board ${cls}" viewBox="-.18 -.18 ${w} ${w + .06}" role="img" aria-label="${T('Letters: {0}', letters.join(' '))}">
+    ${Art.tray(size)}${letters.map(tile).join('')}<g class="strand"><polyline class="yshade" points="${pts}"/><polyline class="yarn" points="${pts}"/><g class="wool">${Art.yarn(centres(path, size))}</g></g>${letters.map(text).join('')}</svg>`;
+}
+const centres = (path, size) => path.map(i => [i % size + .5, Math.floor(i / size) + .5]);
+const points = (path, size) => path.map(i => `${i % size + .5},${Math.floor(i / size) + .5}`).join(' ');
+function trace(svg, path, size, tip) {
+  const p = points(path, size) + (tip && path.length ? ` ${tip[0].toFixed(2)},${tip[1].toFixed(2)}` : '');
+  svg.querySelectorAll('.strand polyline').forEach(l => l.setAttribute('points', p));
+  svg.querySelector('.strand .wool').innerHTML = Art.yarn(centres(path, size), tip);
+  svg.querySelectorAll('[data-i]').forEach(g => g.classList.toggle('on', path.includes(+g.dataset.i)));
+  svg.querySelectorAll('[data-t]').forEach(g => g.classList.toggle('on', path.includes(+g.dataset.t)));
+}
+// When a word is let go its yarn is either reeled in or falls off the board.
+function release(svg, path, good) {
+  if (path.length < 2) return;
+  const g = svg.querySelector('.strand').cloneNode(true); g.classList.add('ghost', good === 'dupe' ? 'dupe' : good ? 'good' : 'bad');
+  if (good === 'dupe') good = false;
+  g.querySelectorAll('polyline').forEach(l => { l.setAttribute('points', points(path, Math.sqrt(svg.querySelectorAll('[data-i]').length))); l.setAttribute('pathLength', 1); });
+  if (!good) g.querySelector('.wool').innerHTML = Art.yarn(centres(path, Math.sqrt(svg.querySelectorAll('[data-i]').length)));
+  svg.querySelector('.strand').before(g); setTimeout(() => g.remove(), g.classList.contains('dupe') ? 1000 : 520);
+  path.forEach((i, k) => { const t = svg.querySelector(`[data-i="${i}"]`), l = svg.querySelector(`[data-t="${i}"]`); [t, l].forEach(e => Fx.anim(e, good ? [{ transform: 'none' }, { transform: 'scale(1.16) rotate(4deg)' }, { transform: 'none' }] : [0, -.05, .05, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: good ? 300 : 220, delay: good ? k * 35 : 0, easing: 'ease-out' })); });
+}
+
+/* ---------- Home ---------- */
+const today = () => Core.dayOf();
+// Rounds saved under the first scoring rules are shown with the points their words are worth now.
+const records = () => Store.all().map(r => r.w && r.rules !== 2 ? { ...r, score: r.w.reduce((s, [w, , mark]) => s + (mark === 1 ? 0 : Core.points(w)), 0) } : r);
+const dailyDone = () => records().find(r => r.kind === 'daily' && r.day === today() && langOf(r) === lang);
+let demo = 0;
+function home() {
+  view = 'home'; scene('day', 'lobby');
+  const hero = 'TONSIARGMELDSUPE'.toLowerCase().split('');
+  const hosting = Local.get('host', null), resume = hosting && Date.now() - hosting.saved < 7200e3;
+  const done = dailyDone();
+  app.innerHTML = `<div class="home"><div class="stack intro"><h1 class="logo" aria-label="Tangle">${Art.logo()}</h1>
+    <p class="lead">${Net.tv ? T('Swipe the yarn through touching letters to make words. Start a party, then everyone scans the code with their phone.') : T('Swipe the yarn through touching letters to make words. Put the board on the TV and everyone plays from their phone.')}</p>
+    <div class="row"><button class="btn hot huge" data-act="host">${T('Start a party on this screen')}</button><button class="btn huge" data-act="join">${T('Join with a code')}</button>
+    ${resume ? `<button class="btn line" data-act="resume">${T('Resume party {0}', hosting.code.toUpperCase())}</button>` : ''}</div>
+    ${Net.tv ? `<div class="version" id="version">${window.Remote?.version() || ''}</div>` : ''}${window.Install?.button() || ''}
+    <div class="modes"><button data-act="daily">${Art.head(4, done ? 'happy' : 'idle')}<span><b>${T('Today’s puzzle')}</b>${done ? T('Done, {0}', plural(done.score, 'point')) : T('One board, one try')}</span></button>
+    <button data-act="solo">${Art.head(me.cat, 'idle')}<span><b>${T('Solo')}</b>${T('At your own pace')}</span></button>
+    <button data-act="pass">${Art.head(3, 'happy')}<span><b>${T('Pass the phone')}</b>${T('Take turns')}</span></button></div></div>
+    <div class="perch"><div class="onboard">${Art.cat(0, 'idle')}${Art.cat(8, 'sleep')}</div>${board(hero, 4, [0, 5, 2, 7, 10, 15])}<svg class="heroball" viewBox="0 0 100 100" aria-hidden="true">${Art.ball()}</svg></div></div>`;
+  // The board on the front page spells words by itself.
+  clearInterval(demo);
+  const words = (lang === 'fr' ? ['tangle', 'relation', 'plume', 'ongle', 'super', 'amuser', 'merle'] : ['tangle', 'super', 'tonsil', 'meld', 'grade', 'range', 'smile']).map(w => Core.pathFor(hero, 4, w)).filter(Boolean);
+  let w = 0, n = 6, hold = 6;
+  demo = setInterval(() => {
+    const svg = view === 'home' && $('.home .board'); if (!svg) return clearInterval(demo);
+    if (Fx.still.matches) return;
+    if (n < words[w].length) { n++; trace(svg, words[w].slice(0, n), 4); return; }
+    if (hold-- > 0) return;
+    release(svg, words[w], true); mood($('.onboard .cat'), 'happy', 900);
+    w = (w + 1) % words.length; n = 0; hold = 5; trace(svg, [], 4);
+  }, 230);
+}
+
+/* ---------- Settings pieces ---------- */
+const seg = (key, value, list) => `<div class="seg" data-seg="${key}">${list.map(([v, l]) => `<button data-v="${v}" aria-pressed="${String(v) === String(value)}">${l}</button>`).join('')}</div>`;
+const sizeField = o => `<div class="field">${T('Board')}${seg('size', o.size, [[4, '4 × 4'], [5, '5 × 5']])}</div>`;
+const timeField = o => `<div class="field">${T('Time')}${seg('secs', o.secs, [[60, '1 min'], [90, '1½ min'], [120, '2 min'], [180, '3 min']])}</div>`;
+
+const langField = () => `<div class="field">${T('Language')}${seg('lang', lang, [['en', 'English'], ['fr', 'Français']])}</div>`;
+
+function solo() {
+  view = 'solo'; scene('day', 'lobby');
+  app.innerHTML = `<div class="stack" style="max-width:560px;margin:auto"><h1>${T('Solo')}</h1><div class="panel stack">${pickCat()}${langField()}${sizeField(opts)}${timeField(opts)}</div><button class="btn hot" data-act="solo-go">${T('Start')}</button></div>`;
+}
+function daily() {
+  const done = dailyDone();
+  if (done) return results(done, true);
+  view = 'daily'; scene('day', 'lobby');
+  const s = Core.streak(records().filter(r => r.kind === 'daily').map(r => r.day), today());
+  app.innerHTML = `<div class="stack center" style="max-width:560px;margin:auto"><div class="bigcat">${Art.cat(me.cat, 'happy')}</div><h1>${T('Today’s puzzle')}</h1><p>${T('The same board for everyone on {0}. Three minutes, one try.', new Date().toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' }))}</p>${s ? `<p><b>${T('{0} in a row so far.', plural(s, 'day'))}</b></p>` : ''}<button class="btn hot" data-act="daily-go">${T('Start the clock')}</button></div>`;
+}
+
+/* ---------- A round on this device ---------- */
+// round: { kind, letters, size, secs, endAt, words: [[word, second, cells]], day?, pass?, tag? }
+function startRound(r) {
+  round = { words: [], endAt: Date.now() + r.secs * 1000, lang, ...r }; Core.use(round.lang);
+  round.sel = []; round.found = new Set(round.words.map(w => w[0]));
+  Local.set('live', live());
+  drawRound(!round.words.length);
+}
+const live = () => { const { sel, found, moved, tap, chain, lastAt, ...rest } = round; return rest; };
+// In a game with others nobody sees points until the big reveal at the end.
+function drawRound(fresh) {
+  view = 'round'; scene('night', 'play');
+  app.innerHTML = `<div class="play"><div class="field-of-play"><div class="hud"><div class="timer" id="timer"><svg viewBox="0 0 100 100" aria-hidden="true">${Art.ball()}</svg><div class="big clock" id="clock" role="timer"></div></div><div class="buddy">${Art.cat(myCat(), 'idle')}</div><div class="big score" id="score"></div></div>
+    <div class="say" id="say" aria-live="polite" data-hint="${T('Swipe letters, tap them, or type')}"></div>${board(round.letters, round.size, [], fresh ? 'deal' : '')}</div>
+    <div class="stack found"><div class="row"><button class="btn line" data-act="rotate">${T('Rotate board')}</button>${round.kind === 'party' ? '' : `<button class="btn line" data-act="finish">${round.pass ? T('I’m done') : T('Finish early')}</button>`}</div><ul class="words" id="words"></ul></div></div>`;
+  if (fresh) for (let i = 0; i < round.letters.length; i++) setTimeout(() => Sound.play('deal', i), i * 38);
+  bindBoard(); paintRound(); tickRound();
+}
+function paintRound() {
+  // Points stay secret until the round is over, so the screen only counts words.
+  const n = round.words.length;
+  $('#score').innerHTML = `<span>${n}</span> <small>${plural(n, 'word').split(' ')[1]}</small>`;
+  $('#words').innerHTML = [...round.words].reverse().map(([w], i) => `<li class="${i ? '' : 'new'}">${word(w)}</li>`).join('');
+}
+function say(text, cls = '') { const el = $('#say'); if (el) el.innerHTML = !text ? '' : cls === 'bad' || cls.startsWith('dupe') ? `<span class="${cls}">${esc(text)}</span>` : pop(text, cls); }
+const spell = sel => sel.map(i => round.letters[i]).join('');
+function select(sel) {
+  const was = round.sel.length;
+  round.sel = sel;
+  trace($('.board'), sel, round.size);
+  const el = $('#say'), text = spell(sel).toUpperCase(), chip = $('.chip.live', el);
+  if (!text) el.innerHTML = '';
+  else if (chip && sel.length > was) chip.insertAdjacentHTML('beforeend', `<b>${esc(round.letters[sel.at(-1)].toUpperCase())}</b>`);
+  else el.innerHTML = pop(text, 'live');
+  if (sel.length) hush();
+  if (sel.length > was || (sel.length === 1 && was !== 1)) { Sound.play('letter', sel.length - 1); navigator.vibrate?.(8); } else if (sel.length && sel.length < was) Sound.play('back', sel.length);
+}
+// How big a fuss the room makes of a word, by its length. Points grow by one a letter; the fuss grows faster.
+const fuss = w => [0, 0, 0, 1, 1, 2, 3, 5][w.length] ?? 11;
+const praise = { 2: 'Nice', 3: 'Lovely', 5: 'Purrfect', 11: 'Unreal' };
+// A word already on the list: the path blinks, a tag lands on the board and the word jumps in the list.
+function repeat(word, path) {
+  const svg = $('.board'), shownWord = Core.show(word).toUpperCase(), [x, y] = Fx.mid(svg);
+  round.chain = 0; Sound.play('again'); navigator.vibrate?.([45, 60, 45]); mood($('.buddy .cat'), 'shock', 900);
+  release(svg, path, 'dupe');
+  say(T('{0} already found', shownWord), 'dupe');
+  hush(); Fx.float(x, y, `<b>${esc(shownWord)}</b>${T('Already found!')}`, 'dupe');
+  const li = $('#words').children[round.words.length - 1 - round.words.findIndex(([w]) => w === word)], ul = $('#words');
+  if (!li) return;
+  ul.scrollTo({ left: li.offsetLeft - (ul.clientWidth - li.offsetWidth) / 2, behavior: Fx.still.matches ? 'auto' : 'smooth' });
+  li.classList.remove('dupe'); void li.offsetWidth; li.classList.add('dupe'); setTimeout(() => li.classList.remove('dupe'), 1600);
+}
+const hush = () => document.querySelectorAll('.float.dupe').forEach(f => f.remove());
+function submit(word, path) {
+  round.sel = []; trace($('.board'), [], round.size);
+  if (Date.now() >= round.endAt) return;
+  const W = word.toUpperCase(), svg = $('.board'), cat = $('.buddy .cat');
+  const no = (sound, why) => { Sound.play(sound); if (path) release(svg, path, false); mood(cat, sound === 'wrong' ? 'shock' : 'angry', 700); round.chain = 0; say(why, 'bad'); Fx.shake($('#say')); };
+  if (word.length < 3) return word.length < 2 ? say('') : no('again', T('Too short, use three letters or more'));
+  if (!path) return no('wrong', T('{0} isn’t on the board', W));
+  if (round.found.has(word)) return repeat(word, path);
+  if (!Core.has(word)) return no('wrong', T('{0} isn’t in the word list', W));
+  round.found.add(word);
+  round.words.push([word, Math.min(round.secs, Math.max(0, Math.round(round.secs - (round.endAt - Date.now()) / 1000))), path]);
+  Local.set('live', live());
+  const p = fuss(word), now = Date.now();
+  round.chain = now - (round.lastAt || 0) < 8000 ? (round.chain || 0) + 1 : 1; round.lastAt = now;
+  say(Core.show(word).toUpperCase(), 'good'); Sound.play('word', p);
+  if (round.kind !== 'party' || !party?.g?.big) Sound.play('says', round.kind === 'party' ? myCat() : me.cat, p); // with a big screen, the animal is heard there navigator.vibrate?.(p >= 5 ? [25, 40, 60] : 22);
+  release(svg, path, true);
+  const [x, y] = Fx.mid(svg.querySelector(`[data-i="${path.at(-1)}"]`));
+  Fx.burst(x, y, 6 + p * 4, undefined, p >= 5 ? ['pom', 'scrap', 'star'] : ['pom', 'scrap'], .7 + p * .06);
+  if (praise[p]) { const [bx, by] = Fx.mid(svg); Fx.float(bx, by, T(praise[p]), 'praise p' + p); }
+  else if (round.chain >= 3) { const [bx, by] = Fx.mid(svg); Fx.float(bx, by, T('{0} in a row', round.chain), 'streak'); }
+  if (p >= 5) { Fx.shake(app, 6); Fx.cannon(-1, 26); Fx.cannon(1, 26); }
+  mood(cat, p >= 3 ? 'love' : 'happy', 1100);
+  paintRound(); Fx.anim($('#score span'), [{ transform: 'scale(1.6) rotate(-6deg)' }, { transform: 'none' }], { duration: 380 });
+  if (round.kind === 'party') publishMine();
+}
+function bindBoard() {
+  const svg = $('.board');
+  let last = null;
+  const place = (x, y) => { const b = svg.getBoundingClientRect(), unit = b.width / (round.size + .36); return [(x - b.left) / unit - .18, (y - b.top) / unit - .18]; };
+  const at = (x, y) => {
+    const [cx, cy] = place(x, y), col = Math.floor(cx), row = Math.floor(cy);
+    if (col < 0 || row < 0 || col >= round.size || row >= round.size) return -1;
+    return Math.hypot(cx - col - .5, cy - row - .47) < .43 ? row * round.size + col : -1;
+  };
+  const touches = i => Core.neighbours(round.size)[round.sel.at(-1)].includes(i);
+  svg.onpointerdown = e => {
+    if (last) return;
+    e.preventDefault(); try { svg.setPointerCapture(e.pointerId); } catch {}
+    last = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    const i = at(e.clientX, e.clientY);
+    round.moved = false; round.tap = false;
+    if (i < 0) return select([]);
+    if (round.sel.length && i === round.sel.at(-1)) round.tap = true;
+    else if (round.sel.length && !round.sel.includes(i) && touches(i)) select([...round.sel, i]);
+    else select([i]);
+  };
+  svg.onpointermove = e => {
+    if (!last || last.id !== e.pointerId || !round.sel.length) return;
+    // Fast swipes skip pixels, so check points along the line since the last event.
+    const dx = e.clientX - last.x, dy = e.clientY - last.y, n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 8));
+    for (let k = 1; k <= n; k++) {
+      const i = at(last.x + dx * k / n, last.y + dy * k / n), s = round.sel;
+      if (i < 0 || i === s.at(-1)) continue;
+      if (s.length > 1 && i === s.at(-2)) { select(s.slice(0, -1)); round.moved = true; }
+      else if (!s.includes(i) && touches(i)) { select([...s, i]); round.moved = true; }
+    }
+    last.x = e.clientX; last.y = e.clientY;
+    // The loose end of the yarn follows the finger.
+    const [tx, ty] = place(last.x, last.y), [lx, ly] = [round.sel.at(-1) % round.size + .5, Math.floor(round.sel.at(-1) / round.size) + .5], far = Math.hypot(tx - lx, ty - ly), k = Math.min(1, .8 / (far || 1));
+    trace(svg, round.sel, round.size, far > .2 && [lx + (tx - lx) * k, ly + (ty - ly) * k]);
+  };
+  const up = e => {
+    if (!last || last.id !== e.pointerId) return;
+    last = null;
+    if (e.type === 'pointercancel') return select([]);
+    trace(svg, round.sel, round.size);
+    if (round.sel.length && (round.moved || round.tap)) submit(spell(round.sel), round.sel);
+  };
+  svg.onpointerup = up; svg.onpointercancel = up;
+}
+let typed = '';
+addEventListener('keydown', e => {
+  if (view !== 'round' || e.ctrlKey || e.metaKey || e.altKey) return;
+  const letter = e.key.length === 1 ? Core.plain(e.key.toLowerCase()) : '';
+  if (/^[a-z]+$/.test(letter)) typed = (round.sel.length ? '' : typed) + letter;
+  else if (e.key === 'Backspace') typed = typed.slice(0, -1);
+  else if (e.key === 'Escape') typed = '';
+  else if (e.key === 'Enter' && typed) { e.preventDefault(); const w = typed; typed = ''; return submit(w, Core.pathFor(round.letters, round.size, w)); }
+  else return;
+  round.sel = [];
+  trace($('.board'), typed ? Core.pathFor(round.letters, round.size, typed) || [] : [], round.size);
+  Sound.play('letter', Math.max(0, typed.length - 1));
+  say(typed.toUpperCase(), 'live');
+});
+function tickRound() {
+  if (!round || view !== 'round') return;
+  const ms = Math.max(0, round.endAt - Date.now()), left = Math.ceil(ms / 1000), c = $('#clock');
+  $('#timer').style.setProperty('--left', Math.min(1, ms / 1000 / round.secs).toFixed(3));
+  if (c.textContent !== mmss(left)) { c.textContent = mmss(left); if (left && left <= 10) { Sound.play('tick', left); Fx.anim($('#timer'), [{ transform: 'scale(1.14)' }, { transform: 'none' }]); } }
+  $('#timer').classList.toggle('late', left <= 10); document.body.classList.toggle('hurry', left <= 10 && left > 0);
+  Sound.heat(left <= 10 ? 2 : left <= round.secs / 2 ? 1 : 0);
+  if (!left) endRound();
+}
+function record(r, extra = {}, shared = null, strike = false) {
+  Core.use(langOf(r));
+  const cells = Array(r.size ** 2).fill(0);
+  r.words.forEach(([, , p]) => p?.forEach(i => cells[i]++));
+  const easy = Core.commonOn(r.letters, r.size), mine = new Set(r.words.map(w => w[0]));
+  return { kind: r.kind, lang: langOf(r), t: Date.now(), size: r.size, secs: r.secs, letters: r.letters, cells,
+    used: Math.max(Math.min(30, r.secs), Math.min(r.secs, Math.round(r.secs - Math.max(0, r.endAt - Date.now()) / 1000))),
+    score: r.words.reduce((s, [w]) => s + Core.worth(w, shared, strike), 0), rules: 2,
+    w: r.words.map(([w, s]) => [w, s, !shared ? 0 : !shared.has(w) ? 2 : strike ? 1 : 0]), common: [easy.filter(w => mine.has(w)).length, easy.length], ...extra };
+}
+// Time ran out with a word half made: the board stays a moment under a "Too late!" tag, then the next screen comes.
+let lateUntil = 0;
+const LATE = 1500;
+function tooLate(w) {
+  const svg = $('.board'), W = w.toUpperCase(), [x, y] = Fx.mid(svg);
+  lateUntil = Date.now() + LATE;
+  svg.onpointerdown = svg.onpointermove = svg.onpointerup = svg.onpointercancel = null; $('.play').inert = true;
+  svg.classList.add('late'); $('#timer').classList.add('late'); $('#clock').textContent = mmss(0);
+  say(T('{0}: too late!', W), 'dupe late'); mood($('.buddy .cat'), 'shock', LATE); navigator.vibrate?.([70, 50, 140]);
+  hush(); Fx.float(x, y, `<b>${esc(W)}</b>${T('Too late!')}`, 'dupe late'); Fx.shake(svg);
+}
+// timeUp is false when the player chose to stop early.
+function endRound(timeUp = true) {
+  const r = round, half = typed || spell(r.sel || []), late = timeUp && view === 'round' && half.length > 1; typed = '';
+  Sound.play('over'); document.body.classList.remove('hurry');
+  if (late) tooLate(half);
+  if (r.kind === 'party') {
+    r.over = true; view = 'over'; publishMine(true);
+    const mine = party;
+    if (late) setTimeout(() => { if (party === mine && view === 'over') phoneView(); }, LATE);
+    return phoneView();
+  }
+  const kept = r.pass ? null : Store.add(record(r, dailyExtra(r)));
+  // A round of "pass the phone" stays saved until its words are handed over, in case the page closes meanwhile.
+  const next = () => { hush(); Local.del('live'); if (r.pass) passNext(r); else finale(kept); };
+  round = null; if (kept) Local.del('live');
+  if (!late) return next();
+  view = 'late'; setTimeout(() => { if (view === 'late') next(); }, LATE);
+}
+
+/* ---------- Results of one round ---------- */
+function wordButtons(list, shared = null, strike = false, hide = false) {
+  return list.map(w => { const p = Core.worth(w, shared, strike), twice = shared && !shared.has(w); return `<button data-word="${esc(w)}" aria-pressed="false" class="${hide ? '' : !p ? 'dead' : twice ? 'twice' : ''}">${word(w)}${hide ? '' : `<i>${twice ? '<em>×2</em> ' : ''}${p}</i>`}</button>`; }).join('');
+}
+const byValue = (a, b) => b.length - a.length || (a < b ? -1 : 1);
+// shared: words found by more than one player, or null when one person played.
+// hide: leave out the points.
+function boardAndWords(letters, size, mine, shared, strike, hide) {
+  const twice = !hide && shared && mine.some(w => !shared.has(w)), dead = !hide && shared && strike && mine.some(w => shared.has(w));
+  const got = new Set(mine), missed = Core.commonOn(letters, size).filter(w => !got.has(w)).sort(byValue);
+  return `<div class="stack"><div class="revealbox" data-reveal='${esc(JSON.stringify({ letters, size }))}'>${board(letters, size)}</div><p class="soft" style="text-align:center;color:inherit">${T('Tap a word to see its path.')}</p></div>
+    <div class="panel stack"><h3>${mine.length ? T('You found') : T('You found no words this time')}</h3><div class="words">${wordButtons([...mine].sort(byValue), shared, strike, hide)}</div>
+    ${twice ? `<p class="soft">${T('Words that only you found count double.')}</p>` : ''}
+    ${dead ? `<p class="soft">${T('Crossed-out words were found by someone else too, so they score nothing.')}</p>` : ''}
+    <h3>${T('{0} left behind', plural(missed.length, 'everyday word'))}</h3><div class="words">${wordButtons(missed.slice(0, 40), null, false, hide)}</div></div>`;
+}
+let shown = null;
+function results(r, again) {
+  Core.use(langOf(r)); view = 'results'; shown = r; scene('party', 'results');
+  const same = records().filter(x => x.kind === r.kind && langOf(x) === langOf(r) && x.size === r.size && x.secs === r.secs && x.id !== r.id);
+  const best = same.length ? Math.max(...same.map(x => x.score)) : null;
+  const mine = r.w.map(w => w[0]);
+  const s = r.kind === 'daily' ? Core.streak(records().filter(x => x.kind === 'daily').map(x => x.day), today()) : 0;
+  const record1 = best !== null && r.score > best;
+  const got = starsOf(r), top = [...mine].sort(byValue)[0], missed = Core.commonOn(r.letters, r.size).filter(w => !mine.includes(w)).sort(byValue)[0];
+  const card = (title, w) => w ? `<button class="panel pick" data-word="${esc(w)}" aria-pressed="false"><span>${title}</span><b>${word(w)}</b><i>${plural(Core.points(w), 'point')}</i></button>` : '';
+  if (!again) setTimeout(() => { if (shown === r && view === 'results') mood($('.bigcat .cat'), !r.score ? 'sad' : record1 ? 'love' : 'happy', 4000); }, 300);
+  app.innerHTML = `<div class="stack"><div class="bar topline"><div class="bigcat">${Art.cat(me.cat, 'idle')}</div><div class="grow"><h1 class="slam">${plural(r.score, 'point')}</h1><div class="stars" role="img" aria-label="${T('{0} of 3 stars', got)}">${[1, 2, 3].map(n => star(n <= got)).join('')}</div><p>${T('{0}, including {1} of {2} everyday words on the board.', plural(mine.length, 'word'), r.common[0], r.common[1])}
+    ${s ? T('{0} in a row. Next puzzle tomorrow.', plural(s, 'day')) : best === null ? '' : r.score > best ? T('A new best, up from {0}.', best) : T('Your best is {0}.', best)}</p></div>
+    <div class="row">${r.kind === 'daily' ? `<button class="btn" data-act="copy">${T('Copy result')}</button><button class="btn line" data-act="solo">${T('Play solo')}</button>` : `<button class="btn hot" data-act="solo-go">${T('Play again')}</button><button class="btn line" data-act="solo">${T('Settings')}</button>`}</div></div>
+    <div class="picks">${card(T('Your finest word'), top)}${card(T('The one that got away'), missed)}</div>
+    <div class="two top">${boardAndWords(r.letters, r.size, mine, null)}</div></div>`;
+}
+
+/* ---------- The end of a round for one player ----------
+   The words come back one at a time, traced on the board, while the score winds a yarn past three stars and the best
+   score so far. The finest word is kept for last, then comes the verdict. */
+const star = on => `<svg class="star ${on ? 'on' : ''}" viewBox="-14 -14 28 28" aria-hidden="true"><path d="M0-11 3.300-4.300 10.700-3.300 5.300 1.900 6.600 9.200 0 5.700-6.600 9.200-5.300 1.900-10.700-3.300-3.300-4.300Z"/></svg>`;
+const starsOf = r => Core.goals(r.letters, r.size, r.secs).filter(g => r.score >= g).length;
+const verdicts = ['Just warming up', 'Nicely done!', 'Superb!', 'Purrfection!'];
+function finale(r) {
+  Core.use(langOf(r));
+  const same = records().filter(x => x.kind === r.kind && langOf(x) === langOf(r) && x.size === r.size && x.secs === r.secs && x.id !== r.id), best = same.length ? Math.max(...same.map(x => x.score)) : 0;
+  const goals = Core.goals(r.letters, r.size, r.secs), list = r.w.map(w => w[0]).sort((a, b) => a.length - b.length || (a < b ? -1 : 1)), end = Math.max(goals[2], best) * 1.12;
+  if (!list.length) return results(r);
+  view = 'finale'; shown = r; scene('night', 'play'); endShow(); scrollTo(0, 0);
+  const pace = Math.min(800, Math.max(150, 8000 / list.length)), at = n => Math.min(100, n / end * 100).toFixed(1);
+  let sum = 0, stars = 0, beaten = false;
+  const s = show = { timer: 0 }, later = (ms, f) => { clearTimeout(s.timer); s.timer = setTimeout(() => { if (show === s) f(); }, ms); };
+  app.innerHTML = `<div class="finale"><div class="f-top"><div class="bigcat">${Art.cat(me.cat, 'happy')}</div><div class="f-score"><span class="big sum">0</span><small>${plural(0, 'point').split(' ')[1]}</small></div></div>
+    <div class="skein"><div class="track"><div class="wound" style="width:0%"><svg viewBox="0 0 100 100" aria-hidden="true">${Art.ball()}</svg></div></div>${goals.map(g => `<span class="goal" style="left:${at(g)}%">${star(false)}</span>`).join('')}${best ? `<span class="flag" style="left:${at(best)}%">${T('Best {0}', best)}</span>` : ''}</div>
+    <div class="f-word" aria-live="polite"><p class="kick">${T('Let’s count your words')}</p></div>
+    <div class="f-board">${board(r.letters, r.size)}</div>
+    <button class="btn line" data-act="skip">${T('Skip')}</button></div>`;
+  function add(w, last) {
+    const svg = $('.board'), path = Core.pathFor(r.letters, r.size, w) || [], p = Core.points(w), cat = $('.f-top .cat');
+    sum += p; trace(svg, path, r.size);
+    $('.f-word').innerHTML = `${pop(Core.show(w).toUpperCase(), 'good')}<span class="big plus">+${p}</span>`;
+    $('.sum').textContent = sum; $('.f-score small').textContent = plural(sum, 'point').split(' ')[1]; $('.wound').style.width = at(sum) + '%';
+    Fx.anim($('.sum'), [{ transform: `scale(${last ? 1.7 : 1.3})` }, { transform: 'none' }], { duration: last ? 500 : 240 });
+    if (last || pace > 450) Sound.play('word', fuss(w)); else Sound.play('score', Math.floor(sum / end * 12));
+    if (path.length && (last || pace > 300)) { const [x, y] = Fx.mid(svg.querySelector(`[data-i="${path.at(-1)}"]`)); Fx.burst(x, y, last ? 26 : 5, undefined, last ? ['pom', 'star'] : ['pom', 'scrap'], last ? 1.1 : .6); }
+    app.querySelectorAll('.goal').forEach((g, i) => {
+      if (i < stars || sum < goals[i]) return;
+      stars = i + 1; $('.star', g).classList.add('on'); Fx.anim(g, [{ transform: 'scale(2.6) rotate(-40deg)' }, { transform: 'none' }], { duration: 480 });
+      const [x, y] = Fx.mid(g); Fx.burst(x, y, 16, ['#ffdf5e', '#fff6c4', '#ff8fc0'], ['star'], .8); setTimeout(() => { if (show === s) Sound.play('join', me.cat); }, 120); mood(cat, 'love', 900);
+    });
+    if (best && !beaten && sum > best) { beaten = true; $('.flag').classList.add('beaten'); $('.flag').textContent = T('New best!'); Fx.anim($('.flag'), [{ transform: 'scale(2)' }, { transform: 'none' }], { duration: 420 }); Sound.play('crash'); }
+  }
+  let i = 0;
+  function step() {
+    if (i >= list.length - 1) return hush();
+    add(list[i++], false); Sound.heat(i / list.length > .6 ? 2 : 1); later(pace, step);
+  }
+  // A breath before the finest word.
+  function hush() {
+    trace($('.board'), [], r.size); Sound.heat(0);
+    if (list.length < 3) return later(250, () => { add(list.at(-1), true); later(1500, verdict); });
+    Sound.play('roll', 1.3); mood($('.f-top .cat'), 'shock', 1400, false);
+    $('.f-word').innerHTML = `<p class="kick">${T('And your finest word…')}</p>`;
+    later(1400, () => { add(list.at(-1), true); Fx.shake(app, 6); later(1700, verdict); });
+  }
+  function verdict() {
+    const won = beaten || stars === 3 || (r.kind === 'daily' && stars > 0);
+    scene('party', 'none'); trace($('.board'), [], r.size); $('.finale').classList.add('told');
+    $('.f-word').innerHTML = `<h1 class="slam">${beaten ? T('New best!') : T(verdicts[stars])}</h1>`;
+    mood($('.f-top .cat'), won || stars > 1 ? 'love' : 'happy', 5000);
+    if (won) { Sound.play('fanfare'); Fx.confetti(110); Fx.cannon(-1, 36); Fx.cannon(1, 36); } else if (stars) { Sound.play('go'); Fx.confetti(stars * 25); } else Sound.play('love', me.cat);
+    later(won ? 3000 : 2200, close);
+  }
+  const close = () => { endShow(); results(r); };
+  s.skip = close;
+  later(900, step);
+}
+
+/* ---------- Pass the phone ---------- */
+let pass = null;
+function passSetup() {
+  view = 'pass-setup'; scene('day', 'lobby');
+  const names = Local.get('passNames', ['', '']);
+  app.innerHTML = `<div class="stack" style="max-width:560px;margin:auto"><h1>${T('Pass the phone')}</h1><p>${T('Everyone gets the same board in turn. A word that only one person finds counts double.')}</p>
+    <div class="panel stack"><div class="field">${T('Players')}<div class="stack" id="names" style="gap:8px"></div></div><button class="btn line" data-act="pass-add">${T('Add a player')}</button>${langField()}${sizeField(opts)}${timeField(opts)}</div>
+    <button class="btn hot" data-act="pass-go">${T('Start')}</button></div>`;
+  names.forEach(addName);
+}
+function addName(value = '') {
+  const n = $('#names').children.length;
+  if (n >= 8) return;
+  const i = document.createElement('input');
+  Object.assign(i, { type: 'text', id: 'pass-' + n, maxLength: 14, value, placeholder: T('Player {0}', n + 1), autocomplete: 'off' });
+  i.setAttribute('aria-label', T('Player {0}', n + 1));
+  $('#names').append(i);
+}
+function passStart() {
+  const names = [...$('#names').children].map(i => clean(i.value));
+  Local.set('passNames', names);
+  const players = names.map((n, i) => n || T('Player {0}', i + 1));
+  newPass(players.map((name, i) => ({ name, total: 0, cat: (me.cat + i) % 16 })), 1, [], 'pass-' + Date.now().toString(36));
+}
+function newPass(players, n, log, id) {
+  Core.use(lang);
+  pass = { id, log, lang, players: players.map(p => ({ ...p, words: null })), n, size: opts.size, secs: opts.secs, letters: Core.board(opts.size) };
+  passTurn();
+}
+function passTurn() {
+  view = 'pass-turn'; scene('day', 'lobby'); Local.set('pass', pass);
+  const p = pass.players.find(x => !x.words);
+  if (!p) return passRound();
+  app.innerHTML = `<div class="stack center"><div class="bigcat">${Art.cat(p.cat, 'happy')}</div><p>${T('Pass the phone to')}</p><div class="big crown">${esc(p.name)}</div><p>${T('{0} on the clock. No peeking, everyone else.', mmss(pass.secs))}</p><button class="btn hot" data-act="pass-turn">${T('I’m ready')}</button></div>`;
+}
+function passNext(r) {
+  pass ||= Local.get('pass', null);
+  if (!pass) return home();
+  pass.players.find(x => !x.words).words = r.words.map(w => w[0]);
+  passTurn();
+}
+// Between rounds: the round goes into the log for the reveal, and nobody's points are shown.
+function passRound() {
+  Core.use(langOf(pass)); view = 'pass-round'; scene('party', 'lobby');
+  if (!pass.scored) {
+    const t = Core.tally(pass.players.map(p => p.words), pass.letters, pass.size, false);
+    pass.players.forEach((p, i) => { p.total += t.players[i].score; p.found = t.players[i].words.length; });
+    (pass.log ||= []).push(...logOf(t, pass.players.map((_, i) => 'p' + i), pass.n, false)); pass.scored = true; Local.set('pass', pass);
+  }
+  app.innerHTML = `<div class="stack center"><h1 class="slam">${T('Round over')}</h1><p>${T('Scores stay secret until the big reveal.')}</p>${between([...new Set(pass.players.flatMap(p => p.words))], pass.letters, pass.size)}
+    <div class="crowd">${pass.players.map(p => `<div>${Art.cat(p.cat, 'idle', Core.winsInARow(tables(), p.name))}<b>${esc(p.name)}</b><br>${plural(p.found, 'word')}</div>`).join('')}</div><div class="row"><button class="btn hot" data-act="pass-again">${T('Next round')}</button><button class="btn" data-act="pass-end">${T('Reveal the scores')}</button></div></div>`;
+}
+const passRows = () => pass.players.map((p, i) => ({ pid: 'p' + i, name: p.name, total: p.total, cat: p.cat, n: countWords(pass.log, 'p' + i), wore: pass.wore?.[i] ?? Core.winsInARow(tables(), p.name) }));
+function passReveal() {
+  view = 'pass-reveal'; scene('night', 'play'); endShow();
+  startShow(passRows(), pass.log, langOf(pass), () => { endShow(); pass.wore = passRows().map(r => r.wore); saveTable('table', passRows().map(({ pid, ...r }) => r), pass.id); Local.del('pass'); passFinal(); });
+  app.innerHTML = show.html(); scrollTo(0, 0);
+}
+function passFinal(again) {
+  view = 'pass-final'; scene('party', 'results');
+  const r = passRows();
+  app.innerHTML = `<div class="stack center">${winner(r)}${podium(r)}<div class="row"><button class="btn hot" data-act="pass">${T('Play again')}</button><button class="btn line" data-go="stats">${T('Statistics')}</button></div></div>`;
+  if (!again) { cheer(); passCrown(r); }
+}
+function saveTable(kind, rows, id) {
+  if (rows.length < 2) return;
+  Store.add({ id, kind, players: rows.map(r => ({ name: r.name, ...(r.pid ? { pid: r.pid } : {}), total: r.total, place: Core.place(rows.map(x => x.total), r.total) })) });
+}
+// The words nobody found, and how many everyone found together. It gives nothing away about who leads.
+function between(found, letters, size) {
+  const missed = Core.commonOn(letters, size).filter(w => !found.includes(w)).sort(byValue).slice(0, 6);
+  return `<div class="panel between"><h3>${T('{0} found around the table', plural(found.length, 'word'))}</h3>${missed.length ? `<p>${T('Nobody found')}</p><ul class="words">${missed.map(w => `<li>${word(w)}</li>`).join('')}</ul>` : ''}</div>`;
+}
+
+/* ---------- The big reveal ----------
+   Every word of the party comes up one at a time. The cats that found it climb by what it is worth, then the winner is
+   named. The show keeps its own state, so the screen can be redrawn in the middle (another language, a new name). */
+let show = null;
+function endShow() { if (show) { clearTimeout(show.timer); show = null; } }
+// What a round adds to the reveal.
+function logOf(t, ids, n, strike) {
+  const known = ids.length > 1 ? new Set(t.shared) : null, by = new Map();
+  t.players.forEach((p, i) => p.words.forEach(w => by.set(w, [...(by.get(w) || []), ids[i]])));
+  return [...by].map(([w, who]) => [w, who, Core.worth(w, known, strike), n]);
+}
+// players: [{ pid, name, cat, total }]. done runs when the winner is to be shown.
+function startShow(players, log, l, done) {
+  const list = Core.revealOrder(log), pace = Core.revealPace(list.length), sums = {}, counts = {}, top = Math.max(1, ...players.map(p => p.total));
+  players.forEach(p => { counts[p.pid] = 0; sums[p.pid] = p.total - log.reduce((s, x) => s + (x[1].includes(p.pid) ? x[2] : 0), 0); });
+  const names = who => who.map(id => players.find(p => p.pid === id)?.name).filter(Boolean).map(esc).join(', ');
+  const height = pid => (Math.max(0, sums[pid]) / top).toFixed(3), tower = pid => app.querySelector(`.tower[data-pid="${pid}"]`);
+  const chip = x => `<li>${word(x[0], l)}</li>`;
+  const s = show = { i: 0, timer: 0, hush: false };
+  const later = (ms, f) => { clearTimeout(s.timer); s.timer = setTimeout(() => { if (show === s) f(); }, ms); };
+  const kick = () => s.hush ? T('And the winner is…') : T('The big reveal');
+  s.html = () => `<div class="reveal ${s.hush ? 'hush' : ''}"><div class="spot"><p class="kick">${kick()}</p><div class="bigword"></div><ul class="words trail">${list.slice(Math.max(0, s.i - 9), Math.max(0, s.i - 1)).reverse().map(chip).join('')}</ul></div>
+    <div class="towers ${players.length > 4 ? 'many' : ''}">${players.map(p => `<div class="tower" data-pid="${p.pid}" style="--c:${Art.at(p.cat).scarf};--h:${height(p.pid)}">${Art.cat(p.cat, 'idle', p.wore)}<div class="block"><span class="big sum">${sums[p.pid]}</span><b>${esc(p.name)}</b><span class="count-w">${plural(counts[p.pid], 'word')}</span></div></div>`).join('')}</div>
+    <div class="row"><button class="btn line" data-act="skip">${T('Skip to the winner')}</button></div></div>`;
+  const paint = pid => { const t = tower(pid); if (!t) return; t.style.setProperty('--h', height(pid)); $('.sum', t).textContent = sums[pid]; $('.count-w', t).textContent = plural(counts[pid], 'word'); };
+  function step() {
+    const x = list[s.i], last = list.length - s.i; if (!x) return later(900, hush);
+    const [w, who, worth] = x, only = players.length > 1 && who.length === 1, sec = pace[s.i], big = $('.bigword'), trail = $('.trail');
+    if (s.i && trail) { trail.insertAdjacentHTML('afterbegin', chip(list[s.i - 1])); if (trail.children.length > 8) trail.lastChild.remove(); }
+    s.i++;
+    who.forEach(pid => { sums[pid] += worth; counts[pid]++; });
+    if (big) big.innerHTML = `${pop(Core.show(w, l).toUpperCase(), worth ? 'good' : 'lost')}<div class="gain"><b>${names(who)}</b> <span class="big">+${worth}</span>${only ? `<span class="big stamp">×2</span>` : ''}</div>`;
+    Sound.heat(s.i / list.length > .75 ? 2 : s.i / list.length > .35 ? 1 : 0);
+    if (!worth) Sound.play('snip'); else if (last <= 6 || sec > .7) Sound.play('word', fuss(w)); else Sound.play('score', Math.floor(s.i / list.length * 12));
+    who.forEach(pid => {
+      paint(pid); const t = tower(pid), cat = t && $('.cat', t); if (!cat) return;
+      mood(cat, !worth ? 'sad' : only && worth >= 6 ? 'love' : 'happy', Math.max(500, sec * 900)); Fx.anim($('.sum', t), [{ transform: 'scale(1.5)' }, { transform: 'none' }], { duration: 260 });
+      if (sec > .3 && worth) { const [a, b] = Fx.mid(cat); Fx.burst(a, b, only ? 8 : 4, [Art.at(players.find(p => p.pid === pid).cat).scarf, '#fffaf0'], ['pom', 'scrap'], .6); }
+    });
+    if (last === 1) later(1700, hush); else later(sec * 1000, step);
+  }
+  function hush() {
+    while (s.i < list.length) { const x = list[s.i++]; x[1].forEach(pid => { sums[pid] += x[2]; counts[pid]++; }); }
+    if (!players.some(p => sums[p.pid] > 0)) return done();
+    s.hush = true; Sound.music('none'); Sound.heat(0); Sound.play('roll', 2.7);
+    players.forEach(p => { paint(p.pid); const t = tower(p.pid); if (t) mood($('.cat', t), 'shock', 3200, false); });
+    const el = $('.reveal'); if (el) { el.classList.add('hush'); $('.kick', el).textContent = kick(); $('.bigword', el).innerHTML = '<span class="dots big"><i>●</i><i>●</i><i>●</i></span>'; $('.trail', el).innerHTML = ''; }
+    later(2900, done);
+  }
+  s.skip = () => { if (!s.hush) { clearTimeout(s.timer); hush(); } };
+  later(1500, step);
+}
+function cheer() { Sound.play('fanfare'); Fx.confetti(170); setTimeout(() => { Fx.cannon(-1, 60); Fx.cannon(1, 60); }, 1000); }
+const crownText = n => T(Art.crownNames[Art.crownLevel(n)]) + (n > 1 ? `, ${T('{0} wins in a row', n)}` : '');
+function winner(rows) {
+  const top = Math.max(...rows.map(r => r.total)), win = rows.filter(r => r.total === top), best = Math.max(1, ...win.map(winsOf));
+  return `<div class="big crown slam">${top === 0 ? T('Nobody scored') : win.length > 1 ? T('{0} tie', win.map(w => esc(w.name)).join(T(' and '))) : T('{0} wins', esc(win[0].name))}</div>${top ? `<p class="crownline">${Art.crownIcon(best)}<b>${crownText(best)}</b></p>` : ''}`;
+}
+const winsOf = r => Core.winsInARow(tables(), r.name, r.pid);
+// The crown leaves the cat that wore it and flies to the winner, where it turns into the crown the winner has earned.
+// A winner who had it already sees it rise and come back finer. With no crown in the room, a new one comes down.
+function passCrown(rows) {
+  const top = Math.max(...rows.map(r => r.total)); if (!top || Fx.still.matches) return;
+  const win = rows.filter(r => r.total === top), lost = rows.filter(r => r.wore && r.total !== top), names = list => list.map(r => esc(r.name)).join(T(' and '));
+  const cat = r => app.querySelector(`.podium [data-pid="${r.pid}"] .cat, .crowd [data-pid="${r.pid}"] .cat`), hat = r => $('.crownart', cat(r)), line = $('.crownline'), text = line.innerHTML;
+  // The podium shows how it ends. Go back to how it started: the old crown on the old head.
+  win.forEach(r => { hat(r).style.visibility = 'hidden'; });
+  const old = new Map(lost.map(r => { const g = $('.bob', cat(r)); g.insertAdjacentHTML('beforeend', Art.hat(r.wore)); return [r, g.lastElementChild]; }));
+  const kept = win.filter(r => r.wore), worn = new Map(kept.map(r => { const g = $('.bob', cat(r)); g.insertAdjacentHTML('beforeend', Art.hat(r.wore)); return [r, g.lastElementChild]; }));
+  line.innerHTML = `<b>${lost.length ? T('The crown passes from {0} to {1}', names(lost), names(win)) : kept.length ? T('{0} keeps the crown', names(kept)) : T('A crown for {0}', names(win))}</b>`;
+  // Where a crown sits on a cat, and how large it is there.
+  const spot = (r, wins) => { const b = cat(r).getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height * 27 / 140, k: b.width / 120 * Art.hatSize(wins) }; };
+  const flights = win.map((r, i) => ({ to: r, from: worn.has(r) ? r : lost[i] })); // from is empty when there is no old crown for this winner
+  lost.slice(win.length).forEach((r, i) => flights.push({ to: win[i % win.length], from: r }));
+  setTimeout(() => {
+    if (!line.isConnected) return; // the screen has moved on
+    Sound.play('crown');
+    flights.forEach(({ to, from }) => {
+      const wins = from ? from.wore : winsOf(to) || 1, b = spot(to, winsOf(to) || 1), a = from ? spot(from, wins) : { x: b.x, y: -40, k: b.k * 1.6 }, same = from === to;
+      (old.get(from) || worn.get(from))?.remove();
+      if (from && !same) mood(cat(from), 'sad', 6000);
+      const f = document.createElement('div'); f.className = 'flying'; f.innerHTML = Art.crownIcon(wins); document.body.append(f);
+      const up = same ? Math.min(innerHeight * .24, a.y - 60) : from ? Math.max(90, innerHeight * .2) : 0, far = Math.abs(b.x - a.x);
+      const at = t => { const e = t < .5 ? 2 * t * t : 1 - 2 * (1 - t) ** 2; return { x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e - Math.sin(Math.PI * e) * up, k: (a.k + (b.k - a.k) * e) * (1 + Math.sin(Math.PI * e) * .7), turn: same || !from ? e * 360 : (b.x < a.x ? -1 : 1) * e * 360 }; };
+      const ms = 1900 + Math.min(500, far * .6), frames = Array.from({ length: 31 }, (_, i) => { const p = at(i / 30); return { transform: `translate(${p.x}px,${p.y}px) rotate(${p.turn}deg) scale(${p.k})` }; });
+      // A thread of wool runs out behind the crown and is wound in when it lands.
+      const thread = document.createElement('div'); thread.className = 'thread'; thread.innerHTML = `<svg><path pathLength="1" d="M${Array.from({ length: 31 }, (_, i) => { const p = at(i / 30); return `${p.x.toFixed(1)} ${p.y.toFixed(1)}`; }).join('L')}"/></svg>`; thread.style.setProperty('--ms', ms + 'ms'); f.before(thread); setTimeout(() => thread.remove(), ms + 700);
+      f.animate(frames, { duration: ms, easing: 'linear', fill: 'forwards' });
+      for (let i = 1; i < 14; i++) setTimeout(() => { if (f.isConnected) { const p = at(i / 14); Fx.burst(p.x, p.y, 3, ['#ffdf5e', '#fff6c4', '#ffffff'], ['star'], .35); } }, ms * i / 14);
+      setTimeout(() => {
+        f.remove(); if (!line.isConnected) return;
+        const g = hat(to); g.style.visibility = ''; Fx.anim(g, [{ transform: 'scale(2.1)' }, { transform: 'scale(.85)' }, { transform: 'none' }], { duration: 520 });
+        line.innerHTML = text; Fx.anim(line, [{ transform: 'scale(1.25)' }, { transform: 'none' }]);
+        const [x, y] = [b.x, b.y - 10]; Fx.burst(x, y, 34, ['#ffdf5e', '#fff6c4', '#ff8fc0', '#7ff0e2'], ['star', 'pom'], 1.1); Sound.play('crash'); mood(cat(to), 'love', 5000); Sound.play('love', to.cat);
+      }, ms);
+    });
+  }, 2300);
+}
+
+/* ---------- Party: shared ----------
+   Every device in the room keeps one small state object that the others can read.
+   The host screen's object has h (the game); a player's has p (their name and words).
+   The host alone decides phases and scores. Players may only ask it to move on. */
+const codeChars = 'bcdfghjklmnpqrstvwxz';
+const newCode = () => Array.from({ length: 4 }, () => codeChars[Math.floor(Math.random() * codeChars.length)]).join('');
+async function connect(p) {
+  party = p;
+  const mine = p;
+  let room = null;
+  try { room = await Net.open(p.code, peers => { if (party === mine) { mine.peers = peers; onRoom(); } }, () => { if (party === mine) lost(); }); } catch {}
+  if (party !== mine) { room?.leave(); return false; }
+  if (!room) { noRoom(); return false; }
+  p.room = room;
+  return true;
+}
+function leaveParty() { endShow(); if (party) { party.room?.leave(); party = null; round = null; Local.del('live'); Local.del('joined'); } }
+function lost() { endShow(); party = null; round = null; view = 'lost'; scene('day', 'lobby'); app.innerHTML = `<div class="stack center"><h1>${T('Connection lost')}</h1><p>${T('Open the party again to carry on. Your score is kept on the party screen.')}</p><button class="btn hot" data-go="home">${T('Back to start')}</button></div>`; }
+function noRoom() {
+  party = null; view = 'lost'; scene('day', 'lobby');
+  app.innerHTML = `<div class="stack center" style="max-width:600px;margin:auto"><h1>${T('This device can’t join')}</h1><p>${Net.needsAccount ? T('Party screens connect only for people signed in to Claude who have been invited to this page. Sign in and reload, or use Pass the phone, which needs no connection.') : T('The game server did not answer. Check that this device is on the same Wi-Fi.')}</p><div class="row"><button class="btn hot" data-act="pass">${T('Pass the phone')}</button><button class="btn line" data-go="home">${T('Back to start')}</button></div></div>`;
+}
+const wait = text => { app.innerHTML = `<div class="stack center"><div class="bigcat">${Art.cat(me.cat, 'sleep')}</div><p style="font-size:22px">${text}</p><button class="btn line" data-act="leave">${T('Leave')}</button></div>`; };
+function onRoom() { if (party.h) hostRoom(); if (party && (!party.h || party.playing)) phoneRoom(); }
+
+/* ---------- Party: host screen ---------- */
+async function host(saved) {
+  leaveParty();
+  view = 'host'; scene('day', 'lobby'); wait(T('Opening a party…'));
+  const h = saved?.h || { phase: 'lobby', round: 0, rounds: 3, secs: 90, size: 4, strike: false, lang, letters: [], res: {}, seats: [], names: {}, cats: {}, totals: {}, t0: Date.now(), ...Local.get('partyOpts', {}) };
+  if (saved && h.phase !== 'lobby' && h.phase !== 'final') { if (h.phase !== 'results' && h.phase !== 'reveal') h.round--; h.phase = h.round ? 'results' : 'lobby'; }
+  h.lang = h.phase === 'lobby' ? lang : langOf(h);
+  try { await need(h.lang); } catch { return noWords(); }
+  await Net.refresh();
+  if (Net.offline()) { view = 'lost'; app.innerHTML = `<div class="stack center"><h1>${T('The TV isn’t on a network')}</h1><p>${T('Connect the TV to your Wi-Fi in its settings, then try again.')}</p><button class="btn hot" data-act="host">${T('Try again')}</button></div>`; return; }
+  if (!await connect({ code: saved?.code || newCode(), h, playing: !!saved?.playing, words: {}, peers: [] })) return;
+  try { await navigator.wakeLock?.request('screen'); } catch {}
+  if (party.playing) publishMine();
+  sendHost(); hostRoom(); 
+}
+function sendHost() {
+  const { h } = party;
+  if (h.phase === 'count' || h.phase === 'play') h.rem = Math.max(0, h.until - Date.now());
+  const { until, names, totals, log, cats = {}, ...rest } = h; // log stays here: it is long, and it is a secret
+  h.crowns = rest.crowns = h.seats.map(crownsOf);
+  party.room?.set({ h: { ...rest, big: !party.playing, letters: h.letters.join(','), cats: h.seats.map(p => cats[p] ?? 0), res: h.seats.map(p => [p, h.res[p]?.score || 0, totals[p] || 0, countWords(log, p), h.wore?.[p] || 0]), dup: `${(h.dup || []).join(',')},`.slice(0, party.playing ? 1200 : 2600).replace(/,[^,]*$/, '') } });
+  Local.set('host', { saved: Date.now(), code: party.code, playing: party.playing, h });
+}
+const players = () => {
+  const out = new Map();
+  for (const x of party.peers || []) { const p = x.data?.p; if (p && typeof p.pid === 'string' && /^[a-z0-9]{1,12}$/.test(p.pid)) out.set(p.pid, p); }
+  return out;
+};
+function hostRoom() {
+  const { h } = party, here = players();
+  let changed = false;
+  h.cats ||= {};
+  for (const [pid, p] of here) {
+    if (!h.seats.includes(pid) && h.seats.length < 8) { h.seats.push(pid); h.totals[pid] = 0; changed = true; setTimeout(() => { if (!party?.h) return; Sound.play('join', party.h.cats[pid]); const seat = app.querySelector(`[data-pid="${pid}"]`); if (seat) { Fx.at(seat, 18); mood($('.cat', seat), 'happy'); } }, 60); }
+    if (h.seats.includes(pid)) { h.names[pid] = clean(p.name) || T('Player'); { const want = Math.round(num(p.cat, 0, 15, 0)), taken = h.seats.filter(x => x !== pid).map(x => h.cats[x]); let c = want; while (taken.includes(c)) c = c & 8 | c + 1 & 7; /* the next free one, cat for cat and dog for dog */ if (h.cats[pid] === undefined || (h.phase === 'lobby' && h.cats[pid] !== c)) { h.cats[pid] = c; changed = true; } } reacted(pid, p.rx); }
+    if (p.r === h.round && typeof p.words === 'string') {
+      const before = (party.words[pid] || []).length, list = party.words[pid] = p.words.slice(0, 2000).split(',').filter(Boolean);
+      if (h.phase === 'play' && before && list.length > before || h.phase === 'play' && !before && list.length === 1) pounced(pid, list.at(-1));
+    }
+  }
+  if (h.phase === 'lobby') { const n = h.seats.length; h.seats = h.seats.filter(p => here.has(p)); changed ||= n !== h.seats.length; }
+  if (changed) sendHost();
+  const ask = `${h.phase}:${h.round}:${h.t0}`;
+  if (['lobby', 'results', 'final'].includes(h.phase) && h.seats.some(p => here.get(p)?.go === ask)) return hostNext();
+  if (h.phase === 'collect' && h.seats.every(p => !here.has(p) || (here.get(p).r === h.round && here.get(p).done))) return hostScore();
+  hostPaint();
+}
+function hostNext() {
+  document.querySelectorAll('.flying').forEach(f => f.remove());
+  const { h } = party;
+  if (h.phase === 'lobby' && !h.seats.length) return;
+  if (h.phase === 'results' && h.round >= h.rounds) {
+    h.phase = 'reveal'; endShow();
+  } else if (h.phase === 'reveal') {
+    h.phase = 'final'; endShow();
+    h.wore = Object.fromEntries(h.seats.map(p => [p, crownsOf(p)]));
+    saveTable('table', rows(), `party-${party.code}-${h.t0}`);
+  } else if (h.phase === 'final') {
+    Object.assign(h, { phase: 'lobby', round: 0, t0: Date.now(), res: {}, log: [], wore: null, lang }); h.seats.forEach(p => { h.totals[p] = 0; });
+  } else {
+    Core.use(h.lang);
+    Object.assign(h, { phase: 'count', round: h.round + 1, letters: Core.board(h.size), until: Date.now() + 4000, res: {}, dup: [] });
+    party.words = {};
+  }
+  sendHost(); party.painted = ''; hostPaint();
+}
+function hostScore() {
+  Core.use(party.h.lang);
+  const { h } = party, t = Core.tally(h.seats.map(p => party.words[p] || []), h.letters, h.size, h.strike);
+  h.seats.forEach((p, i) => { h.res[p] = { score: t.players[i].score, n: t.players[i].words.length }; h.totals[p] = (h.totals[p] || 0) + t.players[i].score; });
+  h.dup = t.shared;
+  (h.log ||= []).push(...logOf(t, h.seats, h.round, h.strike));
+  party.valid = t.players.map(p => p.words);
+  h.phase = 'results';
+  sendHost(); hostPaint();
+}
+function hostTick() {
+  const { h } = party, now = Date.now();
+  if (h.phase === 'count' && now >= h.until) { h.phase = 'play'; h.until = now + h.secs * 1000; sendHost(); if (!party.playing) Sound.play('go'); }
+  else if (h.phase === 'play' && now >= h.until) { h.phase = 'collect'; h.until = now + 4000; sendHost(); if (!party.playing) Sound.play('over'); document.body.classList.remove('hurry'); return hostRoom(); }
+  else if (h.phase === 'collect' && now >= h.until) return hostScore();
+  else if ((h.phase === 'play' || h.phase === 'count') && now - (party.sent || 0) > 1000) { party.sent = now; sendHost(); }
+  hostPaint();
+}
+const countWords = (log, pid) => (log || []).reduce((n, x) => n + x[1].includes(pid), 0);
+const rows = () => { const { h } = party; return h.seats.map(p => ({ pid: p, name: h.names[p] || T('Player'), total: h.totals[p] || 0, score: h.res[p]?.score || 0, n: countWords(h.log, p), cat: h.cats?.[p] ?? 0, wore: h.wore?.[p] ?? crownsOf(p) })); };
+function qr(text) { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); }
+// A player found a word: their cat jumps on the big screen. The word itself stays secret.
+function pounced(pid, word) {
+  const seat = app.querySelector(`[data-pid="${pid}"]`); if (!seat || party.playing) return;
+  const p = fuss(word), [x, y] = Fx.mid($('.cat', seat) || seat), cat = party.h.cats[pid];
+  mood($('.cat', seat), p >= 3 ? 'love' : 'happy', 900); Sound.play('pounce', cat, p);
+  Fx.burst(x, y - 30, 5 + p * 3, [Art.at(cat).scarf, '#fffaf0'], ['pom', 'scrap'], .7);
+  if (word.length >= 5) Fx.float(x, y - 40, T('{0} letters!', word.length), 'streak');
+}
+const moods = ['love', 'laugh', 'shock', 'angry', 'sad'];
+function reacted(pid, rx) {
+  if (!Array.isArray(rx) || !moods.includes(rx[0])) return;
+  const seen = (party.rx ||= {})[pid]; party.rx[pid] = rx[1];
+  if (seen === rx[1] || (seen === undefined && rx[1] > 1)) return;
+  const seat = app.querySelector(`[data-pid="${pid}"]`); if (!seat) return;
+  const cat = party.h.cats[pid], el = $('.cat', seat), [x, y] = Fx.mid(el || seat);
+  mood(el, rx[0], 1900); Sound.play(rx[0], cat);
+  Fx.float(x, y - 30, Art.head(cat, rx[0]), 'face');
+  if (rx[0] === 'love') Fx.burst(x, y - 20, 10, ['#ff3d63', '#ff8fa8'], ['heart'], .7);
+}
+// Someone who won the last party they played wears a crown. It gets finer with each win in a row.
+const tables = () => Store.all().filter(r => r.kind === 'table');
+const crownsOf = pid => Core.winsInARow(tables(), party.h.names[pid] || '', pid);
+const seat = (pid, extra = '') => { const { h } = party; return `<div class="seat" data-pid="${pid}" style="--c:${Art.at(h.cats[pid]).scarf}"><div class="cushion"></div>${Art.cat(h.cats[pid], 'idle', crownsOf(pid))}<b>${esc(h.names[pid])}</b><span class="n">${extra}</span></div>`; };
+function podium(r) {
+  const s = [...r].sort((a, b) => b.total - a.total), totals = s.map(x => x.total), top = s.slice(0, 3), rest = s.slice(3);
+  const step = x => { const n = Core.place(totals, x.total); return `<div class="step s${n}" data-pid="${x.pid}">${Art.cat(x.cat, n === 1 ? 'happy' : 'idle', n === 1 && x.total ? Math.max(1, winsOf(x)) : 0)}<div class="block"><span class="big">${n}</span><b>${esc(x.name)}</b><span>${plural(x.total, 'point')}</span><span>${plural(x.n, 'word')}</span></div></div>`; };
+  return `<div class="podium ${rest.length ? 'small' : ''}">${[top[1], top[0], top[2]].filter(Boolean).map(step).join('')}</div>${rest.length ? `<div class="crowd">${rest.map(x => `<div data-pid="${x.pid}">${Art.cat(x.cat, 'idle')}<b>${esc(x.name)}</b> ${plural(x.total, 'point')}<br>${plural(x.n, 'word')}</div>`).join('')}</div>` : ''}`;
+}
+function hostPaint() {
+  const { h } = party, ms = Math.max(0, (h.until || 0) - Date.now()), left = Math.ceil(ms / 1000);
+  if (party.playing && ['count', 'play', 'collect'].includes(h.phase)) { party.painted = ''; return; } // this screen shows the player's view
+  const url = Net.pageUrl(), here = players();
+  const frame = JSON.stringify([h.phase, h.round, h.seats, h.names, h.cats, h.rounds, h.secs, h.size, h.strike, party.playing, h.lang]);
+  if (party.painted !== frame || view !== 'host') {
+    Core.use(h.lang);
+    const news = party.shown !== `${h.phase}:${h.round}`; party.shown = `${h.phase}:${h.round}`;
+    party.painted = frame; view = 'host';
+    scene(...{ lobby: ['day', 'lobby'], count: ['night', 'none'], play: ['night', 'play'], collect: ['night', 'none'], results: ['party', 'lobby'], reveal: ['night', 'play'], final: ['party', 'results'] }[h.phase]);
+    const couch = `<div class="couch">${h.seats.map(p => seat(p)).join('')}${h.phase === 'lobby' ? Array.from({ length: Math.max(0, 8 - h.seats.length) }, () => '<div class="seat empty"><div class="cushion"></div></div>').join('') : ''}</div>`;
+    const words = () => [...new Set((party.valid || []).flat())].sort(byValue);
+    if (h.phase === 'reveal' && !show) startShow(rows(), h.log || [], h.lang, hostNext);
+    app.innerHTML = `<div class="tv at-${h.phase}">${{
+      lobby: () => `<div class="lobbytop"><div class="ticket">${url ? `<div class="qr">${qr(url + '#join-' + party.code)}</div>` : ''}<div><h1>${T('Join the party')}</h1><p>${url ? T('Scan with your phone, or open Tangle and enter') : T('Open Tangle on your phone and enter')}</p><div class="big roomcode">${[...party.code.toUpperCase()].join('')}</div><p class="soft">${Net.needsAccount ? T('Each phone needs a Claude sign-in and an invitation to this page.') : esc(url)}</p></div></div>
+        <div class="panel rules"><div class="field">${T('Rounds')}${seg('rounds', h.rounds, [[1, '1'], [3, '3'], [5, '5'], [7, '7']])}</div>${langField()}${sizeField(h)}${timeField(h)}<div class="field">${T('Shared words')}${seg('strike', h.strike, [[false, T('Normal points')], [true, T('No points')]])}</div><div class="field">${T('This screen')}${seg('playing', party.playing, [[false, T('Only shows')], [true, T('Plays too')]])}</div>${party.playing ? `<label class="field">${T('Your name')}<input type="text" id="hostname" maxlength="14" value="${esc(me.name)}"></label>` : ''}</div></div>
+        <div class="bar call"><h2>${h.seats.length ? T('{0} in', plural(h.seats.length, 'player')) : T('Waiting for players')}</h2><div class="row"><button class="btn hot huge" data-act="next" ${h.seats.length ? '' : 'disabled'}>${T('Start round 1')}</button><button class="btn line" data-act="full">${T('Full screen')}</button><button class="btn line" data-act="leave">${T('End party')}</button></div></div>${couch}`,
+      count: () => `<div class="stack center"><h2>${T('Round {0} of {1}', h.round, h.rounds)}</h2><div class="countball"><svg viewBox="0 0 100 100" aria-hidden="true">${Art.ball()}</svg><div class="big count" id="tick"></div></div></div>${couch}`,
+      play: () => `<div class="stage">${board(h.letters, h.size, [], news ? 'deal' : '')}<div class="stagetime"><p>${T('Round {0} of {1}', h.round, h.rounds)}</p><div class="timer giant" id="timer"><svg viewBox="0 0 100 100" aria-hidden="true">${Art.ball()}</svg><div class="big clock" id="tick"></div></div></div></div>${couch}`,
+      collect: () => `<div class="stack center"><h1 class="slam huge1">${T('Time’s up!')}</h1><p>${T('Untangling everyone’s words')}</p></div>${couch}`,
+      results: () => `<div class="stack center"><p>${T('Round {0} of {1}', h.round, h.rounds)}</p><h1 class="slam">${h.round >= h.rounds ? T('That was the last round') : T('Round over')}</h1><p>${T('Scores stay secret until the big reveal.')}</p>${between(words(), h.letters, h.size)}<div class="row"><button class="btn hot huge" data-act="next">${h.round >= h.rounds ? T('Reveal the scores') : T('Next round')}</button><button class="btn line" data-act="leave">${T('End party')}</button></div></div>${couch}`,
+      reveal: () => show ? show.html() : '',
+      final: () => { const r = rows(); return `<div class="stack center">${winner(r)}${podium(r)}<div class="row"><button class="btn hot huge" data-act="next">${T('Play again')}</button><button class="btn line" data-go="stats">${T('Statistics')}</button><button class="btn line" data-act="leave">${T('End party')}</button></div></div>`; },
+    }[h.phase]()}</div>`;
+    if (news && h.phase === 'play') h.letters.forEach((_, i) => setTimeout(() => Sound.play('deal', i), i * 38));
+    if (news && h.phase === 'collect') app.querySelectorAll('.cat').forEach(c => mood(c, 'shock', 1800));
+    if (news && h.phase === 'final') { cheer(); passCrown(rows()); }
+  }
+  const tick = $('#tick');
+  if (tick) {
+    const count = h.phase === 'count', t = count ? String(Math.min(3, left) || T('Go')) : mmss(left);
+    if (tick.textContent !== t) {
+      tick.textContent = t;
+      if (count) { Sound.play('count'); Fx.anim($('.countball'), [{ transform: 'scale(.5) rotate(-25deg)' }, { transform: 'none' }], { duration: 480 }); }
+      else if (left && left <= 10) { Sound.play('tick', left); Fx.anim($('#timer'), [{ transform: 'scale(1.12)' }, { transform: 'none' }]); }
+    }
+    if (!count) { $('#timer').style.setProperty('--left', Math.min(1, ms / 1000 / h.secs).toFixed(3)); $('#timer').classList.toggle('late', left <= 10); document.body.classList.toggle('hurry', left <= 10 && left > 0); Sound.heat(left <= 10 ? 2 : left <= h.secs / 2 ? 1 : 0); }
+  }
+  app.querySelectorAll('.seat[data-pid]').forEach(el => {
+    const on = here.has(el.dataset.pid), n = (party.words[el.dataset.pid] || []).length, t = !on && h.phase !== 'results' ? T('Away') : h.phase === 'play' ? plural(n, 'word') : h.phase === 'lobby' ? T('Ready') : h.phase === 'results' ? plural(h.res[el.dataset.pid]?.n || 0, 'word') : '';
+    el.classList.toggle('away', !on); if ($('.n', el).textContent !== t) $('.n', el).textContent = t;
+  });
+}
+
+/* ---------- Party: player's phone ---------- */
+function joinForm(code = '', name = me.name) {
+  leaveParty(); view = 'join'; scene('day', 'lobby');
+  app.innerHTML = `<form class="stack panel" id="joinform" style="max-width:440px;margin:auto"><h1>${T('Join a party')}</h1><label class="field">${T('Party code')}<input class="code" type="text" id="joincode" maxlength="4" autocomplete="off" autocapitalize="characters" value="${esc(code)}"></label><label class="field">${T('Your name')}<input type="text" id="joinname" maxlength="14" autocomplete="nickname" value="${esc(name)}"></label>${pickCat()}<p id="joinsay" role="alert"></p><button class="btn hot huge">${T('Join')}</button></form>`;
+  $(code ? '#joinname' : '#joincode').focus();
+}
+async function join(code) {
+  view = 'phone'; wait(T('Joining…'));
+  Local.set('joined', { code, at: Date.now() });
+  if (!await connect({ code, peers: [] })) return;
+  try { await navigator.wakeLock?.request('screen'); } catch {}
+  publishMine(); phoneRoom();
+}
+function publishMine(done = !!round?.over) {
+  if (!party?.room) return;
+  const words = round?.kind === 'party' ? round.words.map(w => w[0]).join(',').slice(0, 1800) : '';
+  party.room.set({ p: { pid: me.pid, name: me.name || T('Player'), cat: me.cat, rx: party.sent1, r: round?.tag?.round ?? 0, words, done, go: party.go || '' } });
+}
+// The host's game as this phone sees it. It comes from another device, so every field is checked.
+function hostState() {
+  if (party.h && party.playing) return { ...party.h, cats: party.h.seats.map(p => party.h.cats?.[p]), res: party.h.seats.map(p => [p, party.h.res[p]?.score || 0, party.h.totals[p] || 0, countWords(party.h.log, p), party.h.wore?.[p] || 0]), dup: party.h.dup || [], rem: Math.max(0, (party.h.until || 0) - Date.now()) };
+  const h = (party.peers || []).map(p => p.data?.h).filter(h => h && Array.isArray(h.seats)).sort((a, b) => num(a.t0, 0, 9e15, 9e15) - num(b.t0, 0, 9e15, 9e15))[0];
+  if (!h) return null;
+  const size = +h.size === 5 ? 5 : 4, letters = String(h.letters || '').split(',');
+  const ok = letters.length === size * size && letters.every(l => /^([a-z]|qu)$/.test(l));
+  return { crowns: Array.isArray(h.crowns) ? h.crowns : [], strike: h.strike === true, big: h.big === true, lang: langOf(h), phase: String(h.phase), round: num(h.round, 0, 99, 0), rounds: num(h.rounds, 1, 99, 3), secs: num(h.secs, 10, 600, 90), size, letters: ok ? letters : [], rem: num(h.rem, 0, 6e5, 0), t0: num(h.t0, 0, 9e15, 0), seats: h.seats.slice(0, 8), cats: Array.isArray(h.cats) ? h.cats : [], res: Array.isArray(h.res) ? h.res : [], dup: String(h.dup || '').split(',').filter(Boolean) };
+}
+function phoneRoom() {
+  const g = hostState();
+  if (!g && ['results', 'reveal', 'final'].includes(party.g?.phase)) return; // the TV left: keep the scores on this phone
+  party.g = g;
+  if (!g) return phoneView();
+  // A phone that never chose a language speaks the party's.
+  if (!Local.get('lang', null) && lang !== g.lang) { lang = g.lang; paintLang(); party.seen = ''; }
+  if (!Core.ready(g.lang)) { const mine = party; need(g.lang).then(() => { if (party === mine) phoneRoom(); }, () => { if (party === mine) noWords(); }); return; }
+  Core.use(g.lang);
+  const tag = { code: party.code, round: g.round, t0: g.t0 }, same = r => r?.tag && r.tag.code === tag.code && r.tag.round === tag.round && r.tag.t0 === tag.t0;
+  if (!g.seats.includes(me.pid)) return phoneView();
+  if (round && !same(round)) {
+    // This phone missed the results screen, so keep the round without knowing which words others found too.
+    if (!round.saved && round.tag) Store.add(record(round, { id: `p-${round.tag.code}-${round.tag.t0}-${round.tag.round}-${me.pid}` }));
+    round = null;
+  }
+  if (g.phase === 'play' && g.letters.length) {
+    const endAt = Date.now() + g.rem;
+    if (!round) {
+      const l = Local.get('live', null);
+      startRound({ kind: 'party', lang: g.lang, letters: g.letters, size: g.size, secs: g.secs, tag, ...(same(l) ? { letters: l.letters, words: l.words } : {}), endAt });
+      return publishMine(false);
+    }
+    // The host sends the time left, never a clock time, because phones' clocks differ. The earliest estimate has the least delay.
+    if (!round.over) round.endAt = Math.min(round.endAt, endAt);
+    if (view === 'round') return;
+  }
+  if (g.phase === 'collect' && round && !round.over) return endRound();
+  if (['results', 'reveal', 'final'].includes(g.phase) && round && !round.saved) {
+    round.saved = true; round.over = true; round.endAt = Math.min(round.endAt, Date.now());
+    // The host's score counts: its list of shared words can be too long to send whole.
+    const mine = g.res.find(r => r[0] === me.pid);
+    party.last = record(round, { id: `p-${party.code}-${g.t0}-${g.round}-${me.pid}`, ...(mine ? { score: num(mine[1], 0, 1e5, 0) } : {}) }, g.seats.length > 1 ? new Set(g.dup) : null, g.strike);
+    Store.add(party.last); Local.del('live');
+  }
+  if (g.phase === 'final') {
+    const mine = g.res.find(r => r[0] === me.pid), totals = g.res.map(r => num(r[2], 0, 1e5, 0));
+    if (mine && totals.length > 1) Store.add({ id: `m-${party.code}-${g.t0}-${me.pid}`, kind: 'match', place: Core.place(totals, num(mine[2], 0, 1e5, 0)), of: totals.length, total: num(mine[2], 0, 1e5, 0) });
+  }
+  phoneView();
+}
+// The cat this phone plays as: the host may have swapped it if someone else had it first.
+const myCat = () => { const i = party?.g?.seats.indexOf(me.pid) ?? -1; return i < 0 ? me.cat : Math.round(num(party.g.cats[i], 0, 15, me.cat)); };
+function phoneView() {
+  const g = party.g;
+  if (view === 'over' && Date.now() < lateUntil - 20) return; // the "Too late!" tag is still up
+  if (party.h && g && ['lobby', 'results', 'reveal', 'final'].includes(g.phase)) return hostPaint();
+  const key = JSON.stringify(g ? [g.phase, g.round, g.seats.length, myCat(), lang, g.seats.includes(me.pid), g.res, g.phase === 'count' && Math.ceil(g.rem / 1000)] : 'none') + (party.go || '');
+  if (view === 'phone' && party.seen === key) return;
+  party.seen = key; view = 'phone'; document.body.classList.remove('hurry');
+  scene(...({ results: ['party', 'none'], reveal: ['night', 'none'], final: ['party', 'none'], count: ['night', 'none'], play: ['night', 'none'], collect: ['night', 'none'] }[g?.phase] || ['day', 'none']));
+  if (!g) return wait(T('Looking for party {0}. Check the code on the big screen.', esc(party.code.toUpperCase())));
+  if (!g.seats.includes(me.pid)) return wait(g.seats.length >= 8 ? T('This party is full. Eight people can play.') : T('Joining…'));
+  const asked = party.go === `${g.phase}:${g.round}:${g.t0}`;
+  const go = t => `<button class="btn hot" data-act="go" ${asked ? 'disabled' : ''}>${t}</button>`;
+  const mine = g.res.find(r => r[0] === me.pid) || [0, 0, 0], totals = g.res.map(r => num(r[2], 0, 1e5, 0)), my = num(mine[2], 0, 1e5, 0), rank = Core.place(totals, my);
+  const bar = `<div class="react" role="group" aria-label="${T('React on the big screen')}">${moods.map(m => `<button data-rx="${m}" aria-label="${T(m)}">${Art.head(myCat(), m)}</button>`).join('')}</div>`, crowns = num(g.crowns[g.seats.indexOf(me.pid)], 0, 999, 0), wore = num(mine[4], 0, 999, 0), mine1 = m => `<div class="bigcat">${Art.cat(myCat(), m, crowns || (g.phase === 'final' ? wore : 0))}</div>`;
+  if (g.phase === 'lobby') app.innerHTML = `<div class="stack center">${mine1('happy')}<h1>${T('You’re in, {0}', esc(me.name || T('Player')))}</h1><p>${T('{0} so far. Anyone can start once you’re all here.', plural(g.seats.length, 'player'))} ${T('A word that only you find counts double.')}${g.lang !== lang ? ' ' + T(g.lang === 'fr' ? 'This party plays in French.' : 'This party plays in English.') : ''}</p>${go(T('Everyone’s here, start'))}${bar}<button class="btn line" data-act="leave">${T('Leave')}</button></div>`;
+  else if (g.phase === 'count') { const n = Math.min(3, Math.ceil(g.rem / 1000)) || T('Go'); app.innerHTML = `<div class="stack center"><h2>${T('Round {0} of {1}', g.round, g.rounds)}</h2><div class="countball"><svg viewBox="0 0 100 100" aria-hidden="true">${Art.ball()}</svg><div class="big count">${n}</div></div></div>`; Fx.anim($('.countball'), [{ transform: 'scale(.5) rotate(-25deg)' }, { transform: 'none' }], { duration: 480 }); navigator.vibrate?.(15); }
+  else if (g.phase === 'results' && party.last) app.innerHTML = `<div class="stack"><div class="bar topline">${mine1('happy')}<div class="grow"><h1 class="slam">${plural(party.last.w.length, 'word')}</h1><p>${T('Round {0} of {1}', g.round, g.rounds)}. ${T('Scores stay secret until the big reveal.')}</p></div>${go(g.round >= g.rounds ? T('Reveal the scores') : T('Next round'))}</div>${bar}<div class="two top">${boardAndWords(party.last.letters, party.last.size, party.last.w.map(w => w[0]), null, false, true)}</div></div>`;
+  else if (g.phase === 'reveal') app.innerHTML = `<div class="stack center">${mine1('shock')}<h1>${T('The big reveal')}</h1><p>${T('Look at the big screen. Cheer your companion on!')}</p>${bar}</div>`;
+  else if (g.phase === 'final') { const won = rank === 1 && my > 0; app.innerHTML = `<div class="stack center"><div class="${won ? 'crowning' : wore ? 'uncrowned' : ''}">${mine1(won ? 'love' : 'happy')}</div><h1 class="slam">${won ? (totals.filter(t => t === my).length > 1 ? T('A tie for first') : T('You win')) : T('You came number {0}', rank)}</h1><p>${T('{0} over {1}.', `${plural(my, 'point')}, ${plural(num(mine[3], 0, 1e4, 0), 'word')}`, plural(g.rounds, 'round'))}${won ? `<br><b>${crownText(crowns || 1)}</b>` : wore ? `<br>${T('Your crown has a new owner. Win it back!')}` : ''}</p>${go(T('Play again'))}${bar}<button class="btn line" data-go="stats">${T('Your statistics')}</button></div>${party.last ? `<h2 class="lastround">${T('Your last round')}</h2><div class="two top">${boardAndWords(party.last.letters, party.last.size, party.last.w.map(w => w[0]), g.seats.length > 1 ? new Set(g.dup) : null, g.strike)}</div>` : ''}`; if (won) { Fx.confetti(90); navigator.vibrate?.([40, 60, 40, 60, 120]); } }
+  else wait(g.phase === 'collect' || round?.over ? T('Time’s up. Look at the big screen.') : T('You’re in from the next round.'));
+}
+
+/* ---------- Statistics ---------- */
+function stats() {
+  view = 'stats'; scene('day', 'lobby');
+  const all = records(), every = all.filter(r => r.w), both = new Set(every.map(langOf)).size > 1, inLang = r => !both || statsLang === 'all' || langOf(r) === statsLang, rounds = every.filter(r => (statsKind === 'all' || r.kind === statsKind) && inLang(r));
+  if (rounds.some(r => langOf(r) === 'fr') && !Core.ready('fr')) need('fr').then(() => { if (view === 'stats') stats(); }, () => {}); // for the accents
+  const parties = all.filter(r => r.kind === 'table'), matches = all.filter(r => r.kind === 'match');
+  const filter = seg('stats', statsKind, [['all', T('Everything')], ['party', T('Party')], ['daily', T('Daily')], ['solo', T('Solo')]]) + (both ? seg('statsLang', statsLang, [['all', T('Both languages')], ['en', 'English'], ['fr', 'Français']]) : '');
+  const from = new Map(rounds.flatMap(r => r.w.map(w => [w[0], langOf(r)]))), nice = w => word(w, from.get(w));
+  const partyPanel = parties.length ? `<div class="panel wide"><h3>${T('Party table')}</h3><p class="soft">${T('{0} hosted or played by passing this device.', plural(parties.length, 'party'))}</p><div class="scroll"><table><tr><th>${T('Player')}</th><th>${T('Wins')}</th><th>${T('Played')}</th><th>${T('Average')}</th><th>${T('Best')}</th></tr>${Core.standings(parties).map(p => `<tr><td><b>${esc(p.name)}</b> ${Art.crownIcon(Core.winsInARow(parties, p.name))}</td><td>${p.wins}</td><td>${p.played}</td><td>${Math.round(p.points / p.played)}</td><td>${p.best}</td></tr>`).join('')}</table></div></div>` : '';
+  if (!rounds.length) {
+    app.innerHTML = `<div class="stack"><h1>${T('Statistics')}</h1>${every.length || parties.length ? filter : ''}<div class="panel stack"><h2>${every.length ? T('No rounds of this kind yet') : T('Your numbers start with your first round')}</h2><p>${T('You’ll see your scores over time, points per minute, word lengths, where on the board you look, and who wins your parties.')}</p><div class="row"><button class="btn hot" data-act="solo-go">${T('Play a round')}</button></div></div>${partyPanel}</div>`;
+    return;
+  }
+  const s = Core.summary(rounds), lately = rounds.slice(-30), rate = r => r.score / (r.used / 60), top = Math.max(1, ...lately.map(rate));
+  const lens = [3, 4, 5, 6, 7, 8].map(k => [k === 8 ? T('8 or more') : T('{0} letters', k), s.lengths[k] || 0]), maxLen = Math.max(1, ...lens.map(l => l[1]));
+  const size = rounds.filter(r => r.size === 5).length > rounds.length / 2 ? 5 : 4, h = Core.heat(rounds, size), maxHeat = Math.max(1, ...h);
+  const thirds = ['First third', 'Middle third', 'Last third'].map((l, i) => [T(l), s.thirds[i]]), maxThird = Math.max(1, ...s.thirds);
+  const days = every.filter(r => r.kind === 'daily').map(r => r.day), wins = matches.filter(m => m.place === 1).length;
+  const bars = (list, max) => `<div class="bars">${list.map(([l, n]) => `<span>${l}</span><span><i style="width:${n / max * 100}%"></i></span><b>${n}</b>`).join('')}</div>`;
+  const fig = (v, l) => `<div><b>${v}</b>${l}</div>`;
+  app.innerHTML = `<div class="stack stats"><div class="bar topline"><div class="bigcat">${Art.cat(me.cat, 'happy')}</div><h1 class="grow">${T('Statistics')}</h1></div>${filter}
+    <div class="figs panel">${fig(s.best.score, T('best round, on {0}', dateOf(s.best.t)))}${fig(decimal(s.perMinute), T('points per minute'))}${fig(decimal(s.average), T('average round'))}${fig(s.words, T('words in {0}', plural(s.rounds, 'round')))}${s.longest ? fig(nice(s.longest), T('longest word')) : ''}${fig(Math.round(s.foundShare * 100) + '%', T('of everyday words found'))}
+      ${days.length ? fig(Core.streak(days, today()), T('day daily streak')) : ''}${matches.length ? fig(T('{0} of {1}', wins, matches.length), T('parties won')) : ''}</div>
+    <div class="charts">
+    <div class="panel wide"><h3>${T('Points per minute')}</h3><p class="soft">${T(lately.length < rounds.length ? 'Your last 30 rounds, oldest first. The tallest is {0}.' : 'Every round, oldest first. The tallest is {0}.', decimal(top))}</p><div class="trend">${lately.map(r => { const t = T('{0}, {1}: {2}, {3} a minute', dateOf(r.t), T(kinds[r.kind]), plural(r.score, 'point'), decimal(rate(r))); return `<button data-tip="${esc(t)}" aria-label="${esc(t)}"><i style="height:${rate(r) / top * 100}%"></i></button>`; }).join('')}</div></div>
+    <div class="panel"><h3>${T('Word lengths')}</h3>${bars(lens, maxLen)}</div>
+    <div class="panel"><h3>${T('When you find words')}</h3>${bars(thirds, maxThird)}<p class="soft" style="margin-top:14px">${pace(s.thirds)}</p></div>
+    <div class="panel"><h3>${T('Where you look')}</h3><p class="soft">${T('Letters used at each spot on {0} × {0} boards.', size)}</p><div class="heat" style="grid-template-columns:repeat(${size},minmax(0,1fr))">${h.map(n => { const k = Math.round(n / maxHeat * 100); return `<span style="background:color-mix(in srgb,var(--hot) ${k}%,#ffe7b8);color:${k > 60 ? '#fff' : 'var(--ink)'}">${n}</span>`; }).join('')}</div></div>
+    <div class="panel"><h3>${T('Words you keep finding')}</h3>${s.favourites.length ? bars(s.favourites.map(([w, n]) => [nice(w), n]), s.favourites[0][1]) : `<p class="soft" style="margin-top:12px">${T('Nothing twice yet. Play a few more rounds.')}</p>`}</div>
+    ${partyPanel}
+    <div class="panel wide"><h3>${T('Recent rounds')}</h3><div class="scroll"><table><tr><th>${T('Round')}</th><th>${T('Points')}</th><th>${T('Words')}</th><th>${T('Best word')}</th></tr>${rounds.slice(-10).reverse().map(r => `<tr><td>${dateOf(r.t)}, ${T(kinds[r.kind])}</td><td>${r.score}</td><td>${r.w.length}</td><td>${r.w.length ? word([...r.w].map(w => w[0]).sort(byValue)[0], langOf(r)) : T('none')}</td></tr>`).join('')}</table></div></div></div></div>`;
+}
+function pace([a, , c]) {
+  if (a + c < 6) return T('A few more rounds will show your pace.');
+  return a > c * 1.3 ? T('You start fast and slow down.') : c > a * 1.3 ? T('You finish stronger than you start.') : T('You keep a steady pace to the end.');
+}
+
+/* ---------- Clicks and routes ---------- */
+const routes = { home, stats };
+function go(name) {
+  Fx.clear(); endShow(); Local.del('pass');
+  if (name === 'home') leaveParty(); else if (party) leaveParty();
+  if (round?.day) Store.add(record(round, dailyExtra(round))); // the daily puzzle is one try
+  round = null; Local.del('live');
+  (routes[name] || home)(); nav(); scrollTo(0, 0);
+}
+function nav() { document.querySelectorAll('nav [data-go]').forEach(b => b.toggleAttribute('aria-current', b.dataset.go === (view === 'stats' ? 'stats' : view === 'home' ? 'home' : ''))); }
+const soloGo = () => { Core.use(lang); startRound({ kind: 'solo', letters: Core.board(opts.size), size: opts.size, secs: opts.secs }); };
+const acts = {
+  solo, daily, pass: passSetup,
+  'solo-go': soloGo,
+  'daily-go': () => { Core.use(lang); startRound({ kind: 'daily', day: today(), letters: Core.board(4, Core.random('tangle-' + today() + (lang === 'fr' ? '-fr' : ''))), size: 4, secs: 180 }); },
+  'pass-add': () => { addName(); $('#names').lastChild.focus(); }, 'pass-go': passStart,
+  'pass-turn': () => startRound({ kind: 'pass', pass: true, lang: langOf(pass), letters: pass.letters, size: pass.size, secs: pass.secs }),
+  'pass-again': () => newPass(pass.players, pass.n + 1, pass.log, pass.id),
+  install: () => Install.go(),
+  'app-look': () => Remote.look(), 'app-update': () => Remote.update(),
+  'pass-end': passReveal, skip: () => show?.skip(),
+  finish: () => endRound(false),
+  rotate: () => {
+    const n = round.size, turn = i => (i % n) * n + (n - 1 - Math.floor(i / n)); // where cell i lands
+    round.letters = Core.rotate(round.letters, n);
+    round.words.forEach(w => { w[2] = w[2].map(turn); });
+    round.sel = []; Local.set('live', live()); drawRound();
+  },
+  host: () => host(), resume: () => host(Local.get('host', null)), join: () => joinForm(),
+  next: () => hostNext(),
+  leave: () => { const was = party?.h; go('home'); if (was) { Local.del('host'); home(); } },
+  go: () => { party.go = `${party.g.phase}:${party.g.round}:${party.g.t0}`; publishMine(); phoneView(); },
+  full: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())?.catch?.(() => {}),
+  lang: () => setLang(lang === 'fr' ? 'en' : 'fr'),
+  music: () => { Sound.setMusic(!Sound.musicOn); paintSound(); },
+  sfx: () => { Sound.setSfx(!Sound.sfxOn); paintSound(); Sound.play('word', 1); },
+  copy: async e => {
+    const r = shown, text = T('Tangle, {0}: {1}, {2}, {3} of {4} everyday words', dateOf(r.t), plural(r.score, 'point'), plural(r.w.length, 'word'), r.common[0], r.common[1]);
+    try { await navigator.clipboard.writeText(text); e.textContent = T('Copied'); } catch { e.textContent = T('Copy blocked here'); }
+  },
+};
+function choose(key, v) {
+  if (key === 'lang') return setLang(v);
+  if (key === 'stats') { statsKind = v; return stats(); }
+  if (key === 'statsLang') { statsLang = v; return stats(); }
+  if (party?.h) {
+    if (key === 'playing') { party.playing = v === 'true'; if (party.playing) publishMine(); else party.room.set({ p: null }); }
+    else { party.h[key] = key === 'strike' ? v === 'true' : +v; const { rounds, secs, size, strike } = party.h; Local.set('partyOpts', { rounds, secs, size, strike }); }
+    sendHost(); return hostRoom();
+  }
+  opts[key] = +v; Local.set('opts', opts);
+  app.querySelectorAll(`[data-seg=${key}] button`).forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
+}
+addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) { const c = e.target.closest('.home .cat, .bigcat .cat, .buddy .cat'); if (c) { const m = ['love', 'laugh', 'shock'][Math.floor(Math.random() * 3)]; mood(c, m); Sound.play(m, me.cat); } return; }
+  if (!b.dataset.rx) Sound.play('tap');
+  if (b.dataset.cat) { me.cat = +b.dataset.cat; Local.set('me', me); app.querySelectorAll('[data-cat]').forEach(x => x.setAttribute('aria-pressed', x === b)); mood($('.cat', b), 'happy'); return Sound.play('join', me.cat); }
+  if (b.dataset.rx) {
+    const now = Date.now(); if (!party || now - (party.rxAt || 0) < 350) return;
+    party.rxAt = now; party.sent1 = [b.dataset.rx, (party.sent1?.[1] || 0) + 1]; publishMine();
+    mood($('.cat', b), b.dataset.rx, 600); mood($('.bigcat .cat'), b.dataset.rx, 1600); navigator.vibrate?.(12);
+    const [x, y] = Fx.mid(b); return Fx.float(x, y - 20, Art.head(myCat(), b.dataset.rx), 'face');
+  }
+  if (b.dataset.go) return go(b.dataset.go);
+  if (b.dataset.act) { acts[b.dataset.act](b); return nav(); }
+  if (b.closest('[data-seg]')) return choose(b.closest('[data-seg]').dataset.seg, b.dataset.v);
+  if (b.dataset.word) {
+    const box = $('[data-reveal]'), { letters, size } = JSON.parse(box.dataset.reveal);
+    app.querySelectorAll('[data-word]').forEach(x => x.setAttribute('aria-pressed', x === b));
+    trace($('.board', box), Core.pathFor(letters, size, b.dataset.word) || [], size);
+    if (box.getBoundingClientRect().bottom < 80) box.scrollIntoView({ block: 'start' });
+  }
+});
+addEventListener('change', e => {
+  if (e.target.id !== 'hostname') return;
+  me.name = clean(e.target.value); Local.set('me', me); publishMine();
+});
+addEventListener('submit', e => {
+  e.preventDefault();
+  const code = $('#joincode').value.trim().toLowerCase(), name = clean($('#joinname').value);
+  if (!/^[a-z]{4}$/.test(code)) { $('#joinsay').textContent = T('The code is the four letters on the big screen.'); return; }
+  if (!name) { $('#joinsay').textContent = T('Enter a name for the scoreboard.'); return; }
+  me.name = name; Local.set('me', me); join(code);
+});
+const tip = $('#tip');
+const showTip = e => {
+  const b = e.target.closest?.('[data-tip]');
+  tip.hidden = !b; if (!b) return;
+  tip.textContent = b.dataset.tip;
+  const r = $('i', b).getBoundingClientRect(), w = tip.offsetWidth;
+  tip.style.left = Math.min(innerWidth - w - 8, Math.max(8, r.left + r.width / 2 - w / 2)) + 'px'; tip.style.top = Math.max(8, r.top - tip.offsetHeight - 8) + 'px';
+};
+addEventListener('pointerover', showTip); addEventListener('focusin', showTip); addEventListener('scroll', () => { tip.hidden = true; });
+addEventListener('hashchange', route);
+function route() {
+  const m = location.hash.match(/^#join-([a-z]{4})$/i);
+  if (m && party?.code !== m[1].toLowerCase()) { joinForm(m[1].toLowerCase()); return true; }
+  if (location.hash === '#stats') { go('stats'); return true; }
+  return false;
+}
+setInterval(() => { if (party?.h && party.room) hostTick(); tickRound(); if (party?.h && party.playing && party.room) phoneRoom(); }, 200);
+
+/* ---------- Start ---------- */
+async function start() {
+  // Browsers allow sound only after a touch or a key.
+  for (const type of ['pointerdown', 'pointerup', 'keydown']) addEventListener(type, Sound.unlock, { capture: true });
+  scene('day', 'lobby');
+  paintSound();
+  paintLang(); $('.loading').textContent = T('Untangling the letters…');
+  // A game that was cut off by a reload goes on in the language it started in.
+  try { await Promise.all([...new Set([lang, langOf(Local.get('live', null) || { lang }), langOf(Local.get('pass', null) || { lang })])].map(need)); } catch { return noWords(); }
+  await Promise.race([Art.ready, new Promise(done => setTimeout(done, 5000))]);
+  Core.use(lang);
+  Store.connect(() => { if (view === 'stats') stats(); else if (view === 'home') home(); });
+  const l = Local.get('live', null), joined = Local.get('joined', null);
+  const rejoin = joined && me.name && Date.now() - joined.at < 7200e3, link = location.hash.slice(6).toLowerCase();
+  if (rejoin && (!location.hash.startsWith('#join-') || link === joined.code)) return join(joined.code);
+  if (route()) return nav();
+  if (l && l.kind !== 'party') { pass = Local.get('pass', null); return startRound(l); }
+  const p = Local.get('pass', null);
+  if (p) { pass = p; return passTurn(); }
+  home(); nav();
+}
+start();
+window.Playing = () => ({ view, party: !!party }); // for the TV remote
+// Watch the first seconds: if pictures are drawn slower than about 25 a second, stop the idle movements.
+Art.ready.then(() => setTimeout(() => {
+  let n = 0, t0 = 0;
+  const step = t => { t0 ||= t; if (document.hidden) return; if (++n < 60 && t - t0 < 4000) return requestAnimationFrame(step); document.body.classList.toggle('calm', (t - t0) / n > 40); };
+  requestAnimationFrame(step);
+}, 1500));
+}

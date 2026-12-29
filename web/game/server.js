@@ -1,0 +1,110 @@
+#!/usr/bin/env node
+// Runs Tangle on your own network, with no accounts and nothing to install but Node.
+//   node server.js          then open the printed address on the TV's computer.
+// PORT changes the port. PUBLIC_URL sets the address in the QR code when the game is hosted online. Behind a proxy that
+// handles https, also set TRUST_PROXY=1, so that the limits below count visitors and not the proxy.
+const http = require('http'), fs = require('fs'), os = require('os'), path = require('path'), zlib = require('zlib'), crypto = require('crypto');
+const port = Number(process.env.PORT) || 4646;
+const lan = Object.values(os.networkInterfaces()).flat().filter(a => a.family === 'IPv4' && !a.internal).map(a => a.address);
+const home = lan.find(a => a.startsWith('192.168.')) || lan.find(a => a.startsWith('10.')) || lan[0] || 'localhost';
+const url = (process.env.PUBLIC_URL || `http://${home}:${port}`).replace(/\/$/, '') + '/';
+const types = { 'index.html': 'text/html', 'style.css': 'text/css', 'core.js': 'text/javascript', 'net.js': 'text/javascript', 'app.js': 'text/javascript', 'lang.js': 'text/javascript', 'art.js': 'text/javascript', 'sprites.js': 'text/javascript', 'audio.js': 'text/javascript', 'sounds.js': 'text/javascript', 'fx.js': 'text/javascript', 'remote.js': 'text/javascript', 'lilita.woff2': 'font/woff2', 'nunito.woff2': 'font/woff2', 'qrcode.js': 'text/javascript', 'words.txt': 'text/plain', 'common.txt': 'text/plain', 'words.fr.txt': 'text/plain', 'common.fr.txt': 'text/plain' };
+const pictures = fs.readdirSync(__dirname).filter(f => f.endsWith('.webp'));
+for (const f of pictures) types[f] = 'image/webp';
+for (const f of fs.readdirSync(__dirname).filter(f => f.endsWith('.mp3'))) types[f] = 'audio/mpeg';
+types['icon-192.png'] = types['icon-512.png'] = types['icon-mask.png'] = types['icon-apple.png'] = 'image/png';
+types['pwa.js'] = 'text/javascript';
+const files = {}, marks = {};
+const hash = b => crypto.createHash('sha256').update(b).digest('hex').slice(0, 16);
+// What makes the game an app that can be installed. Browsers only allow it over https (or on the same computer).
+const head = `<link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="icon-apple.png"><link rel="icon" type="image/png" href="icon-192.png"><meta name="theme-color" content="#8fd3b6"><meta name="apple-mobile-web-app-title" content="Tangle"><script src="pwa.js" defer></script>`;
+for (const f of Object.keys(types)) {
+  let body = fs.readFileSync(path.join(__dirname, f));
+  if (f === 'index.html') body = Buffer.from(String(body).replace('<!--server-->', () => `<script>window.TANGLE_SERVER=${JSON.stringify({ url })}</script>${head}`));
+  files[f] = /^text/.test(types[f]) ? zlib.gzipSync(body, { level: 9 }) : body; marks[f] = hash(body);
+}
+{
+  const add = (f, type, text) => { types[f] = type; files[f] = zlib.gzipSync(text); marks[f] = hash(text); };
+  add('app.webmanifest', 'application/manifest+json', JSON.stringify({
+    id: '/', name: 'Tangle', short_name: 'Tangle', description: 'Un jeu de mots à jouer seul ou en groupe. A word game to play alone or together.', start_url: './', scope: './', display: 'standalone', background_color: '#cfe9dd', theme_color: '#8fd3b6', categories: ['games'],
+    icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }, { src: 'icon-512.png', sizes: '512x512', type: 'image/png' }, { src: 'icon-mask.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }],
+  }));
+  // The list of files and their contents' marks goes in the service worker, so any change makes a new version of it.
+  const list = Object.fromEntries(Object.keys(files).filter(f => f !== 'app.webmanifest').map(f => [f === 'index.html' ? './' : f, marks[f]]));
+  add('sw.js', 'text/javascript', fs.readFileSync(path.join(__dirname, 'sw.js'), 'utf8').replace('{/*files*/}', () => JSON.stringify(list)));
+}
+
+const rooms = new Map(); // code -> Map(peer -> { data, res, gone })
+const MAX_ROOMS = 200, MAX_PEERS = 20, MAX_STATE = 4096;
+// Limits for each address, wide enough for a house full of players behind one address.
+const MAX_OPEN = 60, RATE = 80, BURST = 400, visitors = new Map(); // address -> { open, left, t }
+const from = req => (process.env.TRUST_PROXY && String(req.headers['x-forwarded-for'] || '').split(',').at(-1).trim()) || req.socket.remoteAddress || '';
+function visitor(req) {
+  const a = from(req), now = Date.now(); let v = visitors.get(a);
+  if (!v) visitors.set(a, v = { open: 0, left: BURST, t: now });
+  v.left = Math.min(BURST, v.left + (now - v.t) / 1000 * RATE); v.t = now;
+  return v;
+}
+setInterval(() => { for (const [a, v] of visitors) if (!v.open && Date.now() - v.t > 60000) visitors.delete(a); }, 60000).unref();
+function tell(room) {
+  if (room.timer) return;
+  room.timer = setTimeout(() => {
+    room.timer = null;
+    const msg = `data: ${JSON.stringify([...room.peers].map(([peer, p]) => ({ peer, data: p.data })))}\n\n`;
+    for (const p of room.peers.values()) if (p.res) p.res.writableLength > 1e6 ? p.res.destroy() : p.res.write(msg); // a phone that stopped listening is let go
+  }, 30);
+}
+function seat(code, peer) {
+  let room = rooms.get(code);
+  if (!room) { if (rooms.size >= MAX_ROOMS) return null; rooms.set(code, room = { peers: new Map(), timer: null }); }
+  if (!room.peers.has(peer)) { if (room.peers.size >= MAX_PEERS) return null; room.peers.set(peer, { data: {}, res: null, gone: null }); }
+  return room;
+}
+function drop(code, room, peer) {
+  room.peers.delete(peer);
+  if (room.peers.size) tell(room); else rooms.delete(code);
+}
+
+const app = http.createServer((req, res) => {
+  let u; try { u = new URL(req.url, 'http://x'); } catch { return res.writeHead(400).end(); }
+  res.setHeader('x-content-type-options', 'nosniff'); res.setHeader('referrer-policy', 'no-referrer'); res.setHeader('content-security-policy', "frame-ancestors 'none'");
+  if (u.pathname === '/health') return res.writeHead(200, { 'content-type': 'text/plain' }).end('ok');
+  const api = u.pathname.match(/^\/api\/room\/([a-z]{4})\/(events|state)$/), peer = u.searchParams.get('peer') || '';
+  if (api && /^[a-z0-9]{4,12}$/.test(peer)) {
+    const code = api[1], v = visitor(req);
+    if (v.left < 1) return res.writeHead(429, { 'retry-after': '2' }).end();
+    v.left--;
+    if (api[2] === 'events' && req.method === 'GET') {
+      const room = v.open < MAX_OPEN && seat(code, peer);
+      if (!room) return res.writeHead(503).end();
+      const p = room.peers.get(peer);
+      clearTimeout(p.gone); p.res?.end(); p.res = res;
+      res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', 'x-accel-buffering': 'no' });
+      res.write('retry: 1000\n\n');
+      v.open++;
+      const beat = setInterval(() => res.write(':\n\n'), 20000);
+      res.on('close', () => { v.open--; clearInterval(beat); if (p.res === res) { p.res = null; p.gone = setTimeout(drop, 4000, code, room, peer); } });
+      return tell(room);
+    }
+    if (api[2] === 'state' && req.method === 'POST') {
+      let body = '', tooBig = false;
+      req.setEncoding('utf8');
+      req.on('data', d => { if (body.length + d.length > MAX_STATE) tooBig = true; else body += d; });
+      req.on('end', () => {
+        const room = rooms.get(code), p = room?.peers.get(peer);
+        let data; try { data = JSON.parse(body); } catch {}
+        if (tooBig || !p || !data || typeof data !== 'object') return res.writeHead(400).end();
+        p.data = data; tell(room); res.writeHead(204).end();
+      });
+      return;
+    }
+  }
+  if (req.method !== 'GET' && req.method !== 'HEAD') return res.writeHead(405, { allow: 'GET, HEAD' }).end();
+  const f = u.pathname === '/' ? 'index.html' : u.pathname.slice(1);
+  if (!Object.hasOwn(files, f)) return res.writeHead(404).end('Not found');
+  const picture = /webp|woff2|mpeg|png/.test(types[f]), text = !picture, etag = `"${marks[f]}"`, cache = picture ? 'max-age=3600' : 'no-cache';
+  if (req.headers['if-none-match']?.includes(etag)) return res.writeHead(304, { etag, 'cache-control': cache }).end();
+  res.writeHead(200, { 'content-type': types[f] + (text ? '; charset=utf-8' : ''), ...(text && { 'content-encoding': 'gzip' }), 'content-length': files[f].length, etag, 'cache-control': cache }).end(req.method === 'HEAD' ? undefined : files[f]);
+});
+app.listen(port, () => console.log(`Tangle is running.\n  On this computer:  http://localhost:${port}\n  On phones:         ${url}`));
+for (const sign of ['SIGTERM', 'SIGINT']) process.on(sign, () => process.exit(0));
