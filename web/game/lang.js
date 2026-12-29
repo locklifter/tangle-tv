@@ -1,7 +1,7 @@
 // English is written in the code; this holds the French. {0}, {1} are filled in by T().
 const FR = {
   'Swipe the yarn through touching letters to make words. Start a party, then everyone scans the code with their phone.': 'Fais glisser la laine d’une lettre voisine à l’autre pour former des mots. Lance une partie, puis tout le monde scanne le code avec son téléphone.',
-  'Try again': 'Réessayer', 'The TV isn’t on a network': 'La télé n’est pas sur un réseau', 'Connect the TV to your Wi-Fi in its settings, then try again.': 'Connecte la télé à ton Wi-Fi dans ses réglages, puis réessaie.', 'Press OK again to end the party': 'Appuie encore sur OK pour fermer la partie', 'Press Back again to leave the party': 'Appuie encore sur Retour pour quitter la partie',
+  'Try again': 'Réessayer', 'A phone can’t connect?': 'Un téléphone bloque ?', 'Press OK again. Everyone will scan a new code.': 'Appuie encore sur OK. Tout le monde devra scanner un nouveau code.', 'The TV isn’t on a network': 'La télé n’est pas sur un réseau', 'Connect the TV to your Wi-Fi in its settings, then try again.': 'Connecte la télé à ton Wi-Fi dans ses réglages, puis réessaie.', 'Press OK again to end the party': 'Appuie encore sur OK pour fermer la partie', 'Press Back again to leave the party': 'Appuie encore sur Retour pour quitter la partie',
   'Play': 'Jouer', 'Statistics': 'Statistiques', 'Music': 'Musique', 'Sound effects': 'Effets sonores', 'Share': 'Partager', 'Tangle, home': 'Tangle, accueil',
   'Untangling the letters…': 'On démêle les lettres…',
   'The word list didn’t load. Check your connection and reload the page.': 'La liste de mots n’a pas pu être chargée. Vérifie ta connexion et recharge la page.',

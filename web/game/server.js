@@ -14,13 +14,17 @@ for (const f of pictures) types[f] = 'image/webp';
 for (const f of fs.readdirSync(__dirname).filter(f => f.endsWith('.mp3'))) types[f] = 'audio/mpeg';
 types['icon-192.png'] = types['icon-512.png'] = types['icon-mask.png'] = types['icon-apple.png'] = 'image/png';
 types['pwa.js'] = 'text/javascript';
+types.tv = 'text/html';
 const files = {}, marks = {};
 const hash = b => crypto.createHash('sha256').update(b).digest('hex').slice(0, 16);
 // What makes the game an app that can be installed. Browsers only allow it over https (or on the same computer).
 const head = `<link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="icon-apple.png"><link rel="icon" type="image/png" href="icon-192.png"><meta name="theme-color" content="#8fd3b6"><meta name="apple-mobile-web-app-title" content="Tangle"><script src="pwa.js" defer></script>`;
-for (const f of Object.keys(types)) {
+// The TV app shows this page on the TV and drives it with its remote.
+let tvPage = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8').replace('<!--server-->', () => `<script>window.TANGLE_SERVER=${JSON.stringify({ url, tv: true, site: true })}</script>`).replace('width=device-width,initial-scale=1', 'width=1280');
+for (const f of Object.keys(types).filter(f => f !== 'tv')) {
   let body = fs.readFileSync(path.join(__dirname, f));
   if (f === 'index.html') body = Buffer.from(String(body).replace('<!--server-->', () => `<script>window.TANGLE_SERVER=${JSON.stringify({ url })}</script>${head}`));
+  if (f === 'index.html') files.tv = zlib.gzipSync(tvPage = Buffer.from(tvPage), { level: 9 }), marks.tv = hash(tvPage);
   files[f] = /^text/.test(types[f]) ? zlib.gzipSync(body, { level: 9 }) : body; marks[f] = hash(body);
 }
 {
@@ -30,10 +34,11 @@ for (const f of Object.keys(types)) {
     icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }, { src: 'icon-512.png', sizes: '512x512', type: 'image/png' }, { src: 'icon-mask.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }],
   }));
   // The list of files and their contents' marks goes in the service worker, so any change makes a new version of it.
-  const list = Object.fromEntries(Object.keys(files).filter(f => f !== 'app.webmanifest').map(f => [f === 'index.html' ? './' : f, marks[f]]));
+  const list = Object.fromEntries(Object.keys(files).filter(f => f !== 'app.webmanifest' && f !== 'tv').map(f => [f === 'index.html' ? './' : f, marks[f]]));
   add('sw.js', 'text/javascript', fs.readFileSync(path.join(__dirname, 'sw.js'), 'utf8').replace('{/*files*/}', () => JSON.stringify(list)));
 }
 
+const version = hash(JSON.stringify(marks)); // changes with any file of the game
 const rooms = new Map(); // code -> Map(peer -> { data, res, gone })
 const MAX_ROOMS = 200, MAX_PEERS = 20, MAX_STATE = 4096;
 // Limits for each address, wide enough for a house full of players behind one address.
@@ -69,6 +74,7 @@ const app = http.createServer((req, res) => {
   let u; try { u = new URL(req.url, 'http://x'); } catch { return res.writeHead(400).end(); }
   res.setHeader('x-content-type-options', 'nosniff'); res.setHeader('referrer-policy', 'no-referrer'); res.setHeader('content-security-policy', "frame-ancestors 'none'");
   if (u.pathname === '/health') return res.writeHead(200, { 'content-type': 'text/plain' }).end('ok');
+  if (u.pathname === '/tv') return res.writeHead(200, { 'content-type': 'text/plain', 'cache-control': 'no-store' }).end('tangle-tv ' + version); // the TV app asks this first
   const api = u.pathname.match(/^\/api\/room\/([a-z]{4})\/(events|state)$/), peer = u.searchParams.get('peer') || '';
   if (api && /^[a-z0-9]{4,12}$/.test(peer)) {
     const code = api[1], v = visitor(req);
@@ -100,7 +106,8 @@ const app = http.createServer((req, res) => {
     }
   }
   if (req.method !== 'GET' && req.method !== 'HEAD') return res.writeHead(405, { allow: 'GET, HEAD' }).end();
-  const f = u.pathname === '/' ? 'index.html' : u.pathname.slice(1);
+  let f = u.pathname === '/' ? 'index.html' : u.pathname.slice(1);
+  if (f === 'index.html') { res.setHeader('vary', 'User-Agent'); if (/TangleTV/.test(req.headers['user-agent'])) f = 'tv'; }
   if (!Object.hasOwn(files, f)) return res.writeHead(404).end('Not found');
   const picture = /webp|woff2|mpeg|png/.test(types[f]), text = !picture, etag = `"${marks[f]}"`, cache = picture ? 'max-age=3600' : 'no-cache';
   if (req.headers['if-none-match']?.includes(etag)) return res.writeHead(304, { etag, 'cache-control': cache }).end();

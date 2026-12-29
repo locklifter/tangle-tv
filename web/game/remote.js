@@ -75,6 +75,11 @@ const Remote = (() => {
   function look() { show({ state: 'looking' }); App.look(); }
   function update() { show({ ...news, state: 'loading', name: news.name === 'no' ? '' : news.name || '', percent: 0 }); App.update(); }
   if (can) setTimeout(() => App.look(), 3000);
-  return { key, version, look, update, news: n => show(n), sleep: quiet => Sound.sleep(quiet) };
+  // Before a party the app checks that the website answers. It then answers here, or opens the game from the right place.
+  let ready = null;
+  const place = then => App?.place ? new Promise(r => { ready = r; setTimeout(r, 8000); App.place(then); }) : null;
+  // Some phones cannot find the website, for example with a VPN. The TV's own address works for them.
+  const direct = App?.direct && (() => { if (Playing().seats && twice('direct', T('Press OK again. Everyone will scan a new code.'))) return; App.direct(); });
+  return { place, placed: () => ready?.(), direct, key, version, look, update, news: n => show(n), sleep: quiet => Sound.sleep(quiet) };
 })();
 if (Remote) { window.Remote = Remote; Remote.news({ state: '' }); } // the front page may already be drawn

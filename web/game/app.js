@@ -628,13 +628,15 @@ const wait = text => { app.innerHTML = `<div class="stack center"><div class="bi
 function onRoom() { if (party.h) hostRoom(); if (party && (!party.h || party.playing)) phoneRoom(); }
 
 /* ---------- Party: host screen ---------- */
-async function host(saved) {
+async function host(saved, placed) {
   leaveParty();
   view = 'host'; scene('day', 'lobby'); wait(T('Opening a party…'));
   const h = saved?.h || { phase: 'lobby', round: 0, rounds: 3, secs: 90, size: 4, strike: false, lang, letters: [], res: {}, seats: [], names: {}, cats: {}, totals: {}, t0: Date.now(), ...Local.get('partyOpts', {}) };
   if (saved && h.phase !== 'lobby' && h.phase !== 'final') { if (h.phase !== 'results' && h.phase !== 'reveal') h.round--; h.phase = h.round ? 'results' : 'lobby'; }
   h.lang = h.phase === 'lobby' ? lang : langOf(h);
   try { await need(h.lang); } catch { return noWords(); }
+  if (!placed) await window.Remote?.place(saved ? 'resume' : 'host');
+  if (view !== 'host') return;
   await Net.refresh();
   if (Net.offline()) { view = 'lost'; app.innerHTML = `<div class="stack center"><h1>${T('The TV isn’t on a network')}</h1><p>${T('Connect the TV to your Wi-Fi in its settings, then try again.')}</p><button class="btn hot" data-act="host">${T('Try again')}</button></div>`; return; }
   if (!await connect({ code: saved?.code || newCode(), h, playing: !!saved?.playing, words: {}, peers: [] })) return;
@@ -758,7 +760,7 @@ function hostPaint() {
     app.innerHTML = `<div class="tv at-${h.phase}">${{
       lobby: () => `<div class="lobbytop"><div class="ticket">${url ? `<div class="qr">${qr(url + '#join-' + party.code)}</div>` : ''}<div><h1>${T('Join the party')}</h1><p>${url ? T('Scan with your phone, or open Tangle and enter') : T('Open Tangle on your phone and enter')}</p><div class="big roomcode">${[...party.code.toUpperCase()].join('')}</div><p class="soft">${Net.needsAccount ? T('Each phone needs a Claude sign-in and an invitation to this page.') : esc(url)}</p></div></div>
         <div class="panel rules"><div class="field">${T('Rounds')}${seg('rounds', h.rounds, [[1, '1'], [3, '3'], [5, '5'], [7, '7']])}</div>${langField()}${sizeField(h)}${timeField(h)}<div class="field">${T('Shared words')}${seg('strike', h.strike, [[false, T('Normal points')], [true, T('No points')]])}</div><div class="field">${T('This screen')}${seg('playing', party.playing, [[false, T('Only shows')], [true, T('Plays too')]])}</div>${party.playing ? `<label class="field">${T('Your name')}<input type="text" id="hostname" maxlength="14" value="${esc(me.name)}"></label>` : ''}</div></div>
-        <div class="bar call"><h2>${h.seats.length ? T('{0} in', plural(h.seats.length, 'player')) : T('Waiting for players')}</h2><div class="row"><button class="btn hot huge" data-act="next" ${h.seats.length ? '' : 'disabled'}>${T('Start round 1')}</button><button class="btn line" data-act="full">${T('Full screen')}</button><button class="btn line" data-act="leave">${T('End party')}</button></div></div>${couch}`,
+        <div class="bar call"><h2>${h.seats.length ? T('{0} in', plural(h.seats.length, 'player')) : T('Waiting for players')}</h2><div class="row"><button class="btn hot huge" data-act="next" ${h.seats.length ? '' : 'disabled'}>${T('Start round 1')}</button><button class="btn line" data-act="full">${T('Full screen')}</button>${Net.site && window.Remote?.direct ? `<button class="btn line" data-act="direct">${T('A phone can’t connect?')}</button>` : ''}<button class="btn line" data-act="leave">${T('End party')}</button></div></div>${couch}`,
       count: () => `<div class="stack center"><h2>${T('Round {0} of {1}', h.round, h.rounds)}</h2><div class="countball"><svg viewBox="0 0 100 100" aria-hidden="true">${Art.ball()}</svg><div class="big count" id="tick"></div></div></div>${couch}`,
       play: () => `<div class="stage">${board(h.letters, h.size, [], news ? 'deal' : '')}<div class="stagetime"><p>${T('Round {0} of {1}', h.round, h.rounds)}</p><div class="timer giant" id="timer"><svg viewBox="0 0 100 100" aria-hidden="true">${Art.ball()}</svg><div class="big clock" id="tick"></div></div></div></div>${couch}`,
       collect: () => `<div class="stack center"><h1 class="slam huge1">${T('Time’s up!')}</h1><p>${T('Untangling everyone’s words')}</p></div>${couch}`,
@@ -934,7 +936,7 @@ const acts = {
   'pass-turn': () => startRound({ kind: 'pass', pass: true, lang: langOf(pass), letters: pass.letters, size: pass.size, secs: pass.secs }),
   'pass-again': () => newPass(pass.players, pass.n + 1, pass.log, pass.id),
   install: () => Install.go(),
-  'app-look': () => Remote.look(), 'app-update': () => Remote.update(),
+  'app-look': () => Remote.look(), 'app-update': () => Remote.update(), direct: () => Remote.direct(),
   'pass-end': passReveal, skip: () => show?.skip(),
   finish: () => endRound(false),
   rotate: () => {
@@ -1013,6 +1015,8 @@ function route() {
   const m = location.hash.match(/^#join-([a-z]{4})$/i);
   if (m && party?.code !== m[1].toLowerCase()) { joinForm(m[1].toLowerCase()); return true; }
   if (location.hash === '#stats') { go('stats'); return true; }
+  // The TV app opened the page again, from the other place, to start a party there.
+  if (Net.tv && /^#(host|resume)$/.test(location.hash)) { const again = location.hash === '#resume' ? Local.get('host', null) : undefined; history.replaceState(null, '', location.pathname + location.search); host(again, true); return true; }
   return false;
 }
 setInterval(() => { if (party?.h && party.room) hostTick(); tickRound(); if (party?.h && party.playing && party.room) phoneRoom(); }, 200);
@@ -1039,7 +1043,7 @@ async function start() {
   home(); nav();
 }
 start();
-window.Playing = () => ({ view, party: !!party }); // for the TV remote
+window.Playing = () => ({ view, party: !!party, seats: party?.h?.seats.length || 0 }); // for the TV remote
 // Watch the first seconds: if pictures are drawn slower than about 25 a second, stop the idle movements.
 Art.ready.then(() => setTimeout(() => {
   let n = 0, t0 = 0;
