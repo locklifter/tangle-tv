@@ -10,7 +10,7 @@ const Remote = (() => {
   const mixer = document.getElementById('mixer');
   const all = () => [...(!mixer.hidden ? mixer.querySelectorAll('button') : document.querySelectorAll(Playing().party ? 'header nav button:not([data-go]), #app button, #app input' : 'header button, #app button, #app input'))].filter(b => !b.disabled && b.offsetParent && getComputedStyle(b).visibility !== 'hidden');
   // Screens are drawn again while people join, so a button is remembered by what it does.
-  const name = b => { const seg = b.closest('[data-seg]')?.dataset.seg || ''; return seg + '|' + ['act', 'go', 'v', 'word', 'cat', 'kind', 'light'].map(k => b.dataset[k] ?? '').join('|') + '|' + b.id; };
+  const name = b => { const seg = b.closest('[data-seg]')?.dataset.seg || ''; return seg + '|' + ['act', 'go', 'v', 'word', 'mean', 'cat', 'kind', 'light'].map(k => b.dataset[k] ?? '').join('|') + '|' + b.id; };
   const chosen = () => { const b = document.activeElement; return b && b !== document.body && b.offsetParent && !b.disabled ? b : null; };
   function choose(b) { if (!b) return; b.focus({ preventScroll: true }); last = name(b); b.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
   function settle() {
@@ -48,6 +48,7 @@ const Remote = (() => {
   }
   function back() {
     if (!mixer.hidden) { mixer.querySelector('[data-act=mixed]').click(); return 'closed'; }
+    if (!document.getElementById('meaning').hidden) { document.querySelector('#meaning [data-act=meaningdone]').click(); return 'closed'; }
     if (Playing().view === 'home') return 'exit';
     if (twice('back', T('Press Back again to leave the party'))) return 'asked';
     document.querySelector('header [data-go=home]').click(); return 'home';

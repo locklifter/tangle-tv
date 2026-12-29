@@ -368,6 +368,30 @@ function endRound(timeUp = true) {
   view = 'late'; setTimeout(() => { if (view === 'late') next(); }, LATE);
 }
 
+/* ---------- What a word means ---------- */
+// The meanings are in one file for each language and first letter: e holds [word, kind, sense, sense…], w says which of
+// those belong to a word as it was played.
+const meanings = {};
+function meaningOf(w, l) {
+  const k = l + '-' + w[0];
+  return (meanings[k] ||= fetch(`def-${k}.json`).then(r => { if (!r.ok) throw r.status; return r.json(); }).catch(e => { delete meanings[k]; throw e; })).then(d => [d.w[w] ?? []].flat().map(i => d.e[i]));
+}
+const tellable = () => [...app.querySelectorAll('[data-word],[data-mean]')], wordOf = b => b.dataset.word || b.dataset.mean;
+async function openMeaning(b) {
+  const w = wordOf(b), l = Core.lang(), box = $('#meaning'), list = tellable(), i = list.indexOf(b), arrow = (d, name, path) => `<button class="icon" data-act="${d}" aria-label="${T(name)}" title="${T(name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}" fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
+  const paint = html => { box.innerHTML = `<div class="bar"><h2 class="grow">${word(w, l)}</h2>${list.length > 1 ? arrow('wordbefore', 'Previous word', 'M15 5l-7 7 7 7') + arrow('wordafter', 'Next word', 'M9 5l7 7-7 7') : ''}${arrow('meaningdone', 'Close', 'M6 6l12 12M18 6L6 18')}</div><div class="senses">${html}</div>`; };
+  box.dataset.at = i; paint(`<p class="soft">${T('Looking it up…')}</p>`); box.hidden = false; document.body.classList.add('reading');
+  let html; const site = `https://${l}.wiktionary.org/wiki/${encodeURIComponent(Core.show(w, l))}`, link = Net.tv ? '' : `<p><a href="${site}" target="_blank" rel="noopener noreferrer">${T('Look it up in Wiktionary')}</a></p>`;
+  try {
+    const found = await meaningOf(w, l);
+    html = found.length ? found.map(([name, kind, ...senses]) => `<h3>${esc(name)} <small>${esc(kind)}</small></h3><ol class="${senses.length > 1 ? '' : 'one'}">${senses.map(s => `<li>${esc(s)}</li>`).join('')}</ol>`).join('') + `<p class="soft source">${l === 'fr' ? T('Meanings from French Wiktionary, CC BY-SA 4.0, shortened') : T('Meanings from WordNet and Webster’s 1913, shortened')}</p>` : `<p>${T('This word counts, but its meaning is not in our dictionary.')}</p>${link}`;
+  } catch { html = `<p>${T('The meaning didn’t load. Check your connection.')}</p>${link}`; }
+  if (!box.hidden && +box.dataset.at === i && $('h2', box).textContent === Core.show(w, l)) paint(html);
+}
+function closeMeaning() { $('#meaning').hidden = true; document.body.classList.remove('reading'); }
+function nextWord(by) { const list = tellable(); if (list.length) list[(+$('#meaning').dataset.at + by + list.length) % list.length].click(); }
+new MutationObserver(() => { if (!$('#meaning').hidden && !tellable().length) closeMeaning(); }).observe(app, { childList: true });
+
 /* ---------- Results of one round ---------- */
 function wordButtons(list, shared = null, strike = false, hide = false, rule = null) {
   return list.map(w => { const star = rule?.special && Core.boosted(rule, w), p = Core.worth(w, shared, strike) * (star ? 2 : 1), twice = shared && !shared.has(w); return `<button data-word="${esc(w)}" aria-pressed="false" class="${hide ? '' : !p ? 'dead' : twice ? 'twice' : ''}">${word(w)}${hide ? '' : `<i>${star && p ? '<em>★</em> ' : ''}${twice ? '<em>×2</em> ' : ''}${p}</i>`}</button>`; }).join('');
@@ -378,7 +402,7 @@ const byValue = (a, b) => b.length - a.length || (a < b ? -1 : 1);
 function boardAndWords(letters, size, mine, shared, strike, hide, rule = null) {
   const twice = !hide && shared && mine.some(w => !shared.has(w)), dead = !hide && shared && strike && mine.some(w => shared.has(w));
   const got = new Set(mine), missed = Core.commonOn(letters, size).filter(w => !got.has(w)).sort(byValue);
-  return `<div class="stack"><div class="revealbox" data-reveal='${esc(JSON.stringify({ letters, size }))}'>${board(letters, size, [], '', rule?.gold)}</div><p class="soft" style="text-align:center;color:inherit">${T('Tap a word to see its path.')}</p></div>
+  return `<div class="stack"><div class="revealbox" data-reveal='${esc(JSON.stringify({ letters, size }))}'>${board(letters, size, [], '', rule?.gold)}</div><p class="soft" style="text-align:center;color:inherit">${T('Tap a word to see its path and what it means.')}</p></div>
     <div class="panel stack"><h3>${mine.length ? T('You found') : T('You found no words this time')}</h3><div class="words">${wordButtons([...mine].sort(byValue), shared, strike, hide, rule)}</div>
     ${twice ? `<p class="soft">${T('Words that only you found count double.')}</p>` : ''}
     ${dead ? `<p class="soft">${T('Crossed-out words were found by someone else too, so they score nothing.')}</p>` : ''}
@@ -534,7 +558,7 @@ function saveTable(kind, rows, id) {
 // The words nobody found, and how many everyone found together. It gives nothing away about who leads.
 function between(found, letters, size) {
   const missed = Core.commonOn(letters, size).filter(w => !found.includes(w)).sort(byValue).slice(0, 6);
-  return `<div class="panel between"><h3>${T('{0} found around the table', plural(found.length, 'word'))}</h3>${missed.length ? `<p>${T('Nobody found')}</p><ul class="words">${missed.map(w => `<li>${word(w)}</li>`).join('')}</ul>` : ''}</div>`;
+  return `<div class="panel between"><h3>${T('{0} found around the table', plural(found.length, 'word'))}</h3>${missed.length ? `<p>${T('Nobody found')}</p><ul class="words">${missed.map(w => `<li><button data-mean="${esc(w)}">${word(w)}</button></li>`).join('')}</ul>` : ''}</div>`;
 }
 
 /* ---------- The big reveal ----------
@@ -822,12 +846,12 @@ const plan = h => [plural(h.rounds, 'round'), { 60: '1 min', 90: '1½ min', 120:
 // Between rounds the finest words that nobody found are traced on the board, one after the other.
 function missedShow(box, list, letters, size) {
   if (!box || !list.length) return;
-  const svg = $('.board', box), say = $('.missedword', box); let i = 0;
+  const svg = $('.board', box), say = $('.missedword', box), l = Core.lang(); let i = 0;
   const one = () => {
     if (!box.isConnected) return;
     const w = list[i++ % list.length], path = Core.pathFor(letters, size, w); let n = 0;
     say.innerHTML = `<span>${T('Nobody found')}</span>`;
-    const step = () => { if (!box.isConnected) return; if (n < path.length && !Fx.still.matches) { trace(svg, path.slice(0, ++n), size); if (i <= list.length) Sound.play('letter', n - 1); return setTimeout(step, 210); } trace(svg, path, size); say.innerHTML = `<span>${T('Nobody found')}</span>${pop(Core.show(w).toUpperCase(), 'good')}`; setTimeout(() => { if (!box.isConnected) return; trace(svg, [], size); setTimeout(one, 350); }, 2600); };
+    const step = () => { if (!box.isConnected) return; if (n < path.length && !Fx.still.matches) { trace(svg, path.slice(0, ++n), size); if (i <= list.length) Sound.play('letter', n - 1); return setTimeout(step, 210); } trace(svg, path, size); say.innerHTML = `<span>${T('Nobody found')}</span>${pop(Core.show(w).toUpperCase(), 'good')}<p class="means"></p>`; let stay = 2600; const at = say.lastElementChild; meaningOf(w, l).then(([m]) => { if (m && at.isConnected) { at.textContent = m[2]; stay = 6000; } }).catch(() => {}).finally(() => setTimeout(() => { if (!box.isConnected) return; trace(svg, [], size); setTimeout(one, 350); }, stay)); };
     step();
   };
   setTimeout(one, 1200);
@@ -1070,6 +1094,7 @@ const acts = {
   'pass-add': () => { addName(); $('#names').lastChild.focus(); }, 'pass-go': passStart,
   'pass-turn': () => startRound({ kind: 'pass', pass: true, lang: langOf(pass), letters: pass.letters, size: pass.size, secs: pass.secs }),
   'pass-again': () => newPass(pass.players, pass.n + 1, pass.log, pass.id),
+  meaningdone: () => closeMeaning(), wordbefore: () => nextWord(-1), wordafter: () => nextWord(1),
   closet: () => openCloset(), closetdone: () => closeCloset(),
   install: () => Install.go(), find: () => findMe(),
   'app-look': () => Remote.look(), 'app-update': () => Remote.update(), direct: () => Remote.direct(),
@@ -1126,13 +1151,16 @@ addEventListener('click', e => {
   if (b.dataset.wear) return putOn(b.dataset.wear);
   if (b.dataset.act) { acts[b.dataset.act](b); return nav(); }
   if (b.closest('[data-seg]')) return choose(b.closest('[data-seg]').dataset.seg, b.dataset.v);
+  if (b.dataset.mean) return openMeaning(b);
   if (b.dataset.word) {
+    openMeaning(b);
     const box = $('[data-reveal]'), { letters, size } = JSON.parse(box.dataset.reveal);
     app.querySelectorAll('[data-word]').forEach(x => x.setAttribute('aria-pressed', x === b));
     trace($('.board', box), Core.pathFor(letters, size, b.dataset.word) || [], size);
-    if (box.getBoundingClientRect().bottom < 80) box.scrollIntoView({ block: 'start' });
+    if (box.getBoundingClientRect().bottom < innerHeight * .3) box.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }
 });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#meaning').hidden) closeMeaning(); });
 addEventListener('change', e => {
   if (e.target.id !== 'hostname') return;
   me.name = clean(e.target.value); Local.set('me', me); publishMine();

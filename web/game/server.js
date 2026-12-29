@@ -13,6 +13,8 @@ const types = { 'index.html': 'text/html', 'style.css': 'text/css', 'core.js': '
 const pictures = fs.readdirSync(__dirname).filter(f => f.endsWith('.webp'));
 for (const f of pictures) types[f] = 'image/webp';
 for (const f of fs.readdirSync(__dirname).filter(f => f.endsWith('.mp3'))) types[f] = 'audio/mpeg';
+for (const f of fs.readdirSync(__dirname).filter(f => /^def-[a-z-]+\.json$/.test(f))) types[f] = 'application/json'; // the meanings of the words
+types['def-licences.txt'] = 'text/plain';
 types['icon-192.png'] = types['icon-512.png'] = types['icon-mask.png'] = types['icon-apple.png'] = 'image/png';
 types['pwa.js'] = 'text/javascript';
 types.tv = 'text/html';
@@ -27,7 +29,7 @@ for (const f of Object.keys(types).filter(f => f !== 'tv')) {
   let body = fs.readFileSync(path.join(__dirname, f));
   if (f === 'index.html') body = Buffer.from(String(body).replace('<!--server-->', () => `<script>window.TANGLE_SERVER=${JSON.stringify({ url, ...(saves && { saves: true }) })}</script>${head}`));
   if (f === 'index.html') files.tv = zlib.gzipSync(tvPage = Buffer.from(tvPage), { level: 9 }), marks.tv = hash(tvPage);
-  files[f] = /^text/.test(types[f]) ? zlib.gzipSync(body, { level: 9 }) : body; marks[f] = hash(body);
+  files[f] = types[f] === 'application/json' ? null : /^text/.test(types[f]) ? zlib.gzipSync(body, { level: 9 }) : body; marks[f] = hash(body); // meanings are packed when first asked for
 }
 {
   const add = (f, type, text) => { types[f] = type; files[f] = zlib.gzipSync(text); marks[f] = hash(text); };
@@ -127,6 +129,7 @@ const app = http.createServer((req, res) => {
   if (!Object.hasOwn(files, f)) return res.writeHead(404).end('Not found');
   const picture = /webp|woff2|mpeg|png/.test(types[f]), text = !picture, etag = `"${marks[f]}"`, cache = picture ? 'max-age=3600' : 'no-cache';
   if (req.headers['if-none-match']?.includes(etag)) return res.writeHead(304, { etag, 'cache-control': cache }).end();
+  files[f] ||= zlib.gzipSync(fs.readFileSync(path.join(__dirname, f)));
   res.writeHead(200, { 'content-type': types[f] + (text ? '; charset=utf-8' : ''), ...(text && { 'content-encoding': 'gzip' }), 'content-length': files[f].length, etag, 'cache-control': cache }).end(req.method === 'HEAD' ? undefined : files[f]);
 });
 app.listen(port, () => console.log(`Tangle is running.\n  On this computer:  http://localhost:${port}\n  On phones:         ${url}`));

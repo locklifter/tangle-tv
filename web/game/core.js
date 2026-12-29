@@ -240,7 +240,7 @@ const Core = (() => {
     return Object.values(by).sort((a, b) => b.wins - a.wins || b.points / b.played - a.points / a.played);
   }
 
-  return { load, use, ready, show, plain, points, worth, has, neighbours, solve, pathFor, random, board, rotate, tally, uses, special, boosted, place, dayOf, streak, winsInARow, revealOrder, revealPace, goals, summary, heat, standings,
+  return { load, use, lang: () => at, ready, show, plain, points, worth, has, neighbours, solve, pathFor, random, board, rotate, tally, uses, special, boosted, place, dayOf, streak, winsInARow, revealOrder, revealPace, goals, summary, heat, standings,
     commonOn: (letters, size) => solve(letters, size, common) };
 })();
 if (typeof module !== 'undefined') module.exports = Core;
