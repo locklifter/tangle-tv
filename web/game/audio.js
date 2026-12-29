@@ -22,7 +22,7 @@ const Sound = (() => {
   // Decoding empties the bytes it is given, so they are only kept until then.
   const load = file => decoded[file] ||= get(file).then(b => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no))).catch(e => { delete bytes[file]; delete decoded[file]; throw e; });
   const parts = (song, w = where(song)) => Promise.all(files(song, w).map(p => load(`music-${p}.mp3`)));
-  let effects = null, airs = null;
+  let effects = null, airs = null, fires = null;
   get('effects.mp3').catch(() => {});
 
   function build() {
@@ -33,7 +33,7 @@ const Sound = (() => {
     musicBus = bus(level('music')); duck = bus(1); musicBus.connect(duck).connect(limit);
     sfxBus = bus(level('sfx')); sfxBus.connect(limit);
     ambBus = bus(level('amb')); calmer = bus(1); ambBus.connect(calmer).connect(limit);
-    load('effects.mp3').then(b => { effects = b; }, () => {}); around();
+    load('effects.mp3').then(b => { effects = b; return load('fires.mp3'); }).then(b => { fires = b; }, () => {}); around();
   }
   // The airs of the companions, the drum roll of the winner and the clapping paws: wanted at the end of a game only.
   const finery = () => airs || load('airs.mp3').then(b => { airs = b; }, () => {});
@@ -146,6 +146,17 @@ const Sound = (() => {
     swish: () => hit('deal0', { rate: .45, vol: .9 }),
     applause: () => { piece('paws', { vol: .8 }); },
   });
+  // Fireworks for a word of n letters, and the padlock of the wardrobe. Only the newest fireworks are heard: the last ones fade.
+  let blast = null;
+  function burst(name, vol) {
+    if (!fires) return false;
+    const s = ctx.createBufferSource(), g = ctx.createGain(), [from, long] = Sounds.fires[name], t = ctx.currentTime; s.buffer = fires; g.gain.value = vol; s.connect(g).connect(sfxBus); s.start(t, from, long);
+    if (blast) { blast.gain.cancelScheduledValues(t); blast.gain.setTargetAtTime(0, t, .18); } blast = g; return true;
+  }
+  Object.assign(fx, {
+    fire: (n, vol = 1) => { n = cap(n, 8); if (n > 3 && burst(n, vol) && n > 6) lead(1.6, .5); },
+    unlock: () => { lead(3, .3); if (!burst('lock', 1)) hit('chime'); },
+  });
   function play(name, ...args) { if (effects && sfxOn && ctx.state === 'running') fx[name] ? fx[name](...args) : hit(name); }
 
   function unlock() {
@@ -174,6 +185,6 @@ const Sound = (() => {
     // Choosing a volume also turns the sound back on.
     setVolume(kind, v) { volume[kind] = step(v); Local.set(kind + 'Vol', volume[kind]); if (kind === 'music') musicOn = true; else if (kind === 'amb') ambOn = true; else sfxOn = true; Local.set(kind, true); fade({ music: musicBus, sfx: sfxBus, amb: ambBus }[kind], level(kind)); },
     // For tests: what is playing now.
-    get state() { return { ctx: ctx?.state, song: now?.name || null, heat, effects: !!effects, airs: !!airs, place: now?.place, nature: nature?.source ? nature.name : null, quiet: Math.max(0, quiet - performance.now()), rush: hurry?.source ? +(hurry.end - ctx.currentTime).toFixed(2) : null, gains: ctx && [musicBus.gain.value, sfxBus.gain.value, ambBus.gain.value], names: Object.keys(fx) }; },
+    get state() { return { ctx: ctx?.state, song: now?.name || null, heat, effects: !!effects, airs: !!airs, fires: !!fires, place: now?.place, nature: nature?.source ? nature.name : null, quiet: Math.max(0, quiet - performance.now()), rush: hurry?.source ? +(hurry.end - ctx.currentTime).toFixed(2) : null, gains: ctx && [musicBus.gain.value, sfxBus.gain.value, ambBus.gain.value], names: Object.keys(fx) }; },
   };
 })();

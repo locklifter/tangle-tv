@@ -301,12 +301,24 @@ function submit(word, path) {
   if (golden) { const [bx, by] = Fx.mid(svg); Fx.float(bx, by, T('Golden!'), 'praise p5'); Fx.burst(x, y, 14, ['#ffdf5e', '#fff6c4'], ['star'], .9); }
   else if (praise[p]) { const [bx, by] = Fx.mid(svg); Fx.float(bx, by, T(praise[p]), 'praise p' + p); }
   else if (round.chain >= 3) { const [bx, by] = Fx.mid(svg); Fx.float(bx, by, T('{0} in a row', round.chain), 'streak'); }
-  fireworks(word.length, x, y, .6);
+  fireworks(word.length, x, y, .6, round.kind === 'party' && party?.g?.big ? 0 : .6); // with a big screen, they are heard there
   if (p >= 5) { Fx.shake(app, 6); Fx.cannon(-1, 26); Fx.cannon(1, 26); }
   mood(cat, p >= 3 ? 'love' : 'happy', 1100);
   paintRound(); Fx.anim($('#score span'), [{ transform: 'scale(1.6) rotate(-6deg)' }, { transform: 'none' }], { duration: 380 });
   if (round.kind === 'party') publishMine();
   if (round.quest && Quest.level(round.quest).type === 'cover' && questNow(round).n >= Quest.level(round.quest).goals[0]) { const r = round; setTimeout(() => { if (round === r) endRound(false); }, 700); }
+}
+// Turning the board: it lifts a little and swings a quarter turn while its letters stay upright. Another press adds a turn.
+let swing = null;
+const swinging = () => swing ? Math.min(1, (performance.now() - swing.t) / 420) : 1, glide = u => 1 - (1 - u) ** 3;
+const turning = () => swing ? -swing.from * (1 - glide(swinging())) : 0;
+function spin(from) {
+  swing = null; const svg = $('.board'); if (!svg || Fx.still.matches) return;
+  const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'), c = round.size / 2, steps = Array.from({ length: 13 }, (_, i) => i / 12), o = { duration: 420 };
+  g.append(...svg.childNodes); svg.append(g); g.style.transformOrigin = `${c}px ${c}px`; swing = { t: performance.now(), from };
+  g.animate(steps.map(u => { const a = from * (1 - glide(u)), r = Math.abs(a % 90) * Math.PI / 180; return { transform: `rotate(${a}deg) scale(${1 / (Math.cos(r) + Math.sin(r))})` }; }), o);
+  svg.querySelectorAll('[data-t]').forEach(l => l.animate(steps.map(u => ({ transform: `rotate(${-from * (1 - glide(u))}deg)` })), o));
+  Sound.play('swish');
 }
 function bindBoard() {
   const svg = $('.board');
@@ -319,7 +331,7 @@ function bindBoard() {
   };
   const touches = i => Core.neighbours(round.size)[round.sel.at(-1)].includes(i);
   svg.onpointerdown = e => {
-    if (last) return;
+    if (last || swinging() < .6) return; // the letters are still on their way
     e.preventDefault(); try { svg.setPointerCapture(e.pointerId); } catch {}
     last = { id: e.pointerId, x: e.clientX, y: e.clientY };
     const i = at(e.clientX, e.clientY);
@@ -453,7 +465,7 @@ const byValue = (a, b) => b.length - a.length || (a < b ? -1 : 1);
 // hide: leave out the points.
 function boardAndWords(letters, size, mine, shared, strike, hide, rule = null) {
   const twice = !hide && shared && mine.some(w => !shared.has(w)), dead = !hide && shared && strike && mine.some(w => shared.has(w));
-  const got = new Set(mine), missed = Core.commonOn(letters, size).filter(w => !got.has(w)).sort(byValue);
+  const got = new Set(mine), missed = Core.suggest(letters, size).filter(w => !got.has(w)).sort(byValue);
   return `<div class="stack"><div class="revealbox" data-reveal='${esc(JSON.stringify({ letters, size }))}'>${board(letters, size, [], '', rule?.gold)}</div><p class="soft" style="text-align:center;color:inherit">${T('Tap a word to see its path and what it means.')}</p></div>
     <div class="panel stack"><h3>${mine.length ? T('You found') : T('You found no words this time')}</h3><div class="words">${wordButtons([...mine].sort(byValue), shared, strike, hide, rule)}</div>
     ${twice ? `<p class="soft">${T('Words that only you found count double.')}</p>` : ''}
@@ -468,7 +480,7 @@ function results(r, again) {
   const mine = r.w.map(w => w[0]);
   const s = r.kind === 'daily' ? Core.streak(records().filter(x => x.kind === 'daily').map(x => x.day), today()) : 0;
   const record1 = best !== null && r.score > best;
-  const got = starsOf(r), top = [...mine].sort(byValue)[0], missed = Core.commonOn(r.letters, r.size).filter(w => !mine.includes(w)).sort(byValue)[0];
+  const got = starsOf(r), top = [...mine].sort(byValue)[0], missed = Core.suggest(r.letters, r.size).filter(w => !mine.includes(w)).sort(byValue)[0];
   const card = (title, w) => w ? `<button class="panel pick" data-word="${esc(w)}" aria-pressed="false"><span>${title}</span><b>${word(w)}</b><i>${plural(Core.points(w), 'point')}</i></button>` : '';
   if (!again) setTimeout(() => { if (shown === r && view === 'results') mood($('.bigcat .cat'), !r.score ? 'sad' : record1 ? 'love' : 'happy', 4000); }, 300);
   app.innerHTML = `<div class="stack"><div class="bar topline"><div class="bigcat">${Art.cat(me.cat, 'idle', 0, me.look)}</div><div class="grow"><h1 class="slam">${plural(r.score, 'point')}</h1><div class="stars" role="img" aria-label="${T('{0} of 3 stars', got)}">${[1, 2, 3].map(n => star(n <= got)).join('')}</div><p>${T('{0}, including {1} of {2} everyday words on the board.', plural(mine.length, 'word'), r.common[0], r.common[1])}
@@ -610,17 +622,17 @@ function saveTable(kind, rows, id) {
 }
 // The words nobody found, and how many everyone found together. It gives nothing away about who leads.
 function between(found, letters, size) {
-  const missed = Core.commonOn(letters, size).filter(w => !found.includes(w)).sort(byValue).slice(0, 6);
+  const missed = Core.suggest(letters, size).filter(w => !found.includes(w)).sort(byValue).slice(0, 6);
   return `<div class="panel between"><h3>${T('{0} found around the table', plural(found.length, 'word'))}</h3>${missed.length ? `<p>${T('Nobody found')}</p><ul class="words">${missed.map(w => `<li><button class="${tone(w)}" data-mean="${esc(w)}">${word(w)}</button></li>`).join('')}</ul>` : ''}</div>`;
 }
 
 // Fireworks of wool, more and bigger with every letter. They start at x, y and open behind everything else.
 const wools = { 4: '#4fc78f', 5: '#43b4ea', 6: '#a17cf2' };
-function fireworks(n, x, y, ease = 1) {
+function fireworks(n, x, y, ease = 1, loud = ease) {
   const N = Math.round([0, 0, 0, 0, 1, 2, 4, 6][n] * ease) || (n > 7 ? Math.round(9 * ease) : 0), W = innerWidth, H = innerHeight, unit = Math.min(W * .3, H * .22) * (n > 7 ? 1 : .55 + (n - 4) * .13);
   // One on each side in turn, the first ones near whoever found the word.
   const spots = [[.14, .24], [.86, .2], [.3, .1], [.7, .1], [.93, .42], [.07, .48], [.5, .07], [.68, .4], [.36, .4]], first = n < 6 ? [[Math.max(.12, Math.min(.88, x / W - .1)), .22], [Math.max(.12, Math.min(.88, x / W + .14)), .14]] : spots;
-  Fx.settle();
+  Fx.settle(); if (loud && !Fx.still.matches) Sound.play('fire', n, loud);
   for (let i = 0; i < N; i++) { const [a, b] = (first[i] || spots[i]), c = wools[n] || Art.wools[(i * 2) % Art.wools.length]; Fx.rocket(x, y, W * a, H * b, unit * (i % 3 === 2 ? .7 : 1), c, wools[n] ? (i % 2 ? '#fff6c4' : '#ffd84d') : Art.wools[(i * 2 + 3) % Art.wools.length], i * (n > 6 ? 90 : 130)); }
 }
 
@@ -957,6 +969,7 @@ function pounced(pid, word) {
   mood($('.cat', seat), p >= 3 ? 'love' : 'happy', 900); Sound.play('pounce', cat, p);
   Fx.burst(x, y - 30, 5 + p * 3, [Art.at(cat).scarf, '#fffaf0'], ['pom', 'scrap'], .7);
   cast.found({ pid, name: esc(party.h.names[pid]), length: word.length, words: Object.values(party.words).reduce((n, l) => n + l.length, 0), color: Art.at(cat).scarf });
+  if (word.length > 4 && !Fx.still.matches) Sound.play('fire', word.length, .55);
   if (word.length > 4) for (let i = 0; i < word.length - 4 && i < 4; i++) Fx.rocket(x, y - 30, x + (i % 2 ? 1 : -1) * innerWidth * (.05 + i * .035), y - innerHeight * (.2 + i % 3 * .06), innerHeight * (.07 + word.length * .005), Art.at(cat).scarf, '#fffaf0', i * 120);
   if (party.h.coop) return Fx.float(x, y - 40, again ? T('Found already!') : '+' + Coop.count([[word]], party.h, {}), 'streak');
   if (word.length >= 5 && !$('.cheer')) Fx.float(x, y - 40, T('{0} letters!', word.length), 'streak');
@@ -1031,7 +1044,7 @@ function hostPaint() {
     if (news && h.phase === 'play') h.letters.forEach((_, i) => setTimeout(() => Sound.play('deal', i), i * 38));
     if (news && h.phase === 'collect') app.querySelectorAll('.cat').forEach(c => mood(c, 'shock', 1800));
     if (news && h.phase === 'final') { cheer(); if (h.coop) {} else if (duel(h)) duelCheer(); else passCrown(rows()); }
-    if (h.phase === 'results') { const got = new Set(words()); missedShow($('.missedbox'), Core.commonOn(h.letters, h.size).filter(w => !got.has(w)).sort(byValue).slice(0, 5), h.letters, h.size); if (news) h.awards?.forEach((a, i) => setTimeout(() => { if (app.querySelector('.awards')) { Sound.play('join', h.cats[a.pid]); mood($(`.seat[data-pid="${a.pid}"] .cat`), 'love', 1600); } }, 900 + i * 900)); }
+    if (h.phase === 'results') { const got = new Set(words()); missedShow($('.missedbox'), Core.suggest(h.letters, h.size).filter(w => !got.has(w)).sort(byValue).slice(0, 5), h.letters, h.size); if (news) h.awards?.forEach((a, i) => setTimeout(() => { if (app.querySelector('.awards')) { Sound.play('join', h.cats[a.pid]); mood($(`.seat[data-pid="${a.pid}"] .cat`), 'love', 1600); } }, 900 + i * 900)); }
     if (news && h.phase === 'count' && h.special) { Sound.play('fanfare'); Fx.confetti(50); app.querySelectorAll('.seat .cat').forEach(c => mood(c, 'love', 2500)); }
   }
   const tick = $('#tick');
@@ -1189,10 +1202,27 @@ function earned() {
   if (Net.tv || (party?.h && !party.playing)) return;
   const got = things().filter(x => x.got), seen = Local.get('wearSeen', []), fresh = got.filter(x => !seen.includes(x.id)); if (!fresh.length) return;
   Local.set('wearSeen', got.map(x => x.id)); const box = $('#earned');
+  if (fresh.length < 4) return showPrizes(fresh); // more than that is an older player's results on a new device
   box.innerHTML = `${fresh.slice(0, 3).map(x => `<span class="unlock">${Art.wearIcon(x.id)}${Art.lock(x.tier)}</span>`).join('')}<span class="what"><b>${fresh.length > 1 ? T('{0} new accessories!', fresh.length) : T('New: {0}!', T(fresh[0].name))}</b>${T('Touch to dress up')}</span>`;
   box.hidden = false; Sound.play('tap', me.cat); clearTimeout(box.timer);
   setTimeout(() => { if (box.hidden) return; Sound.play('love', me.cat); box.querySelectorAll('.unlock').forEach(u => { const r = u.getBoundingClientRect(); Fx.burst(r.left + r.width / 2, r.top + r.height / 2, 12, ['#ffdf5e', '#fff6c4', '#ff8fc0'], ['star', 'pom'], .7); }); }, Fx.still.matches ? 0 : 900); box.timer = setTimeout(() => { box.hidden = true; }, 8000);
 }
+
+// The great moment: a padlock fills the screen, opens, and the companion wears what it hid.
+let prizes = [];
+const wearing = x => [0, 1, 2].map(i => i === x.slot ? x.n : me.look?.[i] || 0);
+function showPrizes(list) { prizes = list; $('#closet').hidden || shutCloset(); prizeNow(); }
+function prizeNow() {
+  const x = prizes[0], box = $('#prize'); if (!x) { box.hidden = true; box.innerHTML = ''; document.body.classList.remove('prizing'); return; }
+  box.innerHTML = `<div class="rays" aria-hidden="true"></div><p class="kick">${T('A surprise!')}</p><div class="hidden-thing"><div class="shown">${Art.cat(me.cat, 'love', 0, wearing(x))}</div>${Art.lock(x.tier)}</div>
+    <div class="told"><h2>${T(x.name)}</h2>${x.tier ? `<em class="tag${x.tier}">${T(['', 'Rare', 'Legendary'][x.tier])}</em>` : ''}<p>✓ ${T(x.how)}</p><div class="row"><button class="btn" data-act="prizeon">${T('Wear it')}</button><button class="btn line" data-act="prizenext">${T(prizes.length > 1 ? 'Next one' : 'Later')}</button></div></div>`;
+  box.className = 'tier' + x.tier; box.hidden = false; document.body.classList.add('prizing'); Sound.play('unlock'); navigator.vibrate?.([30, 250, 30, 250, 30]); clearTimeout(box.timer);
+  box.timer = setTimeout(() => {
+    if (box.hidden || prizes[0] !== x) return; box.classList.add('open'); const [a, b] = Fx.mid($('.hidden-thing', box)); navigator.vibrate?.(80);
+    Fx.burst(a, b, 30, ['#ffdf5e', '#fff6c4', '#ff8fc0', '#7ff0e2'], ['star', 'pom'], 1.2); if (x.tier) { Fx.cannon(-1, 20 * x.tier); Fx.cannon(1, 20 * x.tier); } setTimeout(() => { if (prizes[0] === x) { Sound.play('love', me.cat); $('[data-act=prizeon]', box)?.focus({ preventScroll: true }); } }, 700);
+  }, Fx.still.matches ? 0 : 1350);
+}
+function nextPrize(wear) { const x = prizes.shift(); if (wear && x) { me.look = wearing(x); Local.set('me', me); Store.sync?.(); if (view === 'home' && !prizes.length) home(); } prizeNow(); }
 
 /* ---------- Results kept by the home server ---------- */
 const savedLine = () => !Store.saves ? '' : `<p class="soft savedline">${Store.state === 'saved' ? T('Saved on your home server too.') : T('Waiting for the home server. Nothing is lost: it will be sent later.')} <button class="linkish" data-act="find">${T('Find my results')}</button></p>`;
@@ -1302,7 +1332,7 @@ const nav = () => paintTabs();
 const Back = (() => {
   if (Net.tv) return { sync() {} };
   const open = id => !$(id).hidden, again = () => view === 'stats' && $('[data-num=back]', app);
-  const steps = () => (['', 'home'].includes(view) ? 0 : busyNow() ? 2 : 1) + (again() ? 1 : 0) + ['#ask', '#mixer', '#brag', '#meaning', '#closet'].filter(open).length;
+  const steps = () => (['', 'home'].includes(view) ? 0 : busyNow() ? 2 : 1) + (again() ? 1 : 0) + ['#prize', '#ask', '#mixer', '#brag', '#meaning', '#closet'].filter(open).length;
   const at = () => history.state?.step || 0;
   let touched = false, going = false;
   function sync() {
@@ -1312,6 +1342,7 @@ const Back = (() => {
     else if (want < have) { going = true; setTimeout(() => { going = false; }, 600); history.go(want - have); }
   }
   function step() {
+    if (open('#prize')) return nextPrize();
     if (open('#ask')) return closeAsk();
     if (open('#mixer')) return closeMixer();
     if (open('#brag')) return acts.bragdone();
@@ -1335,7 +1366,7 @@ const acts = {
   brag: () => openBrag(), bragdone: () => { $('#brag').hidden = true; }, 'co-stop': () => { if (party?.h?.coop) { party.h.lives = 0; if (party.h.passed) party.h.level++; hostNext(); } },
   journey: () => journey(), 'quest-go': b => questGo(b.dataset.id), 'use-place': b => { setPlace(b.dataset.id === place ? '' : b.dataset.id); journey(world); },
   meaningdone: () => closeMeaning(), wordbefore: () => nextWord(-1), wordafter: () => nextWord(1),
-  closet: () => openCloset(), closetdone: () => closeCloset(),
+  closet: () => openCloset(), closetdone: () => closeCloset(), prizeon: () => nextPrize(true), prizenext: () => nextPrize(),
   install: () => Install.go(), find: () => findMe(),
   'app-look': () => Remote.look(), 'app-update': () => Remote.update(), direct: () => Remote.direct(),
   'pass-end': passReveal, skip: () => show?.skip(),
@@ -1344,7 +1375,7 @@ const acts = {
     const n = round.size, turn = i => (i % n) * n + (n - 1 - Math.floor(i / n)); // where cell i lands
     round.letters = Core.rotate(round.letters, n); if (round.gold >= 0) round.gold = turn(round.gold);
     round.words.forEach(w => { w[2] = w[2].map(turn); });
-    round.sel = []; Local.set('live', live()); drawRound();
+    round.sel = []; Local.set('live', live()); const left = turning(); drawRound(); spin(-90 - left);
   },
   host: () => host(), resume: () => host(Local.get('host', null)), join: () => joinForm(),
   next: () => hostNext(), tune: () => { party.tune = !party.tune; party.more = false; hostPaint(); }, more: () => { party.more = !party.more; hostPaint(); },

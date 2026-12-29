@@ -107,7 +107,7 @@ const Numbers = ({ app, board, wordButtons, boardAndWords, word, byValue, record
     const by = {}, l = late.length ? langOf(late.at(-1)) : 'en';
     if (Core.ready(l)) {
       Core.use(l);
-      for (const r of late.filter(r => langOf(r) === l && has(r)).slice(-10)) { const got = new Set(r.w.map(w => w[0])); for (const w of Core.commonOn(r.letters, r.size)) for (const e of ENDS[l]) if (w.length >= e.length + 2 && w.endsWith(e)) { const x = by[e] ||= { e, all: 0, miss: [] }; x.all++; if (!got.has(w)) x.miss.push(w); } }
+      for (const r of late.filter(r => langOf(r) === l && has(r)).slice(-10)) { const got = new Set(r.w.map(w => w[0])); for (const w of Core.suggest(r.letters, r.size)) for (const e of ENDS[l]) if (w.length >= e.length + 2 && w.endsWith(e)) { const x = by[e] ||= { e, all: 0, miss: [] }; x.all++; if (!got.has(w)) x.miss.push(w); } }
       const e = Object.values(by).filter(x => x.miss.length >= 8 && x.e.length > 1 || x.miss.length >= 14).map(x => ({ ...x, score: x.miss.length * (x.miss.length / x.all) ** 3 * (x.e.length > 1 ? 1.6 : .3) })).sort((a, b) => b.score - a.score)[0];
       if (e) { const ex = [...new Set(e.miss)].sort(byValue).slice(0, 3).map(w => word(w, l)); out.push([`<span class="ending">-${e.e === 'ee' && l === 'fr' ? 'ée' : e.e}</span>`, T('Think of words ending in “-{0}”.', e.e === 'ee' && l === 'fr' ? 'ée' : e.e), T('{0} were left on your last boards, such as {1}.', e.miss.length, ex.join(', '))]); }
     }

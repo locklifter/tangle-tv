@@ -10,6 +10,9 @@ const Core = (() => {
     lists[lang] = { words: split(lang === 'fr' ? plain(all) : all), nice: lang === 'fr' ? split(all) : null, common: split(easy) };
     if (!at) use(lang);
   }
+  // Words that count when somebody plays them, but that the game itself does not bring up: insults, slurs and the coarse.
+  const unsaid = new Set(('negre negres batard batards couillon connerie conneries merdier niquer nique pornographie saloperie saloperies sucer travesti gueuler gueules suicidaire suicidee ' +
+    'booby cocking cripple crippled crappy erection gypsies gypsy jap japs molested puss queer slag sperm squawks suicidal suicide suicides nazi nazis').split(' '));
   const ready = lang => !!lists[lang];
   function use(lang) { at = lang; ({ words, common } = lists[lang]); }
   function everyday(w) { let lo = 0, hi = common.length; while (lo < hi) { const m = (lo + hi) >> 1; if (common[m] < w) lo = m + 1; else hi = m; } return common[lo] === w; }
@@ -243,6 +246,6 @@ const Core = (() => {
   }
 
   return { load, use, lang: () => at, ready, everyday, show, plain, points, worth, has, neighbours, solve, pathFor, random, board, rotate, tally, uses, special, boosted, place, dayOf, streak, winsInARow, revealOrder, revealPace, goals, summary, heat, standings,
-    commonOn: (letters, size) => solve(letters, size, common) };
+    commonOn: (letters, size) => solve(letters, size, common), suggest: (letters, size) => solve(letters, size, common).filter(w => !unsaid.has(w)) };
 })();
 if (typeof module !== 'undefined') module.exports = Core;
