@@ -8,15 +8,20 @@ const Remote = (() => {
   let last = '', moved = false, asked = 0, scene = '';
   // During a party the header's page links are left out, because they would end it.
   const mixer = document.getElementById('mixer');
-  const all = () => [...(!mixer.hidden ? mixer.querySelectorAll('button') : document.querySelectorAll(Playing().party ? 'header nav button:not([data-go]), #app button, #app input' : 'header button, #app button, #app input'))].filter(b => !b.disabled && b.offsetParent && getComputedStyle(b).visibility !== 'hidden');
+  const all = () => [...(!mixer.hidden ? mixer.querySelectorAll('button') : document.querySelectorAll(Playing().party ? 'header nav button, #app button, #app input' : 'header button, #app button, #app input'))].filter(b => !b.disabled && b.offsetParent && getComputedStyle(b).visibility !== 'hidden');
   // Screens are drawn again while people join, so a button is remembered by what it does.
-  const name = b => { const seg = b.closest('[data-seg]')?.dataset.seg || ''; return seg + '|' + ['act', 'go', 'v', 'word', 'mean', 'cat', 'kind', 'light'].map(k => b.dataset[k] ?? '').join('|') + '|' + b.id; };
+  const name = b => { const seg = b.closest('[data-seg]')?.dataset.seg || ''; return seg + '|' + ['act', 'go', 'v', 'word', 'mean', 'cat', 'kind', 'light', 'place', 'page'].map(k => b.dataset[k] ?? '').join('|') + '|' + b.id; };
   const chosen = () => { const b = document.activeElement; return b && b !== document.body && b.offsetParent && !b.disabled ? b : null; };
   function choose(b) { if (!b) return; b.focus({ preventScroll: true }); last = name(b); b.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+  let rules = false;
   function settle() {
     if (!mixer.hidden) { if (!mixer.contains(chosen())) choose(all()[1]); return; }
     const now = app.firstElementChild?.className + document.body.dataset.stage;
     if (now !== scene) { scene = now; moved = false; }
+    // The options open on their first choice, and closing them comes back to the button that opened them.
+    const box = app.querySelector('.rules'), was = rules; rules = !!box;
+    if (box && !was) { moved = true; return choose(box.querySelector('[aria-pressed=true]')); }
+    if (!box && was && app.querySelector('[data-act=tune]')) { moved = true; return choose(app.querySelector('[data-act=tune]')); }
     if (moved && chosen()) return;
     const list = all().filter(b => app.contains(b));
     choose((moved && list.find(b => name(b) === last)) || list.find(b => b.matches('.btn.hot')) || list.find(b => b.matches('.btn:not([data-act=leave])')) || list[0]);
@@ -32,7 +37,8 @@ const Remote = (() => {
       const gap = across ? Math.max(0, r.top - a.bottom, a.top - r.bottom) : Math.max(0, r.left - a.right, a.left - r.right);
       if (ahead < 6 || (across && gap > 0 && ahead < gap)) continue;
       const off = across ? Math.abs((r.top + r.bottom) - (a.top + a.bottom)) / 2 : Math.abs((r.left + r.right) - (a.left + a.right)) / 2;
-      const far = ahead + gap * 1.5 + off * .2; if (far < least) { least = far; best = b; }
+      const far = ahead + gap * 1.5 + off * .2 + (across && gap > 0 ? 3000 : 0); // left and right stay in the row while it goes on
+      if (far < least) { least = far; best = b; }
     }
     // A long page, such as the statistics, scrolls when the next button is far away or there is none.
     const page = document.scrollingElement, next = best?.getBoundingClientRect();
@@ -56,7 +62,7 @@ const Remote = (() => {
   function key(k) {
     Sound.unlock();
     if (k === 'back') return back();
-    if (k === 'ok') { const b = chosen(); if (b?.dataset.act === 'leave' && twice('ok', T('Press OK again to end the party'))) return 'asked'; if (b) { moved = true; b.click(); } settle(); return 'ok'; }
+    if (k === 'ok') { const b = chosen(); if (b?.dataset.act === 'skip' && twice('skip', T('Press OK again to skip to the winner'))) return 'asked'; if (b?.dataset.act === 'leave' && twice('ok', T('Press OK again to end the party'))) return 'asked'; if (b) { moved = true; b.click(); } settle(); return 'ok'; }
     move(k); return 'moved';
   }
   new MutationObserver(settle).observe(app, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });

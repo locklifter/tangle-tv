@@ -381,3 +381,40 @@ body[data-scene=day] :is(.f-word .kick,.hush .kick,.gain .big,.announce h1){-web
 .at-play .stagetime:has(.colevel) .giant{width:min(27vh,24vw);height:min(27vh,24vw)}.at-play .stagetime:has(.colevel) .giant .clock{font-size:min(10vh,9vw)}.stagetime .colevel{margin-top:0;font-size:.92em;gap:.25em}.stagetime:has(.colevel) .loose{display:none}
 .tv .crowd.allin .cat{width:min(14vw,8.5em)}.crowd.allin .cat{width:6em}
 .tv.at-lobby .plan ul{gap:.35em}.at-lobby .couch{margin-top:0}
+
+/* ---------- Home, tabs and leaving ---------- */
+.modeicon{display:block;width:56px;height:56px;overflow:visible}
+.hero{display:flex;align-items:center;gap:12px}.hero .logo{flex:1;min-width:0}.hero .bigcat{flex:none;width:clamp(74px,8vw,120px)}
+.home .together{display:grid;gap:12px;padding:18px 20px 20px}.home h2{font-size:26px}.together .more .btn{font-size:16px;min-height:46px;padding:8px 14px 10px}.alone{display:grid;gap:8px}
+.home .modes{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.home .modes button{grid-template-rows:auto auto 1fr;gap:3px;color:var(--ink);line-height:1.15;align-content:start}.home .modes b{font:400 18px/1.1 var(--round)}.home .modes small{font-size:14px;font-weight:700;color:var(--soft)}
+.btn.banner{--b:#ffd46a;--e:#dfa53a;color:#3b2c3f;width:100%}
+#tabs{position:fixed;z-index:15;left:50%;translate:-50% 0;bottom:max(0px,env(safe-area-inset-bottom));width:min(560px,100%);display:flex;gap:4px;padding:6px 8px 8px;background:url(felt.webp) 0 0/256px var(--cream);background-blend-mode:multiply;border-radius:24px 24px 0 0;box-shadow:inset 0 3px 0 #fff,0 -4px 18px #3a2a5540;color:var(--ink)}#tabs[hidden]{display:none}
+#tabs button{flex:1;display:grid;justify-items:center;gap:1px;min-height:56px;padding:5px 2px 4px;font-size:14px;line-height:1.1;text-shadow:none;white-space:nowrap;border-radius:16px}#tabs .modeicon{width:27px;height:27px}#tabs [aria-current]{background:var(--ink);color:var(--cream)}
+.tabbed main{padding-bottom:96px}.tabbed #earned{bottom:88px}
+#ask{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:16px;background:#1c123a99}#ask[hidden]{display:none}#ask .panel{max-width:420px;gap:12px}#ask .row{justify-content:center}
+#places{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:4px}#places button{padding:0;min-height:0;display:grid;gap:3px;font-size:13px;line-height:1.1;border-radius:12px;align-content:start}#places i{display:grid;place-items:center;aspect-ratio:16/11;border-radius:12px;background:url(decors.webp) calc(var(--i)*25%) 50%/500% 100%;box-shadow:inset 0 0 0 2px #fff}#places [aria-pressed=true] i{box-shadow:inset 0 0 0 2px #fff,0 0 0 4px var(--hot)}#places :disabled{opacity:1;cursor:default}#places :disabled i{background-blend-mode:luminosity;background-color:#6d6680}#places .modeicon{width:26px;height:26px;filter:drop-shadow(0 1px 3px #000a)}
+#mixer #placehint{font:700 14px/1.25 Nunito,sans-serif;color:var(--soft);margin:8px 0 10px}#mixer #placehint:empty{margin:0 0 12px}#mixer #quit{display:block;width:100%;margin-bottom:12px}#mixer #quit[hidden]{display:none}
+.reactname{font-weight:800;margin-bottom:-10px!important}.inside{display:contents}
+@media(max-width:760px){.home .intro{width:100%}.home .hero{width:100%;justify-content:center}.home .hero .logo{max-width:250px}.home .hero .bigcat{width:78px}.home .lead{display:block;justify-self:center;margin:0!important;font-size:17px}.home h2{font-size:23px}.alone h2{justify-self:start}.home .together{width:100%;padding:14px 16px 16px;gap:10px}.home .alone{width:100%}.together .more{gap:8px}.together .more .btn{font-size:15px;padding:7px 8px 9px}.home .modes button{padding:10px 5px 12px}.home .modes b{font-size:16.500px}
+  .home{align-content:start}.fresh .perch{max-width:150px;margin:44px auto 0}.modeicon{width:50px;height:50px}
+  .inside{display:flex;gap:12px;min-height:0}.inside .senses{flex:1;min-width:0}.miniboard{flex:none;width:118px}.miniboard .board{width:100%}#meaning{max-height:46vh}}
+#meaning summary{cursor:pointer;font-weight:800;padding:8px 0;min-height:40px}
+/* The options of a party: how to play first, the rest after */
+.ways{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6em}.rules .ways button{display:grid;justify-items:center;gap:.2em;min-height:5.4em;padding:.5em .3em .6em;font:400 1.15em/1.1 var(--round);border-radius:1em}.ways .modeicon{width:3em;height:3em}.rules>.bar{margin-top:.3em}.rules>.bar .btn{min-height:44px;padding:8px 18px 10px}
+.tuning:not(.full) .couch{display:flex}.tuning.full .ways button{min-height:0;display:flex;align-items:center;justify-content:center;gap:.4em}.tuning.full .ways .modeicon{width:1.8em;height:1.8em}
+/* ---------- Reading from the sofa ---------- */
+.tv :is(.ticket p,.call h2,.stagetime>p,.wrapup .stack>p,.missedword>span,.crowd>div>b,.stack.center>h2),.reactname,.stack>.revealbox+p.soft{background:color-mix(in srgb,var(--halo) 86%,transparent);color:var(--fg)!important;border-radius:.8em;padding:.25em .8em .3em;text-shadow:none!important;opacity:1;justify-self:start}
+.tv :is(.stagetime>p,.stack.center>h2,.missedword>span,.crowd>div>b),.reactname,.stack>.revealbox+p.soft{justify-self:center}.tv .ticket p{margin:.25em 0;width:fit-content}.stagetime .colevel{background:none}
+.tvbox .house{font-size:.97em}.tvbox .houserow{grid-template-columns:1fr 1fr}.tvbox .page0 .houserow>:nth-child(2),.tvbox .page0 .houserow>:nth-child(3) section:nth-child(2),.tvbox .page1 .houserow>:nth-child(1),.tvbox .page1 .houserow>:nth-child(3) section:nth-child(1){display:none}.tvbox .house li small,.tvbox .house .soft{font-size:.95em;opacity:1}.tvbox .records{gap:.35em}
+@media(min-width:761px){.tv .podium.small{font-size:.92em}.tv .podium.small .cat{width:7em}.tv .podium.small .s1 .cat{width:8em}.tv .podium .block{font-size:1.02em}}
+.tvbox [data-act=skip]:focus{outline:3px solid #fff9;box-shadow:none;scale:1}.tvbox .reveal .row{opacity:.8}
+
+.home .modes button{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}.home .modes button>*{grid-column:1;text-align:center}
+@media(max-width:760px){.fresh .hero .perch{order:0;flex:none;width:112px;max-width:112px;margin:26px 0 0}.home .lead{font-size:15.500px}.home{gap:12px}}
+.crowd.rest>div{display:flex;align-items:center;gap:.4em}.crowd.rest>div>div{background:var(--cream);color:var(--ink);border-radius:.8em;padding:.3em .8em;text-shadow:none;font-weight:700;text-align:left;box-shadow:0 .2em 0 var(--lip)}.crowd.rest b{font:400 1.15em/1.1 var(--round)}.pts{font:400 1.35em/1.15 var(--round);color:var(--ink)}
+@media(min-width:761px){.tv.at-final .podium.small{font-size:.84em;margin-top:1.6em}.tv.at-final .crowd.rest .cat{width:3.2em}}
+@media(max-width:760px){.crowd.rest{flex-wrap:wrap;gap:.6em}}
+.tvbox #places button{font-size:15px}.tvbox .page1 .houserow{grid-template-columns:1.7fr 1fr}.tvbox .records{grid-template-columns:1fr 1fr;gap:.9em}
+@media(min-width:761px){body:not(.tvbox) .home{align-items:start;gap:clamp(24px,4vw,64px)}body:not(.tvbox) .home .intro{gap:12px}body:not(.tvbox) .home .hero .logo{max-width:360px}body:not(.tvbox) .home .hero .bigcat{width:84px}body:not(.tvbox) .home .lead{font-size:17px;max-width:none;margin:0!important}
+  body:not(.tvbox) .together{padding:14px 20px 18px;gap:10px}body:not(.tvbox) .together .row{gap:10px}body:not(.tvbox) .together .huge{font-size:19px;min-height:54px;padding:12px 18px 14px}body:not(.tvbox) .perch{width:min(100%,62vh);justify-self:center}
+  .home .modes button{padding:10px 8px 12px}.alone .modeicon{width:46px;height:46px}}

@@ -144,6 +144,21 @@ const Art = (() => {
   const ready = Promise.all(['faces', 'cat0', 'cat8', 'tiles-' + first, 'tray4' + first[0], 'logo', 'balls', 'bits', `room-${first}-${innerHeight > innerWidth ? 'tall' : 'wide'}`].map(n => load(n + '.webp')));
   // The rest follows while people read the first screen.
   ready.then(() => { for (const n of ['cat1', 'cat2', 'cat3', 'cat4', 'cat5', 'cat6', 'cat7', 'cat9', 'cat10', 'cat11', 'cat12', 'cat13', 'cat14', 'cat15', 'cat16', 'cat17', 'wear', 'season', 'crowns', 'tiles-day', 'tray4d', 'tiles-night', 'tray4n', 'tray5n']) load(n + '.webp'); });
+  // Small drawings for the modes, the tabs and the options, in the colours of the game.
+  const ICONS = {
+    day: n => `<rect x="6" y="10" width="52" height="48" rx="11" fill="#fffaf0" stroke="#d9c3a4" stroke-width="2.500"/><path d="M6 25V21a11 11 0 0 1 11-11h30a11 11 0 0 1 11 11v4z" fill="#e2593f"/><path d="M20 5v10M44 5v10" stroke="#8c6b5a" stroke-width="5" stroke-linecap="round"/><path d="M12 53h40" stroke="#e9b9a8" stroke-width="2" stroke-dasharray="4 4" stroke-linecap="round"/><text x="32" y="48" text-anchor="middle" font-size="23" fill="#3b2c3f" style="font-family:var(--round)">${n}</text>`,
+    path: () => `<path d="M10 53C34 56 20 36 34 35S50 28 46 17" fill="none" stroke="#b34d6e" stroke-width="10" stroke-linecap="round"/><path d="M10 53C34 56 20 36 34 35S50 28 46 17" fill="none" stroke="#ff9db4" stroke-width="6" stroke-dasharray="7 3" stroke-linecap="round"/><circle cx="11" cy="52" r="8" fill="#5fc3a0" stroke="#fff" stroke-width="2.500"/><circle cx="33" cy="36" r="7" fill="#7fb7ff" stroke="#fff" stroke-width="2.500"/><path d="M46 3l4 8.400 9.200 1.200-6.700 6.400 1.700 9.200L46 23.800l-8.200 4.400 1.700-9.200-6.700-6.400 9.200-1.200z" fill="#ffcb45" stroke="#fff" stroke-width="2.500" stroke-linejoin="round"/>`,
+    play: () => `<circle cx="32" cy="32" r="23" fill="none" stroke="currentColor" stroke-width="6"/><path d="M14 24c14 0 26 8 32 22M22 13c14 2 26 12 32 25" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>`,
+    hat: () => `<circle cx="32" cy="11" r="7" fill="currentColor"/><path d="M12 42c0-32 40-32 40 0" fill="none" stroke="currentColor" stroke-width="6"/><rect x="6" y="41" width="52" height="14" rx="7" fill="currentColor"/>`,
+    house: () => `<path d="M8 31L32 10l24 21M14 28v25h36V28" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 47c-14-9-5-18 0-11 5-7 14 2 0 11z" fill="currentColor"/>`,
+    bars: () => `<path d="M14 54V36M32 54V14M50 54V26" stroke="currentColor" stroke-width="11" stroke-linecap="round"/>`,
+    lock: () => `<path d="M20 30v-8a12 12 0 0 1 24 0v8" fill="none" stroke="#fff" stroke-width="6"/><rect x="13" y="29" width="38" height="27" rx="8" fill="#fff"/><circle cx="32" cy="42" r="4.500" fill="#4a3a5c"/>`,
+    alone: () => [[14, 34, '#ff9d6e'], [32, 26, '#6fc3f0'], [50, 34, '#ffcb45']].map(([x, y, c]) => mug(x, y, 8.500, c)).join(''),
+    duo: () => [[11, 27, '#ffb52e'], [23, 39, '#ffb52e'], [41, 39, '#7f8cff'], [53, 27, '#7f8cff']].map(([x, y, c]) => mug(x, y, 7.500, c)).join('') + `<path d="M32 14v38" stroke="currentColor" stroke-width="3" stroke-dasharray="5 5" stroke-linecap="round"/>`,
+    all: () => `<circle cx="32" cy="35" r="19" fill="none" stroke="#ff9db4" stroke-width="5" stroke-dasharray="8 4"/>` + [[32, 14, '#ff9d6e'], [13, 42, '#6fc3f0'], [51, 42, '#ffcb45']].map(([x, y, c]) => mug(x, y, 8.500, c)).join(''),
+  };
+  const mug = (x, y, r, c) => `<path d="M${x - r} ${y}l1-${r * 1.4} ${r * .8} ${r * .6}h${r * .4}l${r * .8}-${r * .6} 1 ${r * 1.4}z" fill="${c}"/><circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/><circle cx="${x - r * .35}" cy="${y}" r="${r * .14}" fill="#3b2c3f"/><circle cx="${x + r * .35}" cy="${y}" r="${r * .14}" fill="#3b2c3f"/>`;
+  const icon = (id, n) => `<svg class="modeicon" viewBox="0 0 64 64" aria-hidden="true">${ICONS[id](n)}</svg>`;
   const wearIcon = id => { const [x, y, w, h] = Sprites.wear[2][id]; return `<svg class="wearicon" viewBox="${x} ${y} ${w} ${h}" aria-hidden="true">${part('wear', id)}</svg>`; };
-  return { wearIcon, season, cats, order, at, cat, head, ball, room, hat, hatSize, crownIcon, crownNames, crownLevel, wools, tile, glyph, tray, yarn, logo, ready };
+  return { wearIcon, icon, season, cats, order, at, cat, head, ball, room, hat, hatSize, crownIcon, crownNames, crownLevel, wools, tile, glyph, tray, yarn, logo, ready };
 })();
