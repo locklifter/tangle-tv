@@ -1,6 +1,6 @@
 // Keeps everyone's results in a folder on the server (DATA_DIR), so that a cleared browser or a new phone loses nothing.
 // One small file for each device's player, and one for the parties, which every screen in the house shares.
-const fs = require('fs'), path = require('path');
+const fs = require('fs'), path = require('path'), Shop = require('./shop.js');
 const KINDS = ['solo', 'daily', 'party', 'pass', 'match', 'table', 'coop'], MAX_FILES = 300, MAX_KEPT = 4000, MAX_ONE = 6000;
 module.exports = dir => {
   if (!dir) return null;
@@ -24,13 +24,25 @@ module.exports = dir => {
   }
   const later = id => { waiting.add(id); timer ??= setTimeout(flush, 1000); };
   const fine = r => r && typeof r === 'object' && !Array.isArray(r) && typeof r.id === 'string' && /^[\w-]{1,80}$/.test(r.id) && !/^__/.test(r.id) && KINDS.includes(r.kind) && Number.isFinite(r.t) && JSON.stringify(r).length <= MAX_ONE;
-  function put(b, r) {
+  // pid: whose rounds these are, or nothing for the parties of the house.
+  function put(b, r, pid) {
     if (Object.hasOwn(b.records, r.id)) return false;
-    b.records[r.id] = r; const ids = Object.keys(b.records);
-    if (ids.length > MAX_KEPT) delete b.records[ids.sort((x, y) => b.records[x].t - b.records[y].t)[0]];
-    return true;
+    b.records[r.id] = r; const ids = Object.keys(b.records); let gone = null;
+    if (ids.length > MAX_KEPT) { const old = ids.sort((x, y) => b.records[x].t - b.records[y].t)[0]; gone = b.records[old]; delete b.records[old]; }
+    if (pid) earn(b, r, gone, pid);
+    return gone !== r;
   }
+  // The buttons for the shop are added up as the rounds arrive, never from the kept rounds, because old ones are let go.
+  // from: the time of the latest round let go. A phone may send such a round again, so nothing up to then counts any more.
+  function earn(b, r, gone, pid) {
+    const n = r.t > (b.purse?.from || 0) && gone !== r ? Shop.of(r, pid) : 0;
+    if (n) (b.purse ||= Shop.fresh()).earned += n;
+    if (gone?.t >= Shop.opens) { b.purse ||= Shop.fresh(); b.purse.from = Math.max(b.purse.from || 0, gone.t); }
+  }
+  const purse = id => { const { earned, bought } = known.has(id) && box(id).purse || Shop.fresh(); return { earned, bought }; };
   const clean = s => String(s ?? '').replace(/[\u0000-\u001f\u200b-\u200f\u2028-\u202e<>]/g, '').trim().slice(0, 14);
+  // A phone with an older version sends a hat, glasses and something for the neck only: its spool and thread stay as they were.
+  const lookOf = (look, was) => { const l = look.slice(0, 5).map(x => x | 0); return l.length < 5 && was?.length > l.length ? [...l, ...was.slice(l.length)] : l; };
   /* ---------- The household ---------- */
   const points = r => r.rules === 2 ? r.score || 0 : r.w.reduce((s, x) => s + (x[2] === 1 ? 0 : Math.max(0, String(x[0]).length - 2)), 0); // as the game counts them now
   const key = s => String(s || '').trim().toLowerCase(), listOf = id => Object.values(box(id).records).filter(r => Array.isArray(r.w));
@@ -56,7 +68,8 @@ module.exports = dir => {
   return {
     flush, family,
     // Everything a device should know: its own rounds and the parties of the house.
-    read(id) { return { records: [...(known.has(id) ? Object.values(box(id).records) : []), ...Object.values(box('').records)], who: known.has(id) ? box(id).who : null }; },
+    read(id) { return { records: [...(known.has(id) ? Object.values(box(id).records) : []), ...Object.values(box('').records)], who: known.has(id) ? box(id).who : null, purse: purse(id) }; },
+    purse,
     save(id, who, records) {
       if (!Array.isArray(records) || records.length > 200) return false;
       const good = records.filter(fine), house = r => r.kind === 'table' || r.kind === 'coop', own = good.filter(r => !house(r)), name = clean(who?.name);
@@ -64,11 +77,18 @@ module.exports = dir => {
       if (n) later('');
       if (own.length || known.has(id)) {
         if (!known.has(id)) { if (known.size >= MAX_FILES) return false; known.add(id); }
-        const b = box(id), next = { name: name || b.who.name || '', cat: Number.isInteger(who?.cat) && who.cat >= 0 && who.cat < 64 ? who.cat : b.who.cat ?? 0, look: Array.isArray(who?.look) ? who.look.slice(0, 4).map(x => x | 0) : b.who.look || [] };
-        let m = 0; for (const r of own) if (put(b, r)) m++;
+        const b = box(id), next = { name: name || b.who.name || '', cat: Number.isInteger(who?.cat) && who.cat >= 0 && who.cat < 64 ? who.cat : b.who.cat ?? 0, look: Array.isArray(who?.look) ? lookOf(who.look, b.who.look) : b.who.look || [] };
+        let m = 0; for (const r of own) if (put(b, r, id)) m++;
         if (m || JSON.stringify(next) !== JSON.stringify(b.who)) { b.who = next; b.at = Date.now(); later(id); }
       }
       return true;
+    },
+    // Written at once, so that a purchase is not lost with the power.
+    buy(id, what, price) {
+      if (!known.has(id)) return 'poor';
+      const b = box(id), p = b.purse || Shop.fresh(), had = Object.hasOwn(p.bought, what), why = Shop.buy(p, what, price);
+      if (!why && !had) { b.purse = p; waiting.add(id); flush(); }
+      return why;
     },
     // For a new phone: who has played here.
     players: () => [...known].map(id => { const b = box(id), all = Object.values(b.records); return { pid: id, ...b.who, rounds: all.filter(r => r.w).length, at: b.at }; }).filter(p => p.name && p.rounds).sort((a, b) => b.at - a.at).slice(0, 60),

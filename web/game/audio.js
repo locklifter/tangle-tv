@@ -178,13 +178,14 @@ const Sound = (() => {
   const lull = (secs, to) => { const t = ctx.currentTime; calmer.gain.cancelScheduledValues(t); calmer.gain.setTargetAtTime(to, t, .12); calmer.gain.setTargetAtTime(1, t + secs, .8); };
   function lead(secs, to = .4) { lull(secs, .5); const t = ctx.currentTime; duck.gain.cancelScheduledValues(t); duck.gain.setTargetAtTime(to, t, .05); duck.gain.setTargetAtTime(1, t + secs, .35); }
   const cap = (n, top) => Math.max(0, Math.min(top, Math.floor(n)));
-  const isDog = c => c === 17 || c > 7 && c < 16;
-  const cat = (sound, c, o = {}) => hit((isDog(c) ? 'dog-' : 'cat-') + sound, { ...o, rate: [1, .78, 1.24, .86, 1.1, 1.34, .93, 1.05, .82, 1.12, 1, .9, 1.06, 1.36, .94, .76, .9, .88][c] ?? 1 });
+  const isDog = c => c === 17 || c > 7 && c < 16 || c === 18 || c === 21; // the fox and the dragon yap and growl as the dogs do
+  const cat = (sound, c, o = {}) => hit((isDog(c) ? 'dog-' : 'cat-') + sound, { ...o, rate: [1, .78, 1.24, .86, 1.1, 1.34, .93, 1.05, .82, 1.12, 1, .9, 1.06, 1.36, .94, .76, .9, .88, 1.2, 1.42, .7, .72][c] ?? 1 });
   // Each animal says a word its own way. Longer words are said louder.
   const voice = (c, p = 1, o = {}) => hit('voice' + (Sounds.fx['voice' + c] ? c : 0), { vol: Math.min(1.25, .85 + p * .06), ...o });
   const fx = {
     letter: n => hit('letter' + cap(n, 15)), back: n => hit('letter' + cap(n, 15), { rate: .5, vol: .7 }), score: n => hit('score' + cap(n, 13)),
     word: p => { hit('word' + (p >= 11 ? 3 : p >= 5 ? 2 : p >= 2 ? 1 : 0)); if (p >= 5) lead(.9, .55); },
+    buy: () => { hit('buy'); lead(.9, .5); },
     deal: i => hit('deal' + i % 4), tick: left => hit('tick' + left % 2), roll: (secs = 1.4) => { hit(secs > 2 ? 'roll-long' : 'roll'); lead(secs, .3); },
     over: () => { hit('over'); lead(1.3); }, fanfare: () => { hit('fanfare'); lead(2.4, .25); }, crown: () => { hit('crown'); lead(2.4); },
     join: c => { hit('chime'); voice(c, 1, { wait: .25 }); }, pounce: (c, p) => { voice(c, p); hit('hop'); }, says: (c, p) => voice(c, p, { wait: .22, vol: .8 }),

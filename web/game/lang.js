@@ -1,5 +1,14 @@
 // English is written in the code; this holds the French. {0}, {1} are filled in by T().
 const FR = {
+  // The shop
+  'Shop': 'Boutique', 'The shop': 'La boutique', 'House': 'La maison', 'something you can buy': 'il y a quelque chose à acheter', 'Companions': 'Compagnons', 'Accessories': 'Accessoires', 'Spools': 'Bobines', 'Thread': 'Fil',
+  'Fox': 'Renard', 'Rabbit': 'Lapin', 'Panda': 'Panda', 'Dragon': 'Dragon', 'Frog hat': 'Bonnet de grenouille', 'Crown of leaves': 'Couronne de feuilles', 'Aviator glasses': 'Lunettes d’aviateur', 'Giant bow': 'Nœud géant', 'Backpack': 'Sac à dos', 'Halo': 'Halo',
+  'Striped': 'Rayée', 'Polka dots': 'À pois', 'Rainbow': 'Arc-en-ciel', 'Golden': 'Dorée', 'Fairy lights': 'Guirlande lumineuse', 'Starry': 'Étoilé',
+  'Yours': 'À toi', '{0} to go': 'encore {0}', 'your companion': 'ton compagnon', 'worn now': 'sur ton compagnon', 'under your companion': 'sous ton compagnon', 'on your boards': 'sur tes grilles', 'touch to wear': 'touche pour porter', 'touch to use': 'touche pour utiliser',
+  'Every word earns buttons.': 'Chaque mot rapporte des boutons.', 'The longer it is, the more it earns.': 'Plus il est long, plus il en rapporte.', 'Letters': 'Lettres', 'Buttons': 'Boutons',
+  'Buy it for {0}?': 'Acheter pour {0} ?', 'Buy': 'Acheter', 'Not now': 'Pas maintenant', 'Bought!': 'C’est à toi !', 'From the shop': 'Achat de la boutique', 'Wear it now': 'Porter maintenant', 'Use it now': 'Utiliser maintenant',
+  'The home server does not answer: this is what you had last time.': 'Le serveur de la maison ne répond pas : voici ce que tu avais la dernière fois.',
+  'The shop needs the home server. Try again on the home Wi-Fi.': 'La boutique a besoin du serveur de la maison. Réessaie sur le Wi-Fi de la maison.', 'You don’t have enough buttons yet.': 'Tu n’as pas encore assez de boutons.', 'The shop has changed. Close the game and open it again.': 'La boutique a changé. Ferme le jeu, puis rouvre-le.',
   // Statistics
   '{0} wins running': '{0} victoires', 'Show more': 'En voir plus',
   'This device': 'Cet appareil',
@@ -110,7 +119,7 @@ const FR = {
   '{0} in': '{0} dans la partie', 'Waiting for players': 'On attend les joueurs', 'Start round 1': 'Lancer la manche 1', 'Start level 1': 'Lancer le niveau 1', 'Full screen': 'Plein écran', 'End party': 'Fermer la partie',
   'Round {0} of {1}': 'Manche {0} sur {1}', 'Time’s up!': 'Temps écoulé !', 'Untangling everyone’s words': 'On démêle les mots de tout le monde', 
   'Words that only you found count double.': 'Les mots que personne d’autre n’a trouvés comptent en double.', 'A word that only you find counts double.': 'Un mot que personne d’autre ne trouve compte en double.', 'Nobody found': 'Personne n’a trouvé', 'Go': 'Go', 'Away': 'Hors ligne', 'Ready': 'En place', 'Reopen Tangle!': 'Rouvre Tangle !',
-  'Join a party': 'Rejoindre une partie', 'Party code': 'Code de la partie', 'Join': 'Rejoindre', 'Joining…': 'Connexion…', 'The code is the four letters on the big screen.': 'Le code, ce sont les quatre lettres sur le grand écran.', 'Enter a name for the scoreboard.': 'Entre un nom pour le tableau des scores.',
+  'Parties you can join': 'Parties à rejoindre', 'A party is open!': 'Une partie est ouverte !', 'In the lobby': 'En attente', 'Just finished': 'Vient de finir', 'Playing together': 'En coopération', 'Playing now': 'En cours', 'Party {0}': 'Partie {0}', 'The party is full': 'La partie est pleine', 'Come back': 'Revenir', 'Join a party': 'Rejoindre une partie', 'Party code': 'Code de la partie', 'Join': 'Rejoindre', 'Joining…': 'Connexion…', 'The code is the four letters on the big screen.': 'Le code, ce sont les quatre lettres sur le grand écran.', 'Enter a name for the scoreboard.': 'Entre un nom pour le tableau des scores.',
   'Looking for party {0}. Check the code on the big screen.': 'Recherche de la partie {0}. Vérifie le code sur le grand écran.', 'This party is full. Eight people can play.': 'La partie est complète. On joue à huit au maximum.',
   'React on the big screen': 'Réagir sur le grand écran', 'love': 'amour', 'laugh': 'rire', 'shock': 'surprise', 'angry': 'colère', 'sad': 'tristesse',
   'You’re in, {0}': 'Tu es dans la partie, {0} !', '{0} so far. Anyone can start once you’re all here.': '{0} pour l’instant. N’importe qui peut lancer la partie quand tout le monde est là.', 'Everyone’s here, start': 'Tout le monde est là, on commence',
@@ -134,7 +143,7 @@ const FR = {
   'A few more rounds will show your pace.': 'Encore quelques manches pour voir ton rythme.', 'You start fast and slow down.': 'Tu pars vite, puis tu ralentis.', 'You finish stronger than you start.': 'Tu finis plus fort que tu commences.', 'You keep a steady pace to the end.': 'Tu gardes un rythme régulier jusqu’à la fin.',
 };
 // Counted nouns: [English one, English many, French one, French many]. French uses the singular for 0 and 1.
-const NOUNS = { sceptre: ['sceptre', 'sceptres', 'sceptre', 'sceptres'], level: ['level', 'levels', 'niveau', 'niveaux'], point: ['point', 'points', 'point', 'points'], word: ['word', 'words', 'mot', 'mots'], 'everyday word': ['everyday word', 'everyday words', 'mot courant', 'mots courants'], day: ['day', 'days', 'jour', 'jours'], player: ['player', 'players', 'joueur', 'joueurs'], round: ['round', 'rounds', 'manche', 'manches'], party: ['party', 'parties', 'partie', 'parties'], board: ['board', 'boards', 'grille', 'grilles'] };
+const NOUNS = { button: ['button', 'buttons', 'bouton', 'boutons'], sceptre: ['sceptre', 'sceptres', 'sceptre', 'sceptres'], level: ['level', 'levels', 'niveau', 'niveaux'], point: ['point', 'points', 'point', 'points'], word: ['word', 'words', 'mot', 'mots'], 'everyday word': ['everyday word', 'everyday words', 'mot courant', 'mots courants'], day: ['day', 'days', 'jour', 'jours'], player: ['player', 'players', 'joueur', 'joueurs'], round: ['round', 'rounds', 'manche', 'manches'], party: ['party', 'parties', 'partie', 'parties'], board: ['board', 'boards', 'grille', 'grilles'] };
 let lang = Local.get('lang', null) || (/^fr/i.test(navigator.language || '') ? 'fr' : 'en');
 const missingFrench = new Set();
 function T(text, ...args) {

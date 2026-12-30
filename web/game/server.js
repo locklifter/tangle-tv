@@ -9,7 +9,7 @@ const port = Number(process.env.PORT) || 4646;
 const lan = Object.values(os.networkInterfaces()).flat().filter(a => a.family === 'IPv4' && !a.internal).map(a => a.address);
 const home = lan.find(a => a.startsWith('192.168.')) || lan.find(a => a.startsWith('10.')) || lan[0] || 'localhost';
 const url = (process.env.PUBLIC_URL || `http://${home}:${port}`).replace(/\/$/, '') + '/';
-const types = { 'index.html': 'text/html', 'style.css': 'text/css', 'core.js': 'text/javascript', 'net.js': 'text/javascript', 'app.js': 'text/javascript', 'lang.js': 'text/javascript', 'art.js': 'text/javascript', 'sprites.js': 'text/javascript', 'audio.js': 'text/javascript', 'sounds.js': 'text/javascript', 'fx.js': 'text/javascript', 'live.js': 'text/javascript', 'wear.js': 'text/javascript', 'family.js': 'text/javascript', 'stats.js': 'text/javascript', 'quest.js': 'text/javascript', 'coop.js': 'text/javascript', 'brag.js': 'text/javascript', 'fight.js': 'text/javascript', 'sew.js': 'text/javascript', 'remote.js': 'text/javascript', 'lilita.woff2': 'font/woff2', 'nunito.woff2': 'font/woff2', 'qrcode.js': 'text/javascript', 'words.txt': 'text/plain', 'common.txt': 'text/plain', 'words.fr.txt': 'text/plain', 'common.fr.txt': 'text/plain' };
+const types = { 'index.html': 'text/html', 'style.css': 'text/css', 'extras.css': 'text/css', 'core.js': 'text/javascript', 'net.js': 'text/javascript', 'app.js': 'text/javascript', 'lang.js': 'text/javascript', 'art.js': 'text/javascript', 'sprites.js': 'text/javascript', 'audio.js': 'text/javascript', 'sounds.js': 'text/javascript', 'fx.js': 'text/javascript', 'live.js': 'text/javascript', 'wear.js': 'text/javascript', 'shop.js': 'text/javascript', 'family.js': 'text/javascript', 'stats.js': 'text/javascript', 'quest.js': 'text/javascript', 'coop.js': 'text/javascript', 'brag.js': 'text/javascript', 'fight.js': 'text/javascript', 'sew.js': 'text/javascript', 'remote.js': 'text/javascript', 'lilita.woff2': 'font/woff2', 'nunito.woff2': 'font/woff2', 'qrcode.js': 'text/javascript', 'words.txt': 'text/plain', 'common.txt': 'text/plain', 'words.fr.txt': 'text/plain', 'common.fr.txt': 'text/plain' };
 const pictures = fs.readdirSync(__dirname).filter(f => f.endsWith('.webp'));
 for (const f of pictures) types[f] = 'image/webp';
 for (const f of fs.readdirSync(__dirname).filter(f => f.endsWith('.mp3'))) types[f] = 'audio/mpeg';
@@ -19,6 +19,7 @@ types['icon-192.png'] = types['icon-512.png'] = types['icon-mask.png'] = types['
 types['pwa.js'] = 'text/javascript';
 types.tv = 'text/html';
 const saves = require('./saves.js')(process.env.DATA_DIR);
+const keeps = saves && { saves: true, ...(process.env.TANGLE_SHOP_OPENS && { opens: Number(process.env.TANGLE_SHOP_OPENS) }) }; // TANGLE_SHOP_OPENS moves the opening of the shop, for tests
 const files = {}, marks = {};
 const hash = b => crypto.createHash('sha256').update(b).digest('hex').slice(0, 16);
 // The version of the game. Every page tells it, so that a party notices a phone that still runs an older one.
@@ -26,10 +27,10 @@ const v = hash(Object.keys(types).filter(f => /\.(js|css)$|^index/.test(f) && fs
 // What makes the game an app that can be installed. Browsers only allow it over https (or on the same computer).
 const head = `<link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="icon-apple.png"><link rel="icon" type="image/png" href="icon-192.png"><meta name="theme-color" content="#8fd3b6"><meta name="apple-mobile-web-app-title" content="Tangle"><script src="pwa.js" defer></script>`;
 // The TV app shows this page on the TV and drives it with its remote.
-let tvPage = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8').replace('<!--server-->', () => `<script>window.TANGLE_SERVER=${JSON.stringify({ url, v, tv: true, site: true, ...(saves && { saves: true }) })}</script>`).replace('width=device-width,initial-scale=1', 'width=1280');
+let tvPage = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8').replace('<!--server-->', () => `<script>window.TANGLE_SERVER=${JSON.stringify({ url, v, tv: true, site: true, ...keeps })}</script>`).replace('width=device-width,initial-scale=1', 'width=1280');
 for (const f of Object.keys(types).filter(f => f !== 'tv')) {
   let body = fs.readFileSync(path.join(__dirname, f));
-  if (f === 'index.html') body = Buffer.from(String(body).replace('<!--server-->', () => `<script>window.TANGLE_SERVER=${JSON.stringify({ url, v, ...(saves && { saves: true }) })}</script>${head}`));
+  if (f === 'index.html') body = Buffer.from(String(body).replace('<!--server-->', () => `<script>window.TANGLE_SERVER=${JSON.stringify({ url, v, ...keeps })}</script>${head}`));
   if (f === 'index.html') files.tv = zlib.gzipSync(tvPage = Buffer.from(tvPage), { level: 9 }), marks.tv = hash(tvPage);
   files[f] = types[f] === 'application/json' ? null : /^text/.test(types[f]) ? zlib.gzipSync(body, { level: 9 }) : body; marks[f] = hash(body); // meanings are packed when first asked for
 }
@@ -81,6 +82,12 @@ const app = http.createServer((req, res) => {
   res.setHeader('x-content-type-options', 'nosniff'); res.setHeader('referrer-policy', 'no-referrer'); res.setHeader('content-security-policy', "frame-ancestors 'none'");
   if (u.pathname === '/health') return res.writeHead(200, { 'content-type': 'text/plain' }).end('ok');
   if (u.pathname === '/tv') return res.writeHead(200, { 'content-type': 'text/plain', 'cache-control': 'no-store' }).end('tangle-tv ' + version); // the TV app asks this first
+  // The parties a phone can join: those with a screen that is still there.
+  if (u.pathname === '/api/rooms' && req.method === 'GET') {
+    const v = visitor(req); if (v.left < 1) return res.writeHead(429, { 'retry-after': '2' }).end(); v.left--;
+    const list = []; for (const [code, room] of rooms) { const h = [...room.peers.values()].find(p => p.res && p.data?.h && typeof p.data.h === 'object')?.data.h; if (h) list.push({ code, phase: String(h.phase || ''), round: h.round | 0, rounds: h.rounds | 0, coop: h.coop === true, players: (Array.isArray(h.seats) ? h.seats : []).slice(0, 8).map((id, i) => ({ pid: String(id), name: String([...room.peers.values()].find(p => p.data?.p?.pid === id)?.data.p.name ?? '').slice(0, 14), cat: h.cats?.[i] | 0 })) }); }
+    return res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify(list.slice(0, 12)));
+  }
   const api = u.pathname.match(/^\/api\/room\/([a-z]{4})\/(events|state)$/), peer = u.searchParams.get('peer') || '';
   if (api && /^[a-z0-9]{4,12}$/.test(peer)) {
     const code = api[1], v = visitor(req);
@@ -117,13 +124,15 @@ const app = http.createServer((req, res) => {
     v.left -= 5;
     if (u.pathname === '/api/saves/players' && req.method === 'GET') return json(200, saves.players());
     if (u.pathname === '/api/saves/family' && req.method === 'GET') return json(200, saves.family(peer, Number(u.searchParams.get('since')) || 0, String(u.searchParams.get('day')), u.searchParams.get('lang') === 'fr' ? 'fr' : 'en'));
-    if (u.pathname !== '/api/saves' || !/^[a-z0-9]{4,12}$/.test(peer)) return json(400, {});
-    if (req.method === 'GET') return json(200, saves.read(peer));
+    const buying = u.pathname === '/api/saves/buy';
+    if ((u.pathname !== '/api/saves' && !buying) || !/^[a-z0-9]{4,12}$/.test(peer)) return json(400, {});
+    if (req.method === 'GET' && !buying) return json(200, saves.read(peer));
     // Another website cannot send this type without asking first, and it is not answered.
     if (req.method !== 'POST' || !/^application\/json/.test(req.headers['content-type'] || '')) return json(400, {});
     const parts = []; let size = 0;
     req.on('data', d => { if ((size += d.length) <= 1.5e6) parts.push(d); });
-    req.on('end', () => { let b; try { b = JSON.parse(Buffer.concat(parts)); } catch {} json(size <= 1.5e6 && b && saves.save(peer, b.who, b.records) ? 200 : 400, {}); });
+    req.on('end', () => { let b; try { b = JSON.parse(Buffer.concat(parts)); } catch {} if (size > 1.5e6 || !b || !saves.save(peer, b.who, b.records)) return json(400, {});
+      const why = buying ? saves.buy(peer, String(b.item), b.price) : ''; json(200, { purse: saves.purse(peer), ...(buying && { why }) }); });
     return;
   }
   if (req.method !== 'GET' && req.method !== 'HEAD') return res.writeHead(405, { allow: 'GET, HEAD' }).end();

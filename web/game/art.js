@@ -23,9 +23,15 @@ const Art = (() => {
     { name: 'Truffle', scarf: '#e0559f', eyes: 'd', mouth: 'l', dog: true },
     { name: 'Velvet', scarf: '#2fa39a', eyes: 'd', mouth: 'd' },                 // a sphynx
     { name: 'Sausage', scarf: '#e0484a', eyes: 'l', mouth: 'd', dog: true },  // a dachshund
+    // The companions of the shop. nose: they have a nose of their own, as the dogs do.
+    { name: 'Fox', scarf: '#2fa7a0', eyes: 'd', mouth: 'd', nose: true, shop: true },
+    { name: 'Rabbit', scarf: '#5fa3f2', eyes: 'd', mouth: 'd', nose: true, shop: true },
+    { name: 'Panda', scarf: '#ef6a6a', eyes: 'l', mouth: 'd', nose: true, shop: true },
+    { name: 'Dragon', scarf: '#7d58d6', eyes: 'd', mouth: 'd', nose: true, shop: true },
   ];
   // The order they are shown in: first the cats, then the dogs. Their numbers never change, because results remember them.
-  const order = [...cats.keys()].sort((a, b) => !!cats[a].dog - !!cats[b].dog || a - b);
+  const extra = [...cats.keys()].filter(i => cats[i].shop);
+  const order = [...cats.keys()].filter(i => !cats[i].shop).sort((a, b) => !!cats[a].dog - !!cats[b].dog || a - b);
   const index = i => ((i | 0) % cats.length + cats.length) % cats.length, at = i => cats[index(i)];
   const wools = ['#ffab91', '#ffd985', '#8fd3b6', '#ffa5bd', '#9fd0f3', '#c3b5f2'];
 
@@ -35,30 +41,39 @@ const Art = (() => {
     return `<svg x="${+(x + dx).toFixed(3)}" y="${+(y + dy).toFixed(3)}" width="${w}" height="${h}" viewBox="${sx} ${sy} ${sw} ${sh}" preserveAspectRatio="none"><image href="${sheet}.webp" width="${W}" height="${H}"/></svg>`;
   }
   const f = name => part('faces', name);
+  // What the shop sells is in sheets of its own: wear2, paws2.
+  const sheetOf = (sheet, name) => Sprites[sheet][2][name] ? sheet : Sprites[sheet + '2'][2][name] ? sheet + '2' : '', piece = (sheet, name) => { const s = sheetOf(sheet, name); return s && part(s, name); };
 
   /* ---------- Cats ---------- */
   // Every mood's eyes and mouth are in the drawing; CSS shows the ones named by data-mood.
   function face(i) {
-    const { eyes: e, mouth: m, dog } = at(i), lick = dog ? part('cat' + index(i), 'tongue') : '', eyes = `<g class="lids">${part('cat' + index(i), 'eyes')}</g>`, tear = f('tear');
+    const { eyes: e, mouth: m, dog, nose } = at(i), lick = Sprites['cat' + index(i)][2].tongue ? part('cat' + index(i), 'tongue') : '', eyes = `<g class="lids">${part('cat' + index(i), 'eyes')}</g>`, tear = f('tear');
     const moods = {
       idle: eyes + f('calm' + m), happy: f('up' + e) + f('smile' + m) + lick, love: f('hearts') + f('smile' + m) + lick,
       laugh: f('up' + e) + f('laugh' + m) + tear + `<g transform="translate(120) scale(-1 1)">${tear}</g>`,
       shock: f('wide') + f('oh'), angry: eyes + f('cross' + e) + f('frown' + m), sad: eyes + f('worry' + e) + f('frown' + m) + tear,
       sleep: f('down' + e) + f('calm' + m), yawn: f('down' + e) + f('oh'), nervous: f('wide') + f('frown' + m),
     };
-    return Object.entries(moods).map(([k, v]) => `<g class="m m-${k}">${v}</g>`).join('') + (dog ? part('cat' + index(i), 'nose') : f('nose'));
+    return Object.entries(moods).map(([k, v]) => `<g class="m m-${k}">${v}</g>`).join('') + (dog || nose ? part('cat' + index(i), 'nose') : f('nose'));
   }
   // look: what the companion wears, as [hat, glasses, neck], each a number or 0 (see wear.js).
-  const worn = (look, slot, x, y) => { const name = 'hgn'[slot] + (look?.[slot] || 0); return Sprites.wear[2][name] ? `<g class="worn w${'hgn'[slot]}" transform="translate(${x} ${y})${slot ? '' : ' scale(.94)'}">${part('wear', name)}</g>` : ''; };
-  const headArt = (i, tuft, look = null, hats = true) => { const top = hats ? worn(look, 0, 60, 26) : ''; return `<g class="head">${part('cat' + index(i), 'head')}${tuft && !top ? part('cat' + index(i), 'tuft') : ''}${face(i)}${worn(look, 1, 60, 66)}${top}</g>`; };
+  // How big a thing is worn and how far it is moved, [scale, dx, dy], for the things drawn at another size and for the heads of another shape.
+  const sits = { h15: [.94, 0, 0], n11: [.74, 0, 32], n12: [1.16, 0, -5], n12s: [1, 0, 0] }, sitsOn = { 16: { h15: [.94, 0, -5] }, 18: { h15: [.94, 0, -3] }, 19: { h15: [.94, 0, -25] }, 21: { h15: [.94, 0, -8] } }; // the halo goes clear of tall ears and horns
+  const wornAs = (name, i, slot, x, y) => { const s = sheetOf('wear', name); if (!s) return ''; const [k, dx, dy] = sitsOn[index(i)]?.[name] || sitsOn[index(i)]?.[name[0]] || sits[name] || [slot ? 1 : .94, 0, 0]; return `<g class="worn w${'hgn'[slot]}" transform="translate(${x + dx} ${y + dy}) scale(${k})">${part(s, name)}</g>`; };
+  const worn = (look, slot, x, y, i, side = '') => look?.[slot] ? wornAs('hgn'[slot] + look[slot] + side, i, slot, x, y) : '';
+  const FLOATS = 15; // the halo: nothing on the head has to make room for it
+  const headArt = (i, tuft, look = null, hats = true) => { const top = hats ? worn(look, 0, 60, 26, i) : ''; return `<g class="head">${part('cat' + index(i), 'head')}${tuft && (!top || look[0] === FLOATS) ? part('cat' + index(i), 'tuft') : ''}${face(i)}${worn(look, 1, 60, 66, i)}${top}</g>`; };
   // Two paws, tucked away until a pose in style.css (data-paws) brings them out: to clap, scratch, think or hide the eyes.
-  const paws = i => `<g class="paws">${['l', 'r'].map(s => `<g class="paw ${s}">${part('paws', 'p' + index(i))}</g>`).join('')}</g>`;
+  const paws = i => `<g class="paws">${['l', 'r'].map(s => `<g class="paw ${s}">${piece('paws', 'p' + index(i))}</g>`).join('')}</g>`;
   function cat(i, mood = 'idle', wins = 0, look = null) {
-    const s = 'cat' + index(i), behind = look?.[2] === 8 || look?.[2] === 9; // the cape and the wings are on the back
+    const s = 'cat' + index(i), n = look?.[2], behind = n === 8 || n === 9 || n === 12; // the cape, the wings and the backpack are on the back; the backpack has its straps in front
     return `<svg class="cat" data-mood="${mood}" viewBox="0 0 120 140" overflow="visible" aria-hidden="true"><ellipse class="ground" cx="62" cy="136" rx="50" ry="6"/>
-      <g class="bob">${behind ? worn(look, 2, 60, 98) : ''}<g class="tail">${part(s, 'tail')}</g>${part(s, 'body')}${behind ? '' : worn(look, 2, 60, 98)}${headArt(i, !wins, look, !wins)}${wins ? hat(wins) : ''}${paws(i)}</g></svg>`;
+      <g class="bob">${behind ? worn(look, 2, 60, 98, i) : ''}<g class="tail">${part(s, 'tail')}</g>${part(s, 'body')}${n === 12 ? worn(look, 2, 60, 98, i, 's') : behind ? '' : worn(look, 2, 60, 98, i)}${headArt(i, !wins, look, !wins)}${wins ? hat(wins, i) : ''}${paws(i)}</g></svg>`;
   }
-  const head = (i, mood, look = null) => `<svg class="cat headonly" data-mood="${mood}" viewBox="1 5 118 95" aria-hidden="true">${headArt(i, true, look, false)}</svg>`;
+  // The space a companion takes: the head alone, and the whole of it with its ears, horns and tail.
+  const headBox = { 18: '-6 -10 132 111', 19: '-14 -45 148 146', 20: '-2 3 124 98', 21: '-22 -11 164 112' }, boxes = { 18: '-8 -10 156 152', 19: '-14 -45 148 187', 20: '-6 5 132 137', 21: '-22 -11 178 153' };
+  const box = i => boxes[index(i)] || '-8 -6 136 148';
+  const head = (i, mood, look = null) => `<svg class="cat headonly" data-mood="${mood}" viewBox="${headBox[index(i)] || '1 5 118 95'}" aria-hidden="true">${headArt(i, true, look, false)}</svg>`;
 
   /* ---------- Crowns ---------- */
   // Drawn from the middle of the lower edge. The crown gets richer with each win in a row.
@@ -71,7 +86,7 @@ const Art = (() => {
     return `<g class="crownart c${n}">${n === 10 ? `<g class="halo">${part('crowns', 'halo')}</g>` : ''}${part('crowns', 'c' + n)}${(glints[n] || []).map((g, i) => twinkle(...g, i)).join('')}</g>`;
   }
   const hatSize = wins => [.84, .86, .89, .91, .93, .96, .98, .96, .92, .87, 1.04][crownLevel(wins)]; // the tallest ones are held back, to stay clear of the ribbon above the podium
-  const hat = wins => `<g class="hat" transform="translate(60 27) scale(${hatSize(wins).toFixed(3)})">${crown(wins)}</g>`; // the crown where it sits on a cat
+  const hat = (wins, i = 0) => `<g class="hat" transform="translate(60 27) scale(${hatSize(wins).toFixed(3)})">${crown(wins)}</g>`; // the crown where it sits on a cat
   // Cut close to each crown, since they differ in height, so it sits in the middle of a line. The one that flies keeps the crown's own origin.
   const sceptre = head => `<svg class="sceptre" viewBox="${head ? '10 4 90 96' : '0 0 110 244'}" aria-hidden="true"><image href="sceptre.webp" width="110" height="244"/></svg>`;
   const crownIcon = (wins, flying) => wins < 1 ? '' : `<svg class="crownicon" viewBox="${flying ? '-62 -76 124 88' : Sprites.crowns[2]['c' + crownLevel(wins)].slice(0, 4).join(' ')}" aria-hidden="true">${crown(wins)}</svg>`;
@@ -85,16 +100,23 @@ const Art = (() => {
   const glyph = (l, x, y) => part(sheet(), l, x, y);
   // A knitted cord. Its colour tells how long the word is, up to seven letters and more, when it has every colour.
   const cordOf = n => n < 4 ? 'a' : n > 6 ? 'f' : 'cde'[n - 4];
-  function yarn(points, tip) {
-    const c = cordOf(points.length), out = [];
-    points.slice(1).forEach(([x, y], k) => { const [a, b] = points[k]; out.push(`<g transform="translate(${a} ${b}) rotate(${Math.round(Math.atan2(y - b, x - a) * 180 / Math.PI)})">${part('yarn', c + (x !== a && y !== b ? 2 : 1))}</g>`); });
+  // A thread from the shop has its own look for every length: 1 a string of lights, 2 a starry one. 0: the colours above.
+  let thread = 0; const THREADS = 2;
+  function dye(n) { thread = n > 0 && n <= THREADS ? n | 0 : 0; if (thread) load('yarn2.webp'); }
+  function yarn(points, tip, kind = thread) {
+    const c = kind ? 'gh'[kind - 1] : cordOf(points.length), wool = kind ? 'yarn2' : 'yarn', out = [];
+    points.slice(1).forEach(([x, y], k) => { const [a, b] = points[k]; out.push(`<g transform="translate(${a} ${b}) rotate(${Math.round(Math.atan2(y - b, x - a) * 180 / Math.PI)})">${part(wool, c + (x !== a && y !== b ? 2 : 1))}</g>`); });
     if (tip && points.length) {
       // The loose end is cut from the short cord to the length needed, with a pom-pom at the end.
-      const [a, b] = points.at(-1), dx = tip[0] - a, dy = tip[1] - b, len = Math.min(1, Math.hypot(dx, dy)), [W, H, all] = Sprites.yarn, [x, y, w, h, sx, sy, sw, sh] = all[c + 1], k = (len - x) / w;
-      out.push(`<g transform="translate(${a} ${b}) rotate(${(Math.atan2(dy, dx) * 180 / Math.PI).toFixed(1)})"><svg x="${x}" y="${y}" width="${w * k}" height="${h}" viewBox="${sx} ${sy} ${sw * k} ${sh}" preserveAspectRatio="none"><image href="yarn.webp" width="${W}" height="${H}"/></svg></g>${part('yarn', c + 't', tip[0], tip[1])}`);
+      const [a, b] = points.at(-1), dx = tip[0] - a, dy = tip[1] - b, len = Math.min(1, Math.hypot(dx, dy)), [W, H, all] = Sprites[wool], [x, y, w, h, sx, sy, sw, sh] = all[c + 1], k = (len - x) / w;
+      out.push(`<g transform="translate(${a} ${b}) rotate(${(Math.atan2(dy, dx) * 180 / Math.PI).toFixed(1)})"><svg x="${x}" y="${y}" width="${w * k}" height="${h}" viewBox="${sx} ${sy} ${sw * k} ${sh}" preserveAspectRatio="none"><image href="${wool}.webp" width="${W}" height="${H}"/></svg></g>${part(wool, c + 't', tip[0], tip[1])}`);
     }
     return out.join('');
   }
+  const threadIcon = n => { const word = [...(/^fr/.test(document.documentElement.lang) ? 'FIL' : 'SEW')], at = word.map((l, i) => [i + .5, .5]); return `<svg class="threadicon" viewBox="-.04 -.04 3.08 1.08" aria-hidden="true">${at.map(([x, y], i) => tile(i, x, y)).join('')}${yarn(at, null, n | 0)}${word.map((l, i) => glyph(l, i + .5, .5)).join('')}</svg>`; };
+  // A little spool with both its rims (extras.css): 0 plain, 1 striped, 2 dotted, 3 rainbow, 4 gold. The colour is for the first three.
+  const spoolIcon = (n, color = '#63c5b5') => `<span class="spoolicon sp${n | 0}" style="--c:${color}" aria-hidden="true"><i></i></span>`;
+  const button = () => '<img class="woolbutton" src="button.webp" width="192" height="192" alt="">';
   function logo() {
     let x = 0; const letters = [...'Tangle'].map((l, i) => { const [ux, , w] = Sprites.logo[2][l + i], s = `<g class="letter" style="--i:${i}"><g transform="rotate(${(i - 2.5) * 2.4} ${x + w / 2} 0)">${part('logo', l + i, x - ux, Math.sin(i * 1.9) * .16)}</g></g>`; x += w - .28; return s; });
     return `<svg viewBox="-.1 -4.25 ${(x + .45).toFixed(2)} 6" aria-hidden="true">${letters.join('')}</svg>`;
@@ -168,7 +190,9 @@ const Art = (() => {
   const choice = Local.get('light', 'auto'), hour = new Date().getHours(), first = choice === 'day' || (choice !== 'night' && hour >= 7 && hour < 19) ? 'day' : 'night'; // the light the game opens in
   const ready = Promise.all(['yarn', 'paws', 'faces', 'cat0', 'cat8', 'tiles-' + first, 'tray4' + first[0], 'logo', 'balls', 'bits', `room-${first}-${innerHeight > innerWidth ? 'tall' : 'wide'}`].map(n => load(n + '.webp')));
   // The rest follows while people read the first screen.
-  ready.then(() => { for (const n of ['cat1', 'cat2', 'cat3', 'cat4', 'cat5', 'cat6', 'cat7', 'cat9', 'cat10', 'cat11', 'cat12', 'cat13', 'cat14', 'cat15', 'cat16', 'cat17', 'wear', 'season', 'crowns', 'sceptre', 'fight', 'tiles-day', 'tray4d', 'tiles-night', 'tray4n', 'tray5n', 'curtain-day', 'curtain-night']) load(n + '.webp'); });
+  ready.then(() => { for (const n of ['cat1', 'cat2', 'cat3', 'cat4', 'cat5', 'cat6', 'cat7', 'cat9', 'cat10', 'cat11', 'cat12', 'cat13', 'cat14', 'cat15', 'cat16', 'cat17', 'wear', 'season', 'crowns', 'sceptre', 'fight', 'tiles-day', 'tray4d', 'tiles-night', 'tray4n', 'tray5n', 'curtain-day', 'curtain-night']) load(n + '.webp'); })
+    // Last, one after the other, what only the shop sells.
+    .then(async () => { for (const n of ['button', 'wear2', 'paws2', 'cat18', 'cat19', 'cat20', 'cat21', 'spool-stripe', 'spool-dots', 'spool-rainbow', 'spool-gold', 'rim-gold', 'yarn2']) await load(n + '.webp'); });
   // Small drawings for the modes, the tabs and the options, in the colours of the game.
   const ICONS = {
     day: n => `<rect x="6" y="10" width="52" height="48" rx="11" fill="#fffaf0" stroke="#d9c3a4" stroke-width="2.500"/><path d="M6 25V21a11 11 0 0 1 11-11h30a11 11 0 0 1 11 11v4z" fill="#e2593f"/><path d="M20 5v10M44 5v10" stroke="#8c6b5a" stroke-width="5" stroke-linecap="round"/><path d="M12 53h40" stroke="#e9b9a8" stroke-width="2" stroke-dasharray="4 4" stroke-linecap="round"/><text x="32" y="48" text-anchor="middle" font-size="23" fill="#3b2c3f" style="font-family:var(--round)">${n}</text>`,
@@ -186,7 +210,7 @@ const Art = (() => {
   const icon = (id, n) => `<svg class="modeicon" viewBox="0 0 64 64" aria-hidden="true">${ICONS[id](n)}</svg>`;
   // What is still to be won stays a surprise: a felt padlock, in the colour of how rare the thing is.
   const lock = tier => { const [c, d] = [['#b9a6e8', '#6d57ab'], ['#7fb6f5', '#33659f'], ['#ffcf4f', '#b57a12']][tier]; return `<svg class="wearicon lock" viewBox="0 0 60 60" aria-hidden="true"><g class="shackle"><path d="M18 28V19a12 12 0 0 1 24 0v9" fill="none" stroke="#2a1c4d44" stroke-width="8" transform="translate(0 2)"/><path d="M18 28V19a12 12 0 0 1 24 0v9" fill="none" stroke="#efe6d8" stroke-width="7"/><path d="M18 28V19a12 12 0 0 1 24 0v9" fill="none" stroke="#a99c8c" stroke-width="1.6" stroke-dasharray="3 3"/></g><rect x="9" y="28" width="42" height="30" rx="9" fill="${d}"/><rect x="9" y="25" width="42" height="30" rx="9" fill="${c}"/><rect x="12.500" y="28.500" width="35" height="23" rx="6" fill="none" stroke="#fffaf0" stroke-width="1.600" stroke-dasharray="3.500 3" stroke-linecap="round"/><path d="M30 46c-9-5.500-6-11.500-2.500-11 1.500.2 2.500 1.800 2.500 1.800s1-1.600 2.500-1.800c3.500-.5 6.500 5.500-2.500 11z" fill="#2a1c4d"/></svg>`; };
-  const wearIcon = id => { const [x, y, w, h] = Sprites.wear[2][id]; return `<svg class="wearicon" viewBox="${x} ${y} ${w} ${h}" aria-hidden="true">${part('wear', id)}</svg>`; };
+  const wearIcon = id => { const s = sheetOf('wear', id), [x, y, w, h] = Sprites[s][2][id]; return `<svg class="wearicon" viewBox="${x} ${y} ${w} ${h}" aria-hidden="true">${part(s, id)}</svg>`; };
   const power = k => `<svg class="power" viewBox="-50 -50 100 100" aria-hidden="true">${part('fight', k)}</svg>`, onCell = (k, x, y, s) => `<g transform="translate(${x + .5} ${y + .48}) scale(${s})">${part('fight', k)}</g>`;
-  return { power, onCell, liveFiles, load, wearIcon, lock, icon, season, cats, order, at, cat, head, ball, room, hat, hatSize, crownIcon, sceptre, crownNames, crownLevel, wools, tile, glyph, tray, yarn, logo, ready };
+  return { power, onCell, liveFiles, load, wearIcon, lock, icon, season, cats, order, extra, box, dye, threadIcon, spoolIcon, button, at, cat, head, ball, room, hat, hatSize, crownIcon, sceptre, crownNames, crownLevel, wools, tile, glyph, tray, yarn, logo, ready };
 })();
