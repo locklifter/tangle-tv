@@ -27,7 +27,7 @@ const v = hash(Object.keys(types).filter(f => /\.(js|css)$|^index/.test(f) && fs
 // What makes the game an app that can be installed. Browsers only allow it over https (or on the same computer).
 const head = `<link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="icon-apple.png"><link rel="icon" type="image/png" href="icon-192.png"><meta name="theme-color" content="#8fd3b6"><meta name="apple-mobile-web-app-title" content="Tangle"><script src="pwa.js" defer></script>`;
 // The TV app shows this page on the TV and drives it with its remote.
-let tvPage = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8').replace('<!--server-->', () => `<script>window.TANGLE_SERVER=${JSON.stringify({ url, v, tv: true, site: true, ...keeps })}</script>`).replace('width=device-width,initial-scale=1', 'width=1280');
+let tvPage = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8').replace('<!--server-->', () => `<link rel="icon" type="image/png" href="icon-192.png"><script>window.TANGLE_SERVER=${JSON.stringify({ url, v, tv: true, site: true, ...keeps })}</script>`).replace('width=device-width,initial-scale=1', 'width=1280');
 for (const f of Object.keys(types).filter(f => f !== 'tv')) {
   let body = fs.readFileSync(path.join(__dirname, f));
   if (f === 'index.html') body = Buffer.from(String(body).replace('<!--server-->', () => `<script>window.TANGLE_SERVER=${JSON.stringify({ url, v, ...keeps })}</script>${head}`));
@@ -68,7 +68,7 @@ function tell(room) {
 }
 function seat(code, peer) {
   let room = rooms.get(code);
-  if (!room) { if (rooms.size >= MAX_ROOMS) return null; rooms.set(code, room = { peers: new Map(), timer: null }); }
+  if (!room) { if (rooms.size >= MAX_ROOMS) return null; rooms.set(code, room = { peers: new Map(), names: new Map(), timer: null }); }
   if (!room.peers.has(peer)) { if (room.peers.size >= MAX_PEERS) return null; room.peers.set(peer, { data: {}, res: null, gone: null }); }
   return room;
 }
@@ -85,7 +85,7 @@ const app = http.createServer((req, res) => {
   // The parties a phone can join: those with a screen that is still there.
   if (u.pathname === '/api/rooms' && req.method === 'GET') {
     const v = visitor(req); if (v.left < 1) return res.writeHead(429, { 'retry-after': '2' }).end(); v.left--;
-    const list = []; for (const [code, room] of rooms) { const h = [...room.peers.values()].find(p => p.res && p.data?.h && typeof p.data.h === 'object')?.data.h; if (h) list.push({ code, phase: String(h.phase || ''), round: h.round | 0, rounds: h.rounds | 0, coop: h.coop === true, players: (Array.isArray(h.seats) ? h.seats : []).slice(0, 8).map((id, i) => ({ pid: String(id), name: String([...room.peers.values()].find(p => p.data?.p?.pid === id)?.data.p.name ?? '').slice(0, 14), cat: h.cats?.[i] | 0 })) }); }
+    const list = []; for (const [code, room] of rooms) { const h = [...room.peers.values()].find(p => p.res && p.data?.h && typeof p.data.h === 'object')?.data.h; if (h) list.push({ code, phase: String(h.phase || ''), round: h.round | 0, rounds: h.rounds | 0, coop: h.coop === true, players: (Array.isArray(h.seats) ? h.seats : []).slice(0, 8).map((id, i) => ({ pid: String(id), name: (room.names.get(String(id)) ?? '').slice(0, 14), cat: h.cats?.[i] | 0 })) }); }
     return res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify(list.slice(0, 12)));
   }
   const api = u.pathname.match(/^\/api\/room\/([a-z]{4})\/(events|state)$/), peer = u.searchParams.get('peer') || '';
@@ -113,7 +113,7 @@ const app = http.createServer((req, res) => {
         const room = rooms.get(code), p = room?.peers.get(peer);
         let data; try { data = JSON.parse(body); } catch {}
         if (tooBig || !p || !data || typeof data !== 'object') return res.writeHead(400).end();
-        p.data = data; tell(room); res.writeHead(204).end();
+        p.data = data; if (typeof data.p?.pid === 'string' && room.names.size < 60) room.names.set(data.p.pid.slice(0, 12), String(data.p.name ?? '')); tell(room); res.writeHead(204).end();
       });
       return;
     }

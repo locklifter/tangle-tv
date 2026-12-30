@@ -20,9 +20,9 @@ const Net = (() => {
 
   function openServer(code, onPeers, onLost) {
     const peer = Math.random().toString(36).slice(2, 12), base = `api/room/${code}`;
-    let mine = {}, closed = false, timer = null;
-    const send = () => { timer = null; if (!closed) fetch(`${base}/state?peer=${peer}`, { method: 'POST', body: JSON.stringify(mine) }).catch(() => {}); };
-    let events, joined = false, tries = 0;
+    let mine = {}, closed = false, timer = null, events, joined = false, tries = 0; // nothing can be told before the server has given this device its place
+    const again = () => { if (!closed) timer ??= setTimeout(send, 1000); }; // the newest state is what counts, so only that is sent again
+    const send = () => { timer = null; if (!closed && joined) fetch(`${base}/state?peer=${peer}`, { method: 'POST', body: JSON.stringify(mine) }).then(r => { if (!r.ok) again(); }, again); };
     function listen() {
       if (closed) return;
       const line = events = new EventSource(`${base}/events?peer=${peer}`);

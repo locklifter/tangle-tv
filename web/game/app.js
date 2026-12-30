@@ -612,7 +612,7 @@ function finale(r) {
     <div class="skein"><div class="track"><div class="wound" style="width:0%"><svg viewBox="-9 -8.5 117 117" aria-hidden="true">${Art.ball()}</svg></div></div>${goals.map(g => `<span class="goal" style="left:${at(g)}%">${star(false)}</span>`).join('')}${best ? `<span class="flag" style="left:${at(best)}%">${T('Best {0}', best)}</span>` : ''}</div>
     <div class="f-word" aria-live="polite"><p class="kick">${T('Let’s count your words')}</p></div>
     <div class="f-board">${board(r.letters, r.size)}</div>
-    <button class="btn line" data-act="skip">${T('Skip')}</button></div>`;
+    <button class="btn line" data-act="skip">${T('Skip')}</button></div>`; paintTabs();
   function add(w, last) {
     const svg = $('.board'), path = Core.pathFor(r.letters, r.size, w) || [], p = Core.points(w), cat = $('.f-top .cat');
     sum += p; trace(svg, path, r.size);
@@ -643,7 +643,7 @@ function finale(r) {
   }
   function verdict() {
     const won = beaten || stars === 3 || (r.kind === 'daily' && stars > 0);
-    scene('party', 'none'); trace($('.board'), [], r.size); $('.finale').classList.add('told');
+    scene('party', 'none'); trace($('.board'), [], r.size); $('.finale').classList.add('told'); paintTabs();
     $('.f-word').innerHTML = `<h1 class="slam">${beaten ? T('New best!') : T(verdicts[stars])}</h1>`;
     mood($('.f-top .cat'), won || stars > 1 ? 'love' : 'happy', 5000);
     if (won) { Sound.play('crash'); setTimeout(() => { if (show === s) Sound.play('air', me.cat); }, 350); Fx.confetti(110); Fx.cannon(-1, 36); Fx.cannon(1, 36); } else if (stars) { Sound.play('go'); Fx.confetti(stars * 25); } else Sound.play('love', me.cat);
@@ -903,12 +903,13 @@ function cheer() {
   if (Date.now() - toldAt > 6000) { Sound.hold(9); Sound.play('crash'); } // without the reveal there was no great chord
   Fx.confetti(170); setTimeout(() => { Fx.cannon(-1, 60); Fx.cannon(1, 60); }, 1000);
 }
+const series = l => l.length > 1 ? l.slice(0, -1).join(', ') + T(' and ') + l.at(-1) : l.join('');
 const crownText = n => T(Art.crownNames[Art.crownLevel(n)]) + (n > 1 ? `, ${T('{0} wins in a row', n)}` : '');
 // The name of the winner in big wool colours, a letter at a time. It shrinks for long names and only breaks between words.
 const banner1 = text => { let i = 0; const words = text.split(' '), long = Math.max(...words.map(w => [...w].length), Math.min(16, [...text].length)); return `<div class="big crown wools" role="heading" aria-level="1" aria-label="${esc(text)}" style="--n:${long};--all:${[...text].length}">${words.map(w => `<span aria-hidden="true">${[...w].map(l => `<i style="--i:${i}" class="w${i++ % 5}">${esc(l)}</i>`).join('')}</span>`).join(' ')}</div>`; };
 function winner(rows) {
   const top = Math.max(...rows.map(r => r.total)), win = rows.filter(r => r.total === top), best = Math.max(1, ...win.map(winsOf));
-  return `${banner1(top === 0 ? T('Nobody scored') : win.length > 1 ? T('{0} tie', win.map(w => w.name).join(T(' and '))) : T('{0} wins', win[0].name))}${top ? `<p class="crownline">${Art.crownIcon(best)}<b>${crownText(best).split(/(?<=,) /).map(x => `<span>${x}</span>`).join(' ')}</b></p>` : ''}`;
+  return `${banner1(top === 0 ? T('Nobody scored') : win.length > 1 ? T('{0} tie', series(win.map(w => w.name))) : T('{0} wins', win[0].name))}${top ? `<p class="crownline">${Art.crownIcon(best)}<b>${crownText(best).split(/(?<=,) /).map(x => `<span>${x}</span>`).join(' ')}</b></p>` : ''}`;
 }
 const winsOf = r => Core.winsInARow(tables(), r.name, r.pid);
 // The crown leaves the cat that wore it and flies to the winner, where it turns into the crown the winner has earned.
@@ -984,7 +985,7 @@ function newRound(h) {
   h.base = { secs: h.secs, size: h.size };
   if (kind === 'flash') h.secs = Math.max(Math.min(30, h.secs), Math.round(h.secs / 2)); if (kind === 'big') h.size = 5;
   const letters = Core.board(h.size);
-  Object.assign(h, { phase: 'count', round: h.round + 1, letters, special: kind, gold: kind === 'gold' ? goldenCell(letters, h.size) : -1, until: Date.now() + ((kind || h.coop) && !told ? 9000 : 4000), res: {}, dup: [], awards: [], hits: [], more: {} });
+  Object.assign(h, { phase: 'count', round: h.round + 1, deal: (h.deal || 0) + 1, letters, special: kind, gold: kind === 'gold' ? goldenCell(letters, h.size) : -1, until: Date.now() + ((kind || h.coop) && !told ? 9000 : 4000), res: {}, dup: [], awards: [], hits: [], more: {} });
   h.maps = { ...(h.round > 1 ? h.maps : {}), [h.round]: { letters, size: h.size, gold: h.gold } }; // for the count of the words
   if (h.coop) Object.assign(h, { goal: Coop.goal(h, h.seats.length), have: 0, passed: null, back: false, spare: 0 });
 }
@@ -1020,7 +1021,9 @@ async function stayAwake() {
 }
 function rests() { const small = !Net.tv && !party?.h; document.body.classList.toggle('still', small && (!!party || view === 'round' || since() > 8000)); document.body.classList.toggle('dozing', small && since() > 30000); }
 setInterval(() => { stayAwake(); rests(); }, 2000);
-function leaveParty() { endShow(); Brag.reset(); $('#brag').hidden = true; if (party) { party.room?.leave(); party = null; round = null; Local.del('live'); Local.del('joined'); } }
+function leaveParty() { endShow(); Brag.reset(); $('#brag').hidden = true; if (party) { party.room?.leave(); party = null; round = null; forget(); Local.del('joined'); } }
+// A round of a party is kept, for whoever leaves it and comes back before it ends.
+const forget = () => { if (Local.get('live', null)?.kind !== 'party') Local.del('live'); };
 function lost() { endShow(); party = null; round = null; view = 'lost'; scene('day', 'lobby'); app.innerHTML = `<div class="stack center"><h1>${T('Connection lost')}</h1><p>${T('Open the party again to carry on. Your score is kept on the party screen.')}</p><button class="btn hot" data-go="home">${T('Back to start')}</button></div>`; }
 function noRoom() {
   party = null; view = 'lost'; scene('day', 'lobby');
@@ -1166,7 +1169,7 @@ const rows = () => { const { h } = party; return h.seats.map(p => ({ pid: p, nam
 const teamRows = () => { const { h } = party; return teams.map((t, k) => { const who = rows().filter(r => sideOf(h, r.pid) === k); return { pid: 't' + k, name: T(t.name), color: t.color, cat: who[0]?.cat ?? 0, cats: who.map(r => [r.cat, r.wore, r.look]), who, total: h.totals['t' + k] || 0, got: h.got?.['t' + k] || 0, n: countWords(h.log, 't' + k) }; }); };
 function teamFinal() {
   const [a, b] = teamRows(), top = Math.max(a.total, b.total), tie = a.total === b.total;
-  return `${banner1(!top ? T('Nobody scored') : tie ? T('The two teams tie') : T('{0} wins', a.total === top ? a.name : b.name))}<div class="sides">${[a, b].map(t => `<div class="sidebox ${t.total === top && top ? 'won' : ''}" style="--c:${t.color}"><div class="pack">${t.who.map(r => `<div data-pid="${r.pid}">${Art.cat(r.cat, t.total === top ? 'love' : 'idle', t.total === top && top ? Math.max(1, winsOf(r)) : 0, r.look)}<b>${esc(r.name)}</b></div>`).join('')}</div><div class="block"><b>${t.name}</b><span class="big">${t.total}</span><span>${plural(t.n, 'word')}</span></div></div>`).join('')}</div>`;
+  return `${banner1(!top ? T('Nobody scored') : tie ? T('The two teams tie') : T('{0} wins', a.total === top ? a.name : b.name))}<div class="podium duo">${[a, b].map(t => { const first = t.total === top && top; return `<div class="step s${first ? 1 : 2} sidebox ${first ? 'won' : ''}" style="--c:${t.color}"><div class="pack">${t.who.map(r => `<div data-pid="${r.pid}">${Art.cat(r.cat, first ? 'love' : 'idle', first ? Math.max(1, winsOf(r)) : 0, r.look)}<b>${esc(r.name)}</b></div>`).join('')}</div><div class="block"><span class="medal">${first ? 1 : 2}</span><div class="plate"><b style="--l:${t.name.length}">${t.name}</b><span class="pts">${plural(t.total, 'point').replace(/^\S+/, '<span class="sum big">$&</span>')}</span><span class="wordn">${plural(t.n, 'word')}</span>${sceptres(t.got)}</div></div></div>`; }).join('')}</div>`;
 }
 const goWord = h => !h.lives ? T('See how far you got') : h.passed ? T('Next level') : T('Try again');
 function qr(text) { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); }
@@ -1259,7 +1262,7 @@ const seat = (pid, extra = '') => { const { h } = party; return `<div class="sea
 function podium(r) {
   const s = [...r].sort((a, b) => b.total - a.total), totals = s.map(x => x.total), top = s.slice(0, 3), rest = s.slice(3);
   const step = x => { const n = Core.place(totals, x.total); return `<div class="step s${n} ${spoolOf(x.look)}" data-pid="${x.pid}">${Art.cat(x.cat, n === 1 ? 'happy' : 'idle', n === 1 && x.total ? Math.max(1, winsOf(x)) : 0, x.look)}<div class="block"><span class="medal">${n}</span><div class="plate"><b style="--l:${[...x.name].length}">${esc(x.name)}</b><span class="pts">${plural(x.total, 'point').replace(/^\S+/, '<span class="sum">$&</span>')}</span><span class="wordn">${plural(x.n, 'word')}</span>${sceptres(x.got)}</div></div></div>`; };
-  return `<div class="podium ${rest.length ? 'small' : ''}">${[top[1], top[0], top[2]].filter(Boolean).map(step).join('')}</div>${rest.length ? `<div class="crowd rest">${rest.map(x => `<div data-pid="${x.pid}">${Art.cat(x.cat, 'idle', 0, x.look)}<div><b>${esc(x.name)}</b> ${plural(x.total, 'point')}<br>${plural(x.n, 'word')}${sceptres(x.got)}</div></div>`).join('')}</div>` : ''}`;
+  return `<div class="podium ${rest.length ? 'small' : ''}">${[top[1], top[0], top[2]].filter(Boolean).map(step).join('')}</div>${rest.length ? `<div class="crowd rest">${rest.map(x => `<div data-pid="${x.pid}">${Art.cat(x.cat, 'idle', 0, x.look)}<div><b>${esc(x.name)}</b><br><span class="nw">${plural(x.total, 'point')}</span><br><small class="nw">${plural(x.n, 'word')}</small>${sceptres(x.got)}</div></div>`).join('')}</div>` : ''}`;
 }
 // The wool that comes off the ball as the time goes lies in loops under it.
 const unwound = () => { let d = 'M50 84C50 100 20 92 -2 103'; for (let i = 0; i <= 160; i++) { const t = i / 160, a = t * Math.PI * 14 - Math.PI / 2; d += `L${(2 + t * 98 + Math.cos(a) * 9.5).toFixed(1)} ${(111 + Math.sin(a) * 7.5).toFixed(1)}`; } return `<svg class="loose" viewBox="0 0 100 100" aria-hidden="true">${['under', 'thread', 'shine'].map(c => `<path class="${c}" pathLength="1" d="${d}"/>`).join('')}</svg>`; };
@@ -1337,7 +1340,7 @@ function openPaint() {
   const html = !openList.length ? '' : `<h2>${T(openList.length > 1 ? 'Parties you can join' : 'A party is open!')}</h2>${openList.map(p => {
     const mine = p.players.some(x => x.pid === me.pid), full = p.players.length > 7 && !mine, names = p.players.map(x => esc(clean(String(x.name || '')) || T('Player')));
     const now = p.phase === 'lobby' ? T('In the lobby') : p.phase === 'final' ? T('Just finished') : p.coop ? T('Playing together') : p.rounds > 1 ? T('Round {0} of {1}', p.round | 0, p.rounds | 0) : T('Playing now');
-    return `<button type="button" class="openparty" data-open="${p.code}" ${full ? 'disabled' : ''}><span class="who">${p.players.slice(0, 5).map(x => Art.head(num(x.cat, 0, Art.cats.length - 1, 0), 'happy')).join('') || `<svg viewBox="-9 -8.5 117 117" aria-hidden="true">${Art.ball()}</svg>`}</span><span class="info"><b>${names.length ? names.slice(0, 4).join(', ') + (names.length > 4 ? ` +${names.length - 4}` : '') : T('Party {0}', p.code.toUpperCase())}</b><small>${full ? T('The party is full') : now}</small></span><em>${full ? '' : T(mine ? 'Come back' : 'Join')}</em></button>`;
+    return `<button type="button" class="openparty" data-open="${p.code}" ${full ? 'disabled' : ''}><span class="who">${p.players.slice(0, 3).map(x => Art.head(num(x.cat, 0, Art.cats.length - 1, 0), 'happy')).join('') || `<svg viewBox="-9 -8.5 117 117" aria-hidden="true">${Art.ball()}</svg>`}</span><span class="info"><b>${names.length ? names.slice(0, 4).join(', ') + (names.length > 4 ? ` +${names.length - 4}` : '') : T('Party {0}', p.code.toUpperCase())}</b><small>${full ? T('The party is full') : now}</small></span><em>${full ? '' : T(mine ? 'Come back' : 'Join')}</em></button>`;
   }).join('')}`;
   if (box.innerHTML.length && box.dataset.was === html) return; box.dataset.was = html; box.innerHTML = html; box.hidden = !html;
   const back = $('[data-act=rejoin]'); if (back) back.hidden = openList.some(p => p.code === Local.get('left', null)?.code);
@@ -1375,22 +1378,28 @@ function hostState() {
   if (!h) return null;
   const size = +h.size === 5 ? 5 : 4, letters = String(h.letters || '').split(',');
   const ok = letters.length === size * size && letters.every(l => /^([a-z]|qu)$/.test(l));
-  return { v: String(h.v || ''), coop: h.coop === true, level: num(h.level, 1, 999, 1), lives: num(h.lives, 0, 3, 0), goal: num(h.goal, 0, 1e5, 0), have: num(h.have, 0, 1e5, 0), passed: h.passed === true, reached: { level: num(h.reached?.level, 0, 999, 0), record: h.reached?.record === true }, crowns: Array.isArray(h.crowns) ? h.crowns : [], best: Array.isArray(h.best) ? h.best.map(x => x ? 1 : 0) : [], strike: h.strike === true, teams: h.teams === true, duel: h.duel === true, sides: Array.isArray(h.sides) ? h.sides.map(x => x ? 1 : 0) : [], special: Object.hasOwn(specials, h.special) ? h.special : '', gold: num(h.gold, -1, size * size - 1, -1), big: h.big === true, lang: langOf(h), phase: String(h.phase), round: num(h.round, 0, 99, 0), rounds: num(h.rounds, 1, 99, 3), secs: num(h.secs, 10, 600, 90), size, letters: ok ? letters : [], rem: num(h.rem, -6e4, 6e5, 0), hits: (Array.isArray(h.hits) ? h.hits : []).filter(x => Array.isArray(x) && Fight.tricks.includes(x[3])).slice(0, 12), t0: num(h.t0, 0, 9e15, 0), seats: h.seats.slice(0, 8), cats: Array.isArray(h.cats) ? h.cats : [], res: Array.isArray(h.res) ? h.res : [], dup: String(h.dup || '').split(',').filter(Boolean) };
+  return { v: String(h.v || ''), deal: num(h.deal, 0, 1e6, 0), coop: h.coop === true, level: num(h.level, 1, 999, 1), lives: num(h.lives, 0, 3, 0), goal: num(h.goal, 0, 1e5, 0), have: num(h.have, 0, 1e5, 0), passed: h.passed === true, reached: { level: num(h.reached?.level, 0, 999, 0), record: h.reached?.record === true }, crowns: Array.isArray(h.crowns) ? h.crowns : [], best: Array.isArray(h.best) ? h.best.map(x => x ? 1 : 0) : [], strike: h.strike === true, teams: h.teams === true, duel: h.duel === true, sides: Array.isArray(h.sides) ? h.sides.map(x => x ? 1 : 0) : [], special: Object.hasOwn(specials, h.special) ? h.special : '', gold: num(h.gold, -1, size * size - 1, -1), big: h.big === true, lang: langOf(h), phase: String(h.phase), round: num(h.round, 0, 99, 0), rounds: num(h.rounds, 1, 99, 3), secs: num(h.secs, 10, 600, 90), size, letters: ok ? letters : [], rem: num(h.rem, -6e4, 6e5, 0), hits: (Array.isArray(h.hits) ? h.hits : []).filter(x => Array.isArray(x) && Fight.tricks.includes(x[3])).slice(0, 12), t0: num(h.t0, 0, 9e15, 0), seats: h.seats.slice(0, 8), cats: Array.isArray(h.cats) ? h.cats : [], res: Array.isArray(h.res) ? h.res : [], dup: String(h.dup || '').split(',').filter(Boolean) };
 }
 function phoneRoom() {
   const g = hostState();
-  if (!g && ['results', 'tally', 'reveal', 'final'].includes(party.g?.phase)) return; // the TV left: keep the scores on this phone
+  clearTimeout(party.alone);
+  if (!g && ['results', 'tally', 'reveal', 'final'].includes(party.g?.phase)) { // the TV left: keep the scores on this phone, but do not wait for ever for a count
+    const mine = party; if (['tally', 'reveal'].includes(party.g.phase)) mine.alone = setTimeout(() => { if (party === mine && !hostState()) { mine.g = null; phoneView(); } }, 15000);
+    return;
+  }
   party.g = g;
   if (!g) return phoneView();
   // A phone that never chose a language speaks the party's.
   if (!Local.get('lang', null) && lang !== g.lang) { lang = g.lang; paintLang(); party.seen = ''; }
   if (!Core.ready(g.lang)) { const mine = party; need(g.lang).then(() => { if (party === mine) phoneRoom(); }, () => { if (party === mine) noWords(); }); return; }
   Core.use(g.lang);
-  const tag = { code: party.code, round: g.round, t0: g.t0 }, same = r => r?.tag && r.tag.code === tag.code && r.tag.round === tag.round && r.tag.t0 === tag.t0;
+  const tag = { code: party.code, round: g.round, t0: g.t0, deal: g.deal || 0 }, same = r => r?.tag && r.tag.code === tag.code && r.tag.round === tag.round && r.tag.t0 === tag.t0 && (r.tag.deal || 0) === tag.deal;
+  // The TV was restarted in the middle of this round and deals it again: the first try counts for nobody.
+  const again = r => r.tag.code === tag.code && r.tag.t0 === tag.t0 && r.tag.round >= tag.round;
   if (!g.seats.includes(me.pid)) return phoneView();
   if (round && !same(round)) {
     // This phone missed the results screen, so keep the round without knowing which words others found too.
-    if (!round.saved && round.tag) Store.add(record(round, { id: `p-${round.tag.code}-${round.tag.t0}-${round.tag.round}-${me.pid}` }));
+    if (!round.saved && round.tag && !again(round)) Store.add(record(round, { id: `p-${round.tag.code}-${round.tag.t0}-${round.tag.round}-${me.pid}` }));
     round = null;
   }
   if (g.phase === 'play' && g.letters.length) {
@@ -1418,7 +1427,7 @@ function phoneRoom() {
     const mine = g.res.find(r => r[0] === me.pid), totals = g.res.map(r => num(r[2], 0, 1e5, 0));
     if (mine && totals.length > 1 && !g.coop) Store.add({ id: `m-${party.code}-${g.t0}-${me.pid}`, kind: 'match', place: Core.place(totals, num(mine[2], 0, 1e5, 0)), of: totals.length, ...(g.duel ? { team: true } : {}), total: num(mine[2], 0, 1e5, 0) });
     if (!party.told) { party.told = true; setTimeout(earned, 3500); }
-  }
+  } else party.told = false;
   phoneView();
 }
 // The cat this phone plays as: the host may have swapped it if someone else had it first.
@@ -1438,7 +1447,7 @@ function phoneView() {
   const asked = party.go === `${g.phase}:${g.round}:${g.t0}`;
   const go = t => `<button class="btn hot" data-act="go" ${asked ? 'disabled' : ''}>${t}</button>`;
   const mine = g.res.find(r => r[0] === me.pid) || [0, 0, 0], totals = g.res.map(r => num(r[2], 0, 1e5, 0)), my = num(mine[2], 0, 1e5, 0), rank = Core.place(totals, my);
-  const bar = `<p class="reactname">${T('React on the TV')}</p><div class="react" role="group" aria-label="${T('React on the big screen')}">${myRx().map(m => `<button data-rx="${m}" aria-label="${T(Emote.all[m].name)}">${Emote.icon(m, myCat(), me.look)}</button>`).join('')}</div>`, crowns = num(g.crowns[g.seats.indexOf(me.pid)], 0, 999, 0), wore = num(mine[4], 0, 999, 0), mine1 = m => `<div class="bigcat">${Art.cat(myCat(), m, crowns || (g.phase === 'final' ? wore : 0), me.look)}</div>`;
+  const bar = `<p class="reactname">${T('React on the TV')}</p><div class="react" role="group" aria-label="${T('React on the big screen')}">${myRx().map(m => `<button data-rx="${m}" aria-label="${T(Emote.all[m].name)}">${Emote.icon(m, myCat(), me.look)}</button>`).join('')}</div>`, crowns = num(g.crowns[g.seats.indexOf(me.pid)], 0, 999, 0), wore = num(mine[4], 0, 999, 0), mine1 = m => `<div class="bigcat">${Art.cat(myCat(), m, crowns || (g.phase === 'final' ? m === 'love' && !g.coop ? 1 : wore : 0), me.look)}</div>`;
   // The buttons tell how many words there were, so they wait for the count, as on the TV. The end of the party shows them all.
   const counted = g.coop || (g.rounds > 1 && g.seats.length > 1), all = g.phase === 'final' ? coins(Store.all().filter(r => r.id?.startsWith(`p-${party.code}-${g.t0}-`)).reduce((s, r) => s + Shop.of(r, me.pid), 0)) : '';
   const side = g.sides[g.seats.indexOf(me.pid)] ? 1 : 0, flag = g.teams ? `<div class="myteam" style="--c:${teams[side].color}"><b>${T(teams[side].name)}</b>${g.phase === 'lobby' ? `<button class="btn line" data-act="team">${T('Change team')}</button>` : ''}</div>` : '';
@@ -1450,7 +1459,7 @@ function phoneView() {
   else if (g.phase === 'tally') app.innerHTML = `<div class="stack center">${mine1('happy')}<h1>${T('Who takes the sceptre?')}</h1><p>${T('Look at the big screen. Cheer your companion on!')}</p>${bar}</div>`;
   else if (g.phase === 'reveal') app.innerHTML = `<div class="stack center">${mine1('shock')}<h1>${T('The big reveal')}</h1><p>${T('Look at the big screen. Cheer your companion on!')}</p>${bar}</div>`;
   else if (g.phase === 'final' && g.coop) { app.innerHTML = `<div class="stack center">${mine1('love')}<h1 class="slam">${g.reached.level ? T('{0} done together!', plural(g.reached.level, 'level')) : T('Next time you’ll make it!')}</h1><p>${g.reached.record ? `<b>${T('A new record for the house!')}</b><br>` : ''}${T('You brought {0}.', plural(num(mine[3], 0, 1e4, 0), 'word'))}</p>${all}${go(T('Play again'))}${bragButton()}${bar}<button class="btn line" data-go="stats">${T('Your statistics')}</button></div>`; Fx.confetti(90); }
-  else if (g.phase === 'final') { const won = rank === 1 && my > 0; app.innerHTML = `<div class="stack center"><div class="${won ? 'crowning' : wore ? 'uncrowned' : ''}">${mine1(won ? 'love' : 'happy')}</div><h1 class="slam">${g.duel ? (won ? (new Set(totals).size === 1 ? T('The two teams tie') : T('Your team wins!')) : T('The other team wins')) : won ? (totals.filter(t => t === my).length > 1 ? T('A tie for first') : T('You win')) : T('You came number {0}', lang === 'fr' ? rank === 1 ? '1er' : rank + 'e' : rank)}</h1>${flag}<p>${T('{0} over {1}.', `${plural(my, 'point')}, ${plural(num(mine[3], 0, 1e4, 0), 'word')}`, plural(g.rounds, 'round'))}${won ? `<br><b>${crownText(crowns || 1)}</b>` : wore ? `<br>${T('Your crown has a new owner. Win it back!')}` : ''}</p>${all}${go(T('Play again'))}${bragButton()}${bar}<button class="btn line" data-go="stats">${T('Your statistics')}</button></div>${party.last ? `<h2 class="lastround">${T('Your last round')}</h2><div class="two top">${boardAndWords(party.last.letters, party.last.size, party.last.w.map(w => w[0]), g.seats.length > 1 ? new Set(g.dup) : null, g.strike, false, party.last)}</div>` : ''}`; if (won) { Fx.confetti(90); navigator.vibrate?.([40, 60, 40, 60, 120]); } }
+  else if (g.phase === 'final') { const won = rank === 1 && my > 0; app.innerHTML = `<div class="stack center"><div class="${won ? 'crowning' : wore ? 'uncrowned' : ''}">${mine1(won ? 'love' : 'happy')}</div><h1 class="slam">${g.duel ? (won ? (new Set(totals).size === 1 ? T('The two teams tie') : T('Your team wins!')) : T('The other team wins')) : won ? (totals.filter(t => t === my).length > 1 ? T('A tie for first') : T('You win')) : T('You came {0}', lang === 'fr' ? rank === 1 ? '1er' : rank + 'e' : rank + (['th', 'st', 'nd', 'rd'][rank] || 'th'))}</h1>${flag}<p>${T('{0} over {1}.', `${plural(my, 'point')}, ${plural(num(mine[3], 0, 1e4, 0), 'word')}`, plural(g.rounds, 'round'))}${won ? `<br><b>${crownText(crowns || 1)}</b>` : wore ? `<br>${T('Your crown has a new owner. Win it back!')}` : ''}</p>${all}${go(T('Play again'))}${bragButton()}${bar}<button class="btn line" data-go="stats">${T('Your statistics')}</button></div>${party.last ? `<h2 class="lastround">${T('Your last round')}</h2><div class="two top">${boardAndWords(party.last.letters, party.last.size, party.last.w.map(w => w[0]), g.seats.length > 1 ? new Set(g.dup) : null, g.strike, false, party.last)}</div>` : ''}`; if (won) { Fx.confetti(90); navigator.vibrate?.([40, 60, 40, 60, 120]); } }
   else wait(g.phase === 'collect' || round?.over ? T('Time’s up. Look at the big screen.') : T('You’re in from the next round.'));
 }
 
@@ -1638,7 +1647,7 @@ function journey(w, picked) {
   const l = opened && Quest.level(id), spots = [[9, 30], [35, 18], [62, 30], [89, 20], [89, 74], [62, 66], [35, 78], [9, 68]];
   const line = spots.map(([x, y], i) => `${i ? (i === 4 ? `C102 24 102 70` : 'S' + ((spots[i - 1][0] + x) / 2) + ' ' + y) : 'M'}${i ? ' ' : ''}${x} ${y}`).join('');
   app.innerHTML = `<div class="journey stack"><div class="bar"><button class="btn line" data-world="${world - 1}" ${world ? '' : 'disabled'} aria-label="${T('Previous world')}">‹</button><div class="stack center"><h1>${T(here.name)}</h1><p><b>${ids.reduce((s, k) => s + (got[k] || 0), 0)} ★ / 24</b></p></div><button class="btn line" data-world="${world + 1}" ${world < Quest.worlds.length - 1 ? '' : 'disabled'} aria-label="${T('Next world')}">›</button></div>
-    <div class="trailmap"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="under" d="${line}"/><path d="${line}"/></svg>${ids.map((k, i) => { const on = Quest.open(k, got), n = got[k] || 0; return `<button class="knot ${n ? 'done' : ''} ${i === 7 ? 'last' : ''}" style="left:${spots[i][0]}%;top:${spots[i][1]}%" data-knot="${k}" aria-pressed="${k === id && opened}" ${on ? '' : 'disabled'} aria-label="${T('Board {0}', i + 1)}, ${n} ★"><b>${i === 7 ? '♛' : i + 1}</b><span>${[1, 2, 3].map(s => star(s <= n)).join('')}</span></button>`; }).join('')}</div>
+    <div class="trailmap"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="under" d="${line}"/><path d="${line}"/></svg>${ids.map((k, i) => { const on = Quest.open(k, got), n = got[k] || 0; return `<button class="knot ${n ? 'done' : ''} ${i === 7 ? 'last' : ''}" style="left:${spots[i][0]}%;top:${spots[i][1]}%" data-knot="${k}" aria-pressed="${k === id && opened}" ${on ? '' : 'disabled'} aria-label="${T('Board {0}', i + 1)}, ${n} ★"><b>${i === 7 ? Art.crownIcon(3) : i + 1}</b><span>${[1, 2, 3].map(s => star(s <= n)).join('')}</span></button>`; }).join('')}</div>
     <div class="panel stack">${l ? `<h2>${Quest.goal(l)}</h2><p>${T('Board {0}', +id[2] + 1)}, ${l.size} × ${l.size}, ${mmss(l.secs)}. ${l.type === 'cover' ? T('Two stars with a quarter of the time left, three with half.') : T('Two stars at {0}, three at {1}.', l.goals[1], l.goals[2])}</p><button class="btn hot huge" data-act="quest-go" data-id="${id}">${got[id] ? T('Play it again') : T('Start')}</button>` : `<p>${T('Finish {0} to open this world.', placeName(Quest.worlds[world - 1].id).toLowerCase())}</p>`}
       ${won ? `<p>${T('You won this place for your background.')}</p><button class="btn line" data-act="use-place" data-id="${here.id}">${place === here.id ? T('Go back to the living room') : T('Use this place everywhere')}</button>` : `<p class="soft">${T('Finish board 8 and this place becomes yours as a background.')}</p>`}</div></div>`;
 }
@@ -1676,7 +1685,7 @@ let tabsKey = '';
 const stall = '<svg class="modeicon" viewBox="0 0 64 64" aria-hidden="true"><path d="M8 26L13 10H51L56 26" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/><path d="M8 26a8 8 0 0 0 16 0a8 8 0 0 0 16 0a8 8 0 0 0 16 0" fill="currentColor" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M13 37V55H51V37" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/><path d="M27 55V43H37V55" fill="none" stroke="currentColor" stroke-width="4.500" stroke-linejoin="round"/></svg>';
 function paintTabs() {
   document.body.classList.toggle('athome', view === 'home');
-  const busy = busyNow(), on = !Net.tv && !busy && !party && !['lost', 'join', 'find'].includes(view), worn = !$('#closet').hidden, key = [on, busy, view, worn, lang, Store.saves, shopDot].join(); if (key === tabsKey) return; tabsKey = key;
+  const busy = busyNow(), on = !Net.tv && !busy && !party && !['lost', 'join', 'find'].includes(view) && !(view === 'finale' && !$('.finale.told')), worn = !$('#closet').hidden, key = [on, busy, view, worn, lang, Store.saves, shopDot].join(); if (key === tabsKey) return; tabsKey = key;
   document.body.classList.toggle('busy', busy); document.body.classList.toggle('tabbed', on); $('#tabs').hidden = !on; if (!on) return;
   const tab = (attr, icon, name, here) => `<button ${attr} ${here ? 'aria-current="page"' : ''}>${icon.startsWith('<') ? icon : Art.icon(icon)}<span>${name}</span></button>`;
   $('#tabs').innerHTML = tab('data-go="home"', 'play', T('Play'), !worn && !['stats', 'family', 'shop'].includes(view)) + tab('data-act="closet"', 'hat', T('Wardrobe'), worn) + tab(`data-go="shop" ${shopDot ? `class="dot" aria-label="${T('Shop')}, ${T('something you can buy')}"` : ''}`, stall, T('Shop'), !worn && view === 'shop') + (Store.saves ? tab('data-act="family"', 'house', T('House'), !worn && view === 'family') : '') + tab('data-go="stats"', 'bars', T('Stats'), !worn && view === 'stats');
@@ -1686,7 +1695,7 @@ function go(name, sure) {
   Fx.clear(); endShow(); shutCloset(); Local.del('pass');
   if (name === 'home') leaveParty(); else if (party) leaveParty();
   if (round?.day) Store.add(record(round, dailyExtra(round))); // the daily puzzle is one try
-  round = null; Local.del('live');
+  round = null; forget();
   (routes[name] || home)(); if (name !== 'home') goTo(place); nav(); scrollTo(0, 0);
 }
 const nav = () => paintTabs();
