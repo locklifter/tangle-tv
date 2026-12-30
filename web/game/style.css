@@ -68,7 +68,7 @@ main .panel p,main .panel h1,main .panel h2,main h1.logo{text-shadow:none}
 
 /* Board */
 .board{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none;overflow:visible;cursor:pointer}
-.play .board{touch-action:none}
+.play .field-of-play,.play .board{touch-action:none}html:has(.play){overscroll-behavior:none}button,a{touch-action:manipulation}
 
 .drop{fill:#3a2050;opacity:.3}.board :is(svg,image){pointer-events:none}.tile rect{pointer-events:all}
 .tile .lit{opacity:0}.tile.on .lit{opacity:1}.tile .plain,.tile .lit,.glyph>svg{transition:transform .09s}.tile.on .plain,.tile.on .lit,.glyph.on>svg{transform:translateY(.03px)}
@@ -591,7 +591,7 @@ body:not(.tvbox) .play .board{grid-column:1;grid-row:1/span 5;width:100%;height:
 body:not(.tvbox) .play :is(.hud,.say,.aim,.rule){grid-column:2}
 body:not(.tvbox) .play .hud{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px}body:not(.tvbox) .play .score{font-size:38px;text-align:right}body:not(.tvbox) .play .buddy{order:3;margin:0 auto}
 body:not(.tvbox) .play .say{height:54px;margin:4px 0}body:not(.tvbox) .play .say .chip b{font-size:min(24px,calc(150px/var(--w,6)));min-width:0;width:1.05em}
-body:not(.tvbox) .play .found{padding-top:58px;max-height:calc(100dvh - 12px);align-content:start}body:not(.tvbox) .play .found .words{flex-wrap:wrap;overflow:auto;max-height:calc(100dvh - 190px);order:0}
+body:not(.tvbox) .play .found{padding-top:58px;max-height:calc(100dvh - 12px);align-content:start}body:not(.tvbox) .play .found .words{flex-wrap:wrap;overflow:auto;max-height:calc(100dvh - 206px);order:0}
 #closet .mirror .cat{width:120px}#closet{display:grid;grid-template:auto minmax(0,1fr)/190px minmax(0,1fr);column-gap:14px}#closet .bar{grid-column:1}#closet .mirror{grid-column:1;padding:20px 0 6px;align-content:center}#closet .racks{grid-column:2;grid-row:1/span 2}
 }
 @media(min-width:560px) and (max-height:480px){body:not(.tvbox) main:has(.play){padding-top:6px;padding-bottom:0;min-height:0}body:not(.tvbox) .play .field-of-play{grid-template-columns:calc(100dvh - 18px) 178px}}
@@ -686,3 +686,6 @@ body.counting:not([data-lights]) #room::after{transition:opacity .6s;background:
 .chart .board.hit .tile.gold{animation:goldhit .7s cubic-bezier(.3,1.5,.5,1)}.chart .board.hit .ring{fill:#ffb000b0;stroke:#e08a00;stroke-width:.11}@keyframes goldhit{40%{transform:scale(1.32)}}
 .trail li.gilt>span::after{content:'';display:inline-block;width:.8em;height:.8em;margin-left:.35em;vertical-align:-.06em;background:#f0ab00;clip-path:polygon(50% 0,63% 36%,100% 38%,71% 61%,81% 97%,50% 76%,19% 97%,29% 61%,0 38%,37% 36%)}
 @media(prefers-reduced-motion:reduce){.bigword .chip b.leaf::after,.chart .board.hit .tile.gold{animation:none}}
+/* A round on a phone held upright takes the whole screen and nothing scrolls; the line of words keeps its place from the start */
+@media(max-width:760px) and (orientation:portrait){body:not(.tvbox) main:has(.play){padding-top:2px;padding-bottom:10px}body:not(.tvbox) .play .found{gap:8px}body:not(.tvbox) .found .words{min-height:43px;overscroll-behavior-x:contain}}
+@media(max-width:760px) and (max-height:720px) and (orientation:portrait){body:not(.tvbox) .play .timer{width:72px;height:72px}body:not(.tvbox) .play .clock{font-size:24px}body:not(.tvbox) .play .buddy{width:62px}body:not(.tvbox) .play .score{font-size:38px}body:not(.tvbox) .play .say{height:50px;margin:0 0 4px}}

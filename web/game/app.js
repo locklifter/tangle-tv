@@ -243,7 +243,7 @@ function drawRound(fresh) {
     <div class="say" id="say" aria-live="polite" data-hint="${T('Swipe letters, tap them, or type')}"></div>${round.special === 'fight' ? '<div class="fbar" id="fbar"></div>' : ''}${board(round.letters, round.size, [], fresh ? 'deal' : '', round.gold)}${round.quest || round.co ? '<div class="aim" id="aim"></div>' : ''}${round.special && round.special !== 'fight' ? `<p class="rule">${T(specials[round.special].short)}</p>` : ''}</div>
     <div class="stack found"><div class="choose" id="choose" hidden></div><div class="row"><button class="btn line" data-act="rotate">${T('Rotate board')}</button>${round.kind === 'party' ? '' : `<button class="btn line" data-act="finish">${round.pass ? T('I’m done') : T('Finish early')}</button>`}</div><ul class="words" id="words"></ul></div></div>`;
   if (fresh) for (let i = 0; i < round.letters.length; i++) setTimeout(() => Sound.play('deal', i), i * 38);
-  bindBoard(); paintRound(); paintFight(); tickRound();
+  bindBoard(); paintRound(); paintFight(); tickRound(); fitRound();
 }
 function paintRound() {
   // Points stay secret until the round is over, so the screen only counts words.
@@ -408,8 +408,18 @@ function paintFight(news) {
   if ((ring?.dataset.c || null) !== (tip || null)) { ring?.remove(); if (tip) { const [x, y] = at(+tip), r = document.createElementNS(NS, 'rect'); Object.entries({ class: 'ring tipring', x: x + .07, y: y + .06, width: .86, height: .86, rx: .24, 'data-c': tip }).forEach(([k, v]) => r.setAttribute(k, v)); svg.append(r); } }
   svg.classList.toggle('goldnext', !!round.golden);
 }
+// Safari on iPhone ignores touch-action on a drawing (WebKit bug 200610) and scrolled the page under the finger, so the box around the board refuses too, and so do the touches themselves.
+const hold = (el, ...types) => types.forEach(t => el.addEventListener(t, e => { if (e.cancelable) e.preventDefault(); }, { passive: false }));
+// On a phone held upright the round fits the screen exactly: the board gives up what is missing.
+function fitRound() {
+  const f = $('.play .field-of-play'); if (view !== 'round' || !f) return; f.style.maxWidth = '';
+  if (innerWidth > 760 || innerWidth > innerHeight || document.body.classList.contains('tvbox')) return;
+  for (let k = 0; k < 2; k++) { const over = document.documentElement.scrollHeight - innerHeight; if (over > 0) f.style.maxWidth = Math.max(230, f.offsetWidth - over) + 'px'; }
+}
+addEventListener('resize', fitRound);
 function bindBoard() {
   const svg = $('.board');
+  hold(svg, 'touchstart', 'touchmove'); hold($('.play .field-of-play'), 'touchmove');
   let last = null;
   const place = (x, y) => { const b = svg.getBoundingClientRect(), unit = b.width / (round.size + .36); return [(x - b.left) / unit - .18, (y - b.top) / unit - .18]; };
   const at = (x, y) => {
