@@ -667,3 +667,11 @@ body:not(.tvbox) .cloud{animation-timing-function:steps(70)}body:not(.tvbox) .tw
 /* The way back shows only where there is no menu and no other way out. */
 header>nav{margin-left:auto}body:is(.tabbed,.athome,.hosting) .brand{display:none}
 @media(min-width:761px) and (max-height:500px){main:not(.tv) .reveal .towers{font-size:9.6px}main:not(.tv) .mapped .kick{font-size:1.15em;margin:0}main:not(.tv) .reel{padding:0}}
+/* The count on a wide screen: one margin all round, the thread on the floor, and a calmer room behind */
+@media(min-width:761px) and (min-height:501px){
+.hosting header{pointer-events:none}.hosting header button{pointer-events:auto}.hosting header{padding-right:calc(max(3vw,16px) + max(0px,(100vw - 1320px)/2) - 9px)}
+.reveal,.reveal.charted{gap:0}.towers{--b:7.6em;min-height:calc(14.6em + 15vh)}main:has(.reveal){padding-bottom:0}.reel.floor{font-size:1em;width:min(100%,48.7em);height:2.3em;padding:0;margin:.35em 0 .1em;transition:opacity .4s}.reel.gone{opacity:0}.floor .yline{margin:0 1.15em}.floor .yline::before{background-color:#6b5a4a66;box-shadow:0 .16em .2em #0004}.floor .run{filter:drop-shadow(0 .14em .08em #0003)}
+.towers{position:relative}.towers::before{content:'';position:absolute;bottom:-.75em;left:50%;width:min(100%,calc(var(--k,4)*10.2em + 1.6em));height:1.5em;transform:translateX(-50%);background:radial-gradient(closest-side,#2a163066 55%,#2a163000);pointer-events:none}
+.tv .reveal .row.row{top:-3em;right:calc(26px + .9em)}.tv .reveal .row.row .btn{font-size:.8em;min-height:0;padding:.45em 1em;width:calc(min(31vh,20vw) - 26px - .9em);padding-inline:.2em;white-space:nowrap;box-sizing:border-box}
+body.counting:not([data-lights]) #room::after{transition:opacity .6s;background:linear-gradient(#e6f0e9 38%,#e6f0e900 72%);opacity:.62}body.counting:is([data-scene=night],[data-scene=party]):not([data-lights]) #room::after{background:linear-gradient(#2c1f5cb0 38%,#170d3366 72%);opacity:1}
+}
