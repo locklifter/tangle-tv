@@ -656,11 +656,14 @@ body:not(.tvbox) .cloud{animation-timing-function:steps(70)}body:not(.tvbox) .tw
 .spot.mapped.crowded{--bw:min(36vw,19vh);grid-template-columns:var(--bw) minmax(0,1fr);gap:0 .6em}.spot.mapped.crowded .chart{grid-row:1/span 2}.spot.mapped.crowded .bigword{min-height:3.8em}.spot.mapped.crowded .bigword .chip b{font-size:min(28px,calc((100cqi/var(--long,6) - 4px)/1.12))}.spot.mapped.crowded .got span{display:none}.reveal.charted .towers.many{gap:1.6em .3em;margin-top:1.4em}}
 /* The thread of the count, where the garland hangs */
 #room>.garland{transition:opacity .5s}body.counting #room>.garland{opacity:0}
-.reel{display:flex;align-items:center;gap:.8em;width:100%;box-sizing:border-box;padding:.35em 0 .55em;font-weight:800;color:var(--ink);text-shadow:0 0 4px var(--halo),0 0 8px var(--halo)}.reel.alone>b{display:none}.reel>b:empty{display:none}
+.reel{display:flex;align-items:center;gap:.8em;width:100%;box-sizing:border-box;padding:.35em 0 .55em;font-weight:800;color:var(--ink);text-shadow:0 0 4px var(--halo),0 0 8px var(--halo)}
 .yline{--t:1.05em;position:relative;flex:1;min-width:0;height:1.9em;container-type:inline-size;margin:0 1em}.yline::before,.run{content:'';position:absolute;left:0;right:0;top:calc(50% - var(--t)/2);height:var(--t);border-radius:1em;background:url(thread-c.webp) 0 0/auto 100% repeat-x}.yline::before{background-color:#8a9a9455;box-shadow:0 .12em 0 #0002}
 .run{background:none;overflow:hidden;transform:translateX(calc((var(--p) - 1)*100%))}.run>div{position:absolute;inset:0;transform:translateX(calc((1 - var(--p))*100%))}.run,.run>div{will-change:transform;transition:transform .35s ease-out}
 .run i{position:absolute;inset:0 calc(100% - var(--a)*100%) 0 0;background:url(thread-a.webp) 0 0/auto 100% repeat-x}.run i+i{inset:0 0 0 calc(var(--a)*100%);background-image:url(thread-b.webp)}
 .knob{position:absolute;width:1.4em;left:calc(var(--a)*100% - .7em);top:.25em;filter:drop-shadow(0 .1em .1em #0004)}
-.roll{position:absolute;left:-1.15em;top:-.2em;width:2.3em;transform:translateX(calc(var(--p)*100cqw));transition:transform .35s ease-out;will-change:transform}.roll>svg{will-change:transform;display:block;width:100%;transform:rotate(calc(var(--p)*1440deg));transition:transform .35s ease-out}
-@media(max-width:760px){.reel{font-size:14px;gap:.4em;padding:0}.spot.mapped.crowded .reel>b{display:none}}
+.roll{position:absolute;left:-1.15em;top:-.2em;width:2.3em;transform:translateX(calc(var(--p)*100cqw));transition:transform .35s ease-out;will-change:transform}.roll{aspect-ratio:1}.roll i{position:absolute;inset:0;background:url(ball-a.webp) 0 0/100%;transform:rotate(calc(var(--p)*1440deg));transition:transform .35s ease-out,opacity .3s;will-change:transform}.roll i+i{background-image:url(ball-b.webp);opacity:0}.own .roll i{opacity:0}.own .roll i+i{opacity:1}
+@media(max-width:760px){.reel{font-size:14px;gap:.4em;padding:0}}
 @media(max-width:760px){.spot.mapped{--bw:min(46vw,18.5vh)}.mapped .bigword{min-height:4.1em}.spot.mapped.crowded{--bw:min(36vw,19vh)}.spot.mapped.crowded .bigword{min-height:3.5em}.spot.mapped.crowded .kick{font-size:1em;white-space:nowrap}.reel{margin-top:-.2em}.yline{height:1.7em}}
+/* The way back shows only where there is no menu and no other way out. */
+header>nav{margin-left:auto}body:is(.tabbed,.athome,.hosting) .brand{display:none}
+@media(min-width:761px) and (max-height:500px){main:not(.tv) .reveal .towers{font-size:9.6px}main:not(.tv) .mapped .kick{font-size:1.15em;margin:0}main:not(.tv) .reel{padding:0}}

@@ -770,7 +770,7 @@ function startShow(players, log, l, done, { kind = 'plain', title, maps } = {}) 
   };
   // How far the count has come: a ball of yarn rolls and leaves its thread behind. A button marks where the words of one player only begin. No numbers, for the suspense.
   const some = list.length || 1, shared = list.filter(x => x[1].length > 1).length, cut = shared / some, both = shared && shared < list.length;
-  const reel = () => `<div class="reel ${players.length > 1 ? '' : 'alone'}" style="--a:${cut};--p:${s.i / some}" aria-hidden="true"><b>${shared ? T('Shared') : ''}</b><div class="yline"><div class="run"><div><i></i><i></i></div></div>${both ? '<svg class="knob" viewBox="0 0 10 10"><circle cx="5" cy="5" r="5" fill="#ffd24a"/><circle cx="5" cy="5" r="3.9" fill="none" stroke="#c98f16" stroke-width=".5"/><g fill="#8a5a10"><circle cx="3.7" cy="3.7" r=".8"/><circle cx="6.3" cy="3.7" r=".8"/><circle cx="3.7" cy="6.3" r=".8"/><circle cx="6.3" cy="6.3" r=".8"/></g></svg>' : ''}<div class="roll"><svg viewBox="-9 -8.5 117 117">${Art.ball()}</svg></div></div><b>${shared < list.length ? T('Unique') : ''}</b></div>`;
+  const reel = () => `<div class="reel ${s.i > shared ? 'own' : ''}" style="--a:${cut};--p:${s.i / some}" aria-hidden="true"><div class="yline"><div class="run"><div><i></i><i></i></div></div>${both ? '<svg class="knob" viewBox="0 0 10 10"><circle cx="5" cy="5" r="5" fill="#ffd24a"/><circle cx="5" cy="5" r="3.9" fill="none" stroke="#c98f16" stroke-width=".5"/><g fill="#8a5a10"><circle cx="3.7" cy="3.7" r=".8"/><circle cx="6.3" cy="3.7" r=".8"/><circle cx="3.7" cy="6.3" r=".8"/><circle cx="6.3" cy="6.3" r=".8"/></g></svg>' : ''}<div class="roll"><i></i><i></i></div></div></div>`;
   const s = show = { i: 0, timer: 0, hush: false }; document.body.classList.add('counting'); gauge('count'); // the room holds still, so that the count runs smoothly
   const later = (ms, f) => { clearTimeout(s.timer); s.timer = setTimeout(() => { if (show === s) f(); }, ms); };
   const kick = () => s.hush ? T('And the winner is…') : s.climb ? T('The final climb') : title?.() || T('The big reveal');
@@ -787,7 +787,7 @@ function startShow(players, log, l, done, { kind = 'plain', title, maps } = {}) 
     const [w, who, worth] = x, only = players.length > 1 && who.length === 1, sec = pace[s.i], big = $('.bigword'), trail = $('.trail');
     if (s.i && trail) { trail.insertAdjacentHTML('afterbegin', chip(list[s.i - 1])); if (trail.children.length > 8) trail.lastChild.remove(); }
     s.i++;
-    who.forEach(pid => { sums[pid] += gain(x, pid); counts[pid]++; }); follow(x, sec); $('.reel')?.style.setProperty('--p', s.i / some);
+    who.forEach(pid => { sums[pid] += gain(x, pid); counts[pid]++; }); follow(x, sec); $('.reel')?.style.setProperty('--p', s.i / some); $('.reel')?.classList.toggle('own', s.i > shared);
     if (both && s.i === shared + 1) { const k = $('.knob'); if (k) { const [a, b] = Fx.mid(k); Fx.anim(k, [{ transform: 'scale(2.2) rotate(180deg)' }, { transform: 'none' }], { duration: 500 }); Fx.burst(a, b, 12, ['#ffdf5e', '#fffaf0'], ['star'], .7); } Sound.play('sparkle'); }
     if (big) big.style.setProperty('--long', w.length), big.innerHTML = `${pop(Core.show(w, l).toUpperCase(), worth ? 'good' : 'lost')}${got(x)}<p class="sr">${names(who)}</p>`;
     unlight(); $('.towers')?.classList.toggle('lit', sec > .45); // a quick list would flicker, so there the others stay bright
@@ -1553,6 +1553,7 @@ function ask(yes) {
 const closeAsk = () => { $('#ask').hidden = true; onYes = null; };
 let tabsKey = '';
 function paintTabs() {
+  document.body.classList.toggle('athome', view === 'home');
   const busy = busyNow(), on = !Net.tv && !busy && !party && !['lost', 'join', 'find'].includes(view), worn = !$('#closet').hidden, key = [on, busy, view, worn, lang, Store.saves].join(); if (key === tabsKey) return; tabsKey = key;
   document.body.classList.toggle('busy', busy); document.body.classList.toggle('tabbed', on); $('#tabs').hidden = !on; if (!on) return;
   const tab = (attr, icon, name, here) => `<button ${attr} ${here ? 'aria-current="page"' : ''}>${Art.icon(icon)}<span>${name}</span></button>`;
