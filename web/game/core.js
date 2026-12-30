@@ -81,12 +81,13 @@ const Core = (() => {
     return [...found];
   }
 
-  function pathFor(letters, size, word) {
+  // through: a cell the way must pass, when it can.
+  function pathFor(letters, size, word, through = -1) {
     const adj = neighbours(size);
     const go = (i, at, path) => {
       if (path.includes(i) || !word.startsWith(letters[i], at)) return null;
       const p = [...path, i], end = at + letters[i].length;
-      if (end === word.length) return p;
+      if (end === word.length) return through < 0 || p.includes(through) ? p : null;
       for (const j of adj[i]) { const r = go(j, end, p); if (r) return r; }
       return null;
     };

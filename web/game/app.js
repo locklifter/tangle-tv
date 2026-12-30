@@ -136,7 +136,7 @@ function mood(cat, m, ms = 1500, hop = true) {
 const cast = Live(app, mood);
 const nextCat = c => { const kin = Art.order.filter(i => !Art.at(i).dog === !Art.at(c).dog); return kin[(kin.indexOf(c) + 1) % kin.length]; };
 const pickCat = () => `<div class="field">${T('Your companion')}<div class="catpick">${Art.order.map(i => [Art.cats[i], i]).map(([c, i]) => `<button type="button" data-cat="${i}" aria-label="${T(c.name)}" aria-pressed="${i === me.cat}" style="--c:${c.scarf}">${Art.head(i, 'idle')}</button>`).join('')}</div></div>`;
-const pop = (html, cls = '') => `<span class="chip ${cls} ${cls === 'lost' ? '' : tone([...html].length)}">${[...html].map((l, i) => `<b style="--i:${i}">${esc(l)}</b>`).join('')}</span>`;
+const pop = (html, cls = '', gold = []) => `<span class="chip ${cls} ${cls === 'lost' ? '' : tone([...html].length)}">${[...html].map((l, i) => `<b ${gold.includes(i) ? 'class="leaf"' : ''} style="--i:${i}">${esc(l)}</b>`).join('')}</span>`;
 
 /* ---------- Board drawing ---------- */
 function board(letters, size, path = [], cls = '', gold = -1) {
@@ -758,10 +758,12 @@ function startShow(players, log, l, done, { kind = 'plain', title, maps } = {}) 
   const stopped = {}; let lift = .3, won = null; // for the last round: who has stopped, and how high the others are
   const height = pid => secret ? (stopped[pid]?.h ?? lift).toFixed(3) : (Math.max(0, sums[pid]) / top).toFixed(3), tower = pid => app.querySelector(`.tower[data-pid="${pid}"]`);
   const pts = x => Math.max(0, ...x[1].map(pid => gain(x, pid))); // what the word gave. In a secret round only the totals are hidden
-  const chip = x => `<li class="${x[2] ? tone(x[0]) : 'dead'}"><span>${word(x[0], l)}</span><b class="pt">${pts(x)}</b></li>`;
-  const got = x => { const n = pts(x), m = Math.round(n / Core.points(x[0])); return `<p class="got"><b>${n ? '+' : ''}${n}</b>${m > 1 ? `<span>${m === 2 && players.length > 1 && x[1].length === 1 ? T('Found by one player: ×2') : '×' + m}</span>` : ''}</p>`; };
+  const chip = x => `<li class="${x[2] ? tone(x[0]) : 'dead'} ${gilt(x).length ? 'gilt' : ''}"><span>${word(x[0], l)}</span><b class="pt">${pts(x)}</b></li>`;
+  const got = x => { const n = pts(x), m = Math.round(n / Core.points(x[0])), au = gilt(x).length, one = players.length > 1 && x[1].length === 1; return `<p class="got"><b>${n ? '+' : ''}${n}</b>${m > 1 ? `<span>${m === 2 && au ? T('Golden letter: ×2') : m === 3 && au && one ? T('Golden letter, unique word: ×3') : m === 2 && one ? T('Found by one player: ×2') : '×' + m}</span>` : ''}</p>`; };
   // The board the word comes from, beside it, with the thread on its way through the letters. Words of several rounds each have theirs.
-  const rounds = [...new Set(list.map(x => x[3]))].filter(n => maps?.[n]), pathOf = x => { const m = maps?.[x[3]]; return m && Core.pathFor(m.letters, m.size, x[0]); };
+  const rounds = [...new Set(list.map(x => x[3]))].filter(n => maps?.[n]), pathOf = x => { const m = maps?.[x[3]]; return m && (m.gold >= 0 && Core.pathFor(m.letters, m.size, x[0], m.gold) || Core.pathFor(m.letters, m.size, x[0])); };
+  // Which letters of a word as it is written lie on the golden tile. A Qu tile gives two, and œ stands for two.
+  const gilt = x => { const m = maps?.[x[3]], path = m?.gold >= 0 && x[2] ? pathOf(x) : null, k = path ? path.indexOf(m.gold) : -1; if (k < 0) return []; const from = path.slice(0, k).reduce((n, i) => n + m.letters[i].length, 0), to = from + m.letters[m.gold].length; let at = 0; return [...Core.show(x[0], l)].flatMap((c, i) => { const a = at; at += /[œæ]/i.test(c) ? 2 : 1; return a < to && at > from ? [i] : []; }); };
   const chart = () => rounds.length && !won && !s.climb && !s.hush ? `<div class="chart" aria-hidden="true">${rounds.map(n => { const x = list[Math.max(0, s.i - 1)], on = x?.[3] === n; return `<div data-round="${n}" ${on ? '' : 'hidden'}>${board(maps[n].letters, maps[n].size, on && s.i ? pathOf(x) || [] : [], x && s.i ? tone(x[0]) : '', maps[n].gold)}</div>`; }).join('')}</div>` : '';
   const follow = (x, sec) => {
     const box = $('.chart'), path = pathOf(x); if (!box) return; box.querySelectorAll('[data-round]').forEach(e => { e.hidden = +e.dataset.round !== x[3]; });
@@ -775,6 +777,7 @@ function startShow(players, log, l, done, { kind = 'plain', title, maps } = {}) 
   const s = show = { i: 0, timer: 0, hush: false }; document.body.classList.add('counting'); gauge('count'); // the room holds still, so that the count runs smoothly
   const later = (ms, f) => { clearTimeout(s.timer); s.timer = setTimeout(() => { if (show === s) f(); }, ms); };
   const tally = () => { const [n, ...rest] = plural(s.i, 'word').split(' '); return `<b>${n}</b> ${rest.join(' ')}`; }; // the words told so far, never how many are still to come
+  const later2 = (ms, f) => { const at = s.i; setTimeout(() => { if (show === s && s.i === at) f(); }, ms); }; // something small during a word
   const kick = () => s.hush ? T('And the winner is…') : s.climb ? T('The final climb') : title?.() || T('The big reveal');
   const sum = pid => secret ? stopped[pid]?.total ?? '?' : sums[pid], under = pid => secret ? stopped[pid] ? T('Place {0}', stopped[pid].place) : '' : plural(counts[pid], 'word');
   const spoils = () => { const win = players.filter(p => won.includes(p.pid)), more = win.length === 1 && win[0].got; return won.length ? `${banner1(win.length > 1 ? win.length > 3 ? T('{0} winners this round', win.length) : T('{0} share the round', win.map(p => p.name).join(T(' and '))) : T('{0} wins the round', win[0].name))}<p class="crownline">${Art.sceptre()}<b>${win.length > 1 ? T('A sceptre each!') : more ? T('Sceptre number {0} for {1}!', more + 1, esc(win[0].name)) : T('A sceptre for {0}!', esc(win[0].name))}</b></p>` : `<h1 class="slam">${T('Nobody scored')}</h1>`; };
@@ -791,7 +794,9 @@ function startShow(players, log, l, done, { kind = 'plain', title, maps } = {}) 
     s.i++;
     who.forEach(pid => { sums[pid] += gain(x, pid); counts[pid]++; }); follow(x, sec); const n = $('.told-n'); if (n) { n.innerHTML = tally(); Fx.anim(n.firstChild, [{ transform: 'scale(1.35)' }, { transform: 'none' }], { duration: 240 }); } $('.reel')?.style.setProperty('--p', s.i / some); $('.reel')?.classList.toggle('own', s.i > shared);
     if (both && s.i === shared + 1) { const k = $('.knob'); if (k) { const [a, b] = Fx.mid(k); Fx.anim(k, [{ transform: 'scale(2.2) rotate(180deg)' }, { transform: 'none' }], { duration: 500 }); Fx.burst(a, b, 12, ['#ffdf5e', '#fffaf0'], ['star'], .7); } Sound.play('sparkle'); }
-    if (big) big.style.setProperty('--long', w.length), big.innerHTML = `${pop(Core.show(w, l).toUpperCase(), worth ? 'good' : 'lost')}${got(x)}<p class="sr">${names(who)}</p>`;
+    if (big) big.style.setProperty('--long', w.length), big.innerHTML = `${pop(Core.show(w, l).toUpperCase(), worth ? 'good' : 'lost', gilt(x))}${got(x)}<p class="sr">${names(who)}</p>`;
+    app.querySelectorAll('.chart .board').forEach(b => b.classList.remove('hit')); // the golden letter shines in the word and on the board
+    if (gilt(x).length) later2(260, () => { const b = $('.bigword .leaf'); if (!b) return; const [a, c] = Fx.mid(b); Fx.burst(a, c, 10, ['#ffdf5e', '#fff6c4', '#ffb800'], ['star'], .7); $(`[data-round="${x[3]}"] .board`)?.classList.add('hit'); Sound.play('sparkle'); });
     unlight(); $('.towers')?.classList.toggle('lit', sec > .45); // a quick list would flicker, so there the others stay bright
     Sound.heat(s.i / list.length > .75 ? 2 : s.i / list.length > .35 ? 1 : 0);
     if (!worth) Sound.play('snip'); else if (last <= 6 || sec > .7) Sound.play('word', fuss(w)); else Sound.play('score', Math.floor(s.i / list.length * 12));
