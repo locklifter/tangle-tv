@@ -1,10 +1,10 @@
-// Writing embroidered into the wool of the presents. The real text stays in the page, see-through, and gives the size; a
+// Writing embroidered on the spools. The real text stays in the page, see-through, and gives the size; a
 // drawing of the same text in thread lies over it: slanted strands that end unevenly, rounded by light, sunk into the knitting.
 const Sew = (() => {
   const made = new Map(), pen = document.createElement('canvas'), rgb = c => { const x = pen.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#888'; x.fillStyle = c; const v = x.fillStyle; return [1, 3, 5].map(i => parseInt(v.slice(i, i + 2), 16)); };
   const noise = n => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
-  // On a light present the thread is dark, on a dark one it is cream.
-  function threadOn(c) { const [r, g, b] = rgb(c), l = .3 * r + .59 * g + .11 * b; return l > 128 ? [r, g, b].map((v, i) => v * .2 + [38, 16, 54][i] * .8) : [255, 246, 226]; }
+  // On a light spool the thread is dark, on a dark one it is cream. On the paper label it is a deep shade of the spool's colour.
+  function threadOn(c, label) { if (label) return rgb(c).map((v, i) => v * .3 + [38, 16, 54][i] * .7); const [r, g, b] = rgb(c), l = .3 * r + .59 * g + .11 * b; return l > 128 ? [r, g, b].map((v, i) => v * .2 + [38, 16, 54][i] * .8) : [255, 246, 226]; }
   // One letter. Letters are kept, so a number that changes is only put together again.
   function letter(text, font, px, k, thread) {
     const key = [text, px.toFixed(1), thread.map(Math.round)].join('|'); if (made.has(key)) return made.get(key);
@@ -25,15 +25,15 @@ const Sew = (() => {
     x.filter = 'none'; x.putImageData(out, 0, 0); if (made.size > 600) made.clear(); const it = { c, pad, step: wide1 + px * .03 }; made.set(key, it); return it;
   }
   // Puts the thread over the text of an element.
-  function on(el, color) {
+  function on(el, color, label) {
     el.querySelector('canvas')?.remove(); const text = el.textContent; if (!text) return;
-    const s = getComputedStyle(el), k = Math.min(2, Math.max(1, devicePixelRatio || 1)), px = parseFloat(s.fontSize) * k, all = [...text].map(l => letter(l, s.fontFamily, px, k, threadOn(color))), c = document.createElement('canvas'), pad = all[0].pad;
+    const s = getComputedStyle(el), k = Math.min(2, Math.max(1, devicePixelRatio || 1)), px = parseFloat(s.fontSize) * k, all = [...text].map(l => letter(l, s.fontFamily, px, k, threadOn(color, label))), c = document.createElement('canvas'), pad = all[0].pad;
     c.width = Math.ceil(all.reduce((n, l) => n + l.step, 0)) + pad * 2; c.height = all[0].c.height; const x = c.getContext('2d'); let at = 0; for (const l of all) { x.drawImage(l.c, Math.round(at), 0); at += l.step; }
     c.style.cssText = `width:${c.width / k}px;height:${c.height / k}px`; c.setAttribute('aria-hidden', 'true'); el.append(c);
   }
   // Sews the letters a count needs ahead of time, a few at a time, so that none has to wait for them later.
-  function ready(el, color, letters) {
-    const s = getComputedStyle(el), k = Math.min(2, Math.max(1, devicePixelRatio || 1)), px = parseFloat(s.fontSize) * k, font = s.fontFamily, thread = threadOn(color);
+  function ready(el, color, letters, label) {
+    const s = getComputedStyle(el), k = Math.min(2, Math.max(1, devicePixelRatio || 1)), px = parseFloat(s.fontSize) * k, font = s.fontFamily, thread = threadOn(color, label);
     return [...letters].map(l => () => letter(l, font, px, k, thread));
   }
   return { on, ready };
