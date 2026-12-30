@@ -14,7 +14,7 @@ const pictures = fs.readdirSync(__dirname).filter(f => f.endsWith('.webp'));
 for (const f of pictures) types[f] = 'image/webp';
 for (const f of fs.readdirSync(__dirname).filter(f => f.endsWith('.mp3'))) types[f] = 'audio/mpeg';
 for (const f of fs.readdirSync(__dirname).filter(f => /^def-[a-z-]+\.json$/.test(f))) types[f] = 'application/json'; // the meanings of the words
-types['def-licences.txt'] = 'text/plain';
+types['def-licences.txt'] = 'text/plain'; types['shouts-licences.txt'] = 'text/plain';
 types['icon-192.png'] = types['icon-512.png'] = types['icon-mask.png'] = types['icon-apple.png'] = 'image/png';
 types['pwa.js'] = 'text/javascript';
 types.tv = 'text/html';
