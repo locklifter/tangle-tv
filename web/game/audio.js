@@ -22,7 +22,7 @@ const Sound = (() => {
   // Decoding empties the bytes it is given, so they are only kept until then.
   const load = file => decoded[file] ||= get(file).then(b => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no))).catch(e => { delete bytes[file]; delete decoded[file]; throw e; });
   const parts = (song, w = where(song)) => Promise.all(files(song, w).map(p => load(`music-${p}.mp3`)));
-  let effects = null, airs = null, fires = null, shouts = null;
+  let effects = null, airs = null, fires = null, shouts = null, drums = null;
   get('effects.mp3').catch(() => {});
 
   // How late a sound is heard differs a lot from one TV box to the next, and with the kind of output that is asked for. So the
@@ -55,7 +55,7 @@ const Sound = (() => {
     musicBus = bus(level('music')); duck = bus(1); musicBus.connect(duck).connect(limit);
     sfxBus = bus(level('sfx')); sfxBus.connect(limit);
     ambBus = bus(level('amb')); calmer = bus(1); ambBus.connect(calmer).connect(limit);
-    load('effects.mp3').then(b => { effects = b; return load('fires.mp3'); }).then(b => { fires = b; return hand('fx', effects); }).then(() => hand('fires', fires)).then(() => load('shouts.mp3')).then(b => { shouts = b; return hand('shouts', b); }).catch(() => {}); around();
+    load('effects.mp3').then(b => { effects = b; return load('fires.mp3'); }).then(b => { fires = b; return hand('fx', effects); }).then(() => hand('fires', fires)).then(() => load('shouts.mp3')).then(b => { shouts = b; return hand('shouts', b); }).then(() => load('drums.mp3')).then(b => { drums = b; return hand('drums', b); }).catch(() => {}); around();
   }
   // The airs of the companions, the drum roll of the winner and the clapping paws: wanted at the end of a game only.
   const finery = () => airs || load('airs.mp3').then(b => { airs = b; return hand('airs', b); }, () => {});
@@ -198,6 +198,10 @@ const Sound = (() => {
   }
   Object.assign(fx, {
     // The breath before the winner. The great chord comes two seconds after the call.
+    drums: () => { // the roll before the winner's name: 4.6 seconds, up to the great chord
+      lead(5.2, 0); lull(5.2, 0); if (!drums) return hit('roll-long'); if (native('drums', 'roll', 1)) return;
+      const s = ctx.createBufferSource(), [from, long] = Sounds.drums.roll; s.buffer = drums; s.connect(sfxBus); s.start(ctx.currentTime, from, long);
+    },
     tutti: () => { lead(5, 0); lull(5, 0); if (!piece('tutti')) hit('roll'); },
     air: c => { const n = 'air' + (Sounds.airs['air' + c] ? c : 0); lead(Sounds.airs[n][1] - .6, .12); if (!piece(n)) fx.fanfare(); },
     swish: () => hit('deal0', { rate: .45, vol: .9 }),
@@ -261,6 +265,6 @@ const Sound = (() => {
     // How long a sound waits before it is heard, in ms, as far as this device knows. A sound bar or the TV itself can add more.
     get lag() { return ctx?.state === 'running' ? delay(ctx) : null; }, get tried() { return tuned?.found || []; },
     // For tests: what is playing now.
-    get state() { return { ctx: ctx?.state, song: now?.name || null, heat, effects: !!effects, airs: !!airs, fires: !!fires, shouts: !!shouts, place: now?.place, nature: nature?.source ? nature.name : null, quiet: Math.max(0, quiet - performance.now()), rush: hurry?.source ? +(hurry.end - ctx.currentTime).toFixed(2) : null, gains: ctx && [musicBus.gain.value, sfxBus.gain.value, ambBus.gain.value], names: Object.keys(fx) }; },
+    get state() { return { ctx: ctx?.state, song: now?.name || null, heat, effects: !!effects, airs: !!airs, fires: !!fires, shouts: !!shouts, drums: !!drums, place: now?.place, nature: nature?.source ? nature.name : null, quiet: Math.max(0, quiet - performance.now()), rush: hurry?.source ? +(hurry.end - ctx.currentTime).toFixed(2) : null, gains: ctx && [musicBus.gain.value, sfxBus.gain.value, ambBus.gain.value], names: Object.keys(fx) }; },
   };
 })();
