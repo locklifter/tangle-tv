@@ -1,0 +1,5 @@
+The shouts of Combat mode (shouts.mp3) were spoken by synthetic voices, then raised in pitch and shortened:
+English: Kokoro 82M (https://huggingface.co/hexgrad/Kokoro-82M), Apache License 2.0.
+French: Piper voices "siwis" (SIWIS French Speech Synthesis Database, https://datashare.is.ed.ac.uk/handle/10283/2353, CC BY 4.0) and
+"upmc" (UPMC Pierre and Jessica, https://github.com/marytts/upmc-pierre-data, CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/).
+The French shouts are shared under CC BY-SA 4.0.

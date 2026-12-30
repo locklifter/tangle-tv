@@ -641,3 +641,11 @@ body:not(.tvbox) .play .found{padding-top:58px;max-height:calc(100dvh - 12px);al
 .still #room *,.dozing .cat,.dozing .cat *,.dozing .tile *{animation-play-state:paused!important}
 body:not(.tvbox) .cloud{animation-timing-function:steps(70)}body:not(.tvbox) .twinkle{animation-timing-function:steps(8)}body:not(.tvbox) .fall{animation-timing-function:steps(240)} /* redrawn about 18 times a second instead of 60 or 120 */
 [data-scene=day] #room .lay.night *,[data-scene=night] #room .lay.day *,[data-scene=day] .alive .night *,[data-scene=night] .alive .day *{animation-play-state:paused}
+/* The board during the count, beside the word it holds */
+.told{display:grid;justify-items:center;align-content:center;gap:.5em;width:100%;min-width:0}
+.spot.mapped{grid-template-columns:auto minmax(0,28em);justify-content:center;align-items:center;gap:0 1.4em}.chart{width:min(31vh,24vw);will-change:transform;contain:layout style}.chart .tile *,.chart .glyph *,.chart .glyph>svg{transition:none!important}.chart .board{display:block;width:100%;cursor:default;touch-action:auto}.chart [hidden]{display:none}
+.mapped .bigword .chip b{font-size:min(5.5vw,9vh,76px,calc((100cqi/var(--long,6) - 4px)/1.12))}.mapped .bigword{min-height:4.6em}.mapped .told{gap:.3em;container-type:inline-size}.mapped .bigword .chip b{min-width:0;width:1.12em}
+@media(min-width:761px){.reveal:has(.mapped){gap:.2em}}
+@media(max-width:760px){.spot.mapped{grid-template-columns:minmax(0,1fr);justify-items:center;gap:.3em}.chart{width:min(50vw,21vh)}.mapped .bigword{min-height:3.2em}.mapped .bigword .chip b{font-size:min(38px,calc((100cqi/var(--long,6) - 4px)/1.12))}.reveal:has(.mapped) .towers:not(.many){--r:9vh;min-height:calc(15.4em + 9vh)}}
+@media(max-width:760px){.spot.mapped:has(~.many){grid-template-columns:auto minmax(0,1fr);width:100%;gap:0 .6em;.chart{width:min(36vw,19vh)}.bigword{min-height:3em}.bigword .chip b{font-size:min(30px,calc((100cqi/var(--long,6) - 4px)/1.12))}}.reveal:has(.mapped) .towers.many{gap:1.6em .3em;margin-top:1.4em}}
+@media(min-width:1000px) and (min-height:501px){.spot.mapped{grid-template-columns:auto minmax(0,36em)}}

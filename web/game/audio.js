@@ -22,7 +22,7 @@ const Sound = (() => {
   // Decoding empties the bytes it is given, so they are only kept until then.
   const load = file => decoded[file] ||= get(file).then(b => new Promise((ok, no) => ctx.decodeAudioData(b, ok, no))).catch(e => { delete bytes[file]; delete decoded[file]; throw e; });
   const parts = (song, w = where(song)) => Promise.all(files(song, w).map(p => load(`music-${p}.mp3`)));
-  let effects = null, airs = null, fires = null;
+  let effects = null, airs = null, fires = null, shouts = null;
   get('effects.mp3').catch(() => {});
 
   // How late a sound is heard differs a lot from one TV box to the next, and with the kind of output that is asked for. So the
@@ -55,7 +55,7 @@ const Sound = (() => {
     musicBus = bus(level('music')); duck = bus(1); musicBus.connect(duck).connect(limit);
     sfxBus = bus(level('sfx')); sfxBus.connect(limit);
     ambBus = bus(level('amb')); calmer = bus(1); ambBus.connect(calmer).connect(limit);
-    load('effects.mp3').then(b => { effects = b; return load('fires.mp3'); }).then(b => { fires = b; return hand('fx', effects); }).then(() => hand('fires', fires)).catch(() => {}); around();
+    load('effects.mp3').then(b => { effects = b; return load('fires.mp3'); }).then(b => { fires = b; return hand('fx', effects); }).then(() => hand('fires', fires)).then(() => load('shouts.mp3')).then(b => { shouts = b; return hand('shouts', b); }).catch(() => {}); around();
   }
   // The airs of the companions, the drum roll of the winner and the clapping paws: wanted at the end of a game only.
   const finery = () => airs || load('airs.mp3').then(b => { airs = b; return hand('airs', b); }, () => {});
@@ -203,6 +203,10 @@ const Sound = (() => {
     swish: () => hit('deal0', { rate: .45, vol: .9 }),
     applause: () => { piece('paws', { vol: .8 }); },
   });
+  function call(name, vol, rate = 1) {
+    if (!shouts) return hit('deal0', { rate: .45, vol: .9 }); if (native('shouts', name, vol, rate)) return;
+    const s = ctx.createBufferSource(), g = ctx.createGain(), [from, long] = Sounds.shouts[name]; s.buffer = shouts; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g).connect(sfxBus); s.start(ctx.currentTime, from, long);
+  }
   // Fireworks for a word of n letters, and the padlock of the wardrobe. Only the newest fireworks are heard: the last ones fade.
   let blast = null;
   function burst(name, vol) {
@@ -213,6 +217,9 @@ const Sound = (() => {
   }
   Object.assign(fx, {
     fire: (n, vol = 1) => { n = cap(n, 8); if (n > 3 && burst(n, vol) && n > 6) lead(1.6, .5); },
+    // What an attacker calls out in Combat, "Take that!" and others, and the answer of a shield. n picks one, c is the companion who speaks.
+    shout: (l, n, c, no) => { const all = Object.keys(Sounds.shouts).filter(k => k.replace(/\d+$/, '') === l + (no ? '-no' : '')); lead(1, .35); call(all[n % all.length], 1, isDog(c) ? .93 : 1 + (c % 4) * .04); },
+    bonk: () => call('bonk', .9),
     unlock: () => { lead(3, .3); if (!burst('lock', 1)) hit('chime'); },
   });
   // A phone whose sound comes from the TV plays only short effects: between them its sound is switched off, which spares the battery.
@@ -254,6 +261,6 @@ const Sound = (() => {
     // How long a sound waits before it is heard, in ms, as far as this device knows. A sound bar or the TV itself can add more.
     get lag() { return ctx?.state === 'running' ? delay(ctx) : null; }, get tried() { return tuned?.found || []; },
     // For tests: what is playing now.
-    get state() { return { ctx: ctx?.state, song: now?.name || null, heat, effects: !!effects, airs: !!airs, fires: !!fires, place: now?.place, nature: nature?.source ? nature.name : null, quiet: Math.max(0, quiet - performance.now()), rush: hurry?.source ? +(hurry.end - ctx.currentTime).toFixed(2) : null, gains: ctx && [musicBus.gain.value, sfxBus.gain.value, ambBus.gain.value], names: Object.keys(fx) }; },
+    get state() { return { ctx: ctx?.state, song: now?.name || null, heat, effects: !!effects, airs: !!airs, fires: !!fires, shouts: !!shouts, place: now?.place, nature: nature?.source ? nature.name : null, quiet: Math.max(0, quiet - performance.now()), rush: hurry?.source ? +(hurry.end - ctx.currentTime).toFixed(2) : null, gains: ctx && [musicBus.gain.value, sfxBus.gain.value, ambBus.gain.value], names: Object.keys(fx) }; },
   };
 })();
