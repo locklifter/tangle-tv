@@ -225,11 +225,10 @@ const Core = (() => {
   // lead can change until the end.
   // In a party the shared words come first, and those that only one player found are kept for the end.
   const revealOrder = log => [...log].sort((a, b) => (a[1].length < 2) - (b[1].length < 2) || a[2] - b[2] || b[1].length - a[1].length || a[3] - b[3] || (a[0] < b[0] ? -1 : 1));
-  // Seconds each word gets: time to read the first ones, a steady middle that goes faster when the list is long, and a
-  // little suspense for the last three.
-  function revealPace(n, most = 55) {
-    const end = [1.2, 1.4, 1.6].slice(Math.max(0, 3 - n)), rest = n - end.length, start = Math.min(8, rest), mid = Math.min(.8, Math.max(.7, (most - 4.2 - start * .8) / Math.max(1, rest - start))); // never under .7 s: everybody must have time to read
-    return [...Array.from({ length: rest }, (_, i) => i < 4 ? .9 : i < 8 ? .9 + (mid - .9) * (i - 3) / 5 : mid), ...end];
+  // Seconds each word gets, before the time added for its length.
+  function revealPace(n) { // never under a second: everybody must have time to read. The last three stay a little longer.
+    const end = [1.2, 1.4, 1.6].slice(Math.max(0, 3 - n));
+    return [...Array(n - end.length).fill(1), ...end];
   }
   // The scores that earn one, two and three stars for one player. They follow what the board holds and the time given.
   function goals(letters, size, secs) {

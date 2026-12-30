@@ -761,7 +761,7 @@ function logOf(t, ids, n, golden = () => false) {
 // players: [{ pid, name, cat, total, got }], got being the sceptres they have. done runs when the winner is to be shown.
 function startShow(players, log, l, done, { kind = 'plain', title, maps } = {}) {
   if (kind === 'round') players = players.map(p => ({ ...p, total: log.reduce((s, x) => s + gain(x, p.pid), 0) })); // a round is counted from zero
-  const list = Core.revealOrder(log), pace = Core.revealPace(list.length, { round: 24, last: 30 }[kind]).map((s, i) => s + [0, .15, .45, .8, 1.2][Math.max(0, Math.min(8, list[i][0].length) - 4)]), // the longer a word, the longer it stays
+  const list = Core.revealOrder(log), pace = Core.revealPace(list.length).map((s, i) => s + [0, .15, .45, .8, 1.2][Math.max(0, Math.min(8, list[i][0].length) - 4)]), // the longer a word, the longer it stays
     secret = kind === 'last', sums = {}, counts = {}, top = Math.max(1, ...players.map(p => p.total));
   players.forEach(p => { counts[p.pid] = 0; sums[p.pid] = p.total - log.reduce((s, x) => s + gain(x, p.pid), 0); });
   const names = who => who.map(id => players.find(p => p.pid === id)?.name).filter(Boolean).map(esc).join(', ');

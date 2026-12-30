@@ -62,15 +62,15 @@ const Art = (() => {
 
   /* ---------- Crowns ---------- */
   // Drawn from the middle of the lower edge. The crown gets richer with each win in a row.
-  const crownNames = ['', 'Wool crown', 'Silver crown', 'Golden crown', 'Jewelled crown', 'Royal crown', 'Starry crown', 'Legendary crown'];
-  const crownLevel = wins => Math.max(0, Math.min(7, wins || 0));
+  const crownNames = ['', 'Wool crown', 'Silver crown', 'Golden crown', 'Jewelled crown', 'Royal crown', 'Starry crown', 'Ice crown', 'Fire crown', 'Dragon crown', 'Legendary crown'];
+  const crownLevel = wins => Math.max(0, Math.min(10, wins || 0));
   const twinkle = (x, y, r, i) => `<path class="twinkle" style="--i:${i}" d="M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}Z" fill="#fff"/>`;
-  const glints = { 3: [[-13, -32, 6]], 4: [[13, -36, 7], [-29, -26, 6]], 5: [[0, -48, 9], [-22, -24, 6]], 6: [[2, -50, 10], [-29, -36, 6], [25, -20, 6]], 7: [[-30, -38, 8], [2, -52, 11], [28, -30, 7]] };
+  const glints = { 3: [[-13, -32, 6]], 4: [[13, -36, 7], [-29, -26, 6]], 5: [[0, -48, 9], [-22, -24, 6]], 6: [[2, -50, 10], [-29, -36, 6], [25, -20, 6]], 7: [[1, -60, 9], [-25, -36, 6], [24, -30, 7]], 8: [[0, -14, 7], [-15, -46, 6], [21, -44, 6]], 9: [[-39, -64, 9], [39, -64, 9], [3, -22, 6]], 10: [[-30, -38, 8], [2, -52, 11], [28, -30, 7]] };
   function crown(wins) {
     const n = crownLevel(wins); if (!n) return '';
-    return `<g class="crownart c${n}">${n === 7 ? `<g class="halo">${part('crowns', 'halo')}</g>` : ''}${part('crowns', 'c' + n)}${(glints[n] || []).map((g, i) => twinkle(...g, i)).join('')}</g>`;
+    return `<g class="crownart c${n}">${n === 10 ? `<g class="halo">${part('crowns', 'halo')}</g>` : ''}${part('crowns', 'c' + n)}${(glints[n] || []).map((g, i) => twinkle(...g, i)).join('')}</g>`;
   }
-  const hatSize = wins => .84 + Math.min(6, crownLevel(wins)) * .035;
+  const hatSize = wins => [.84, .86, .89, .91, .93, .96, .98, .96, .92, .87, 1.04][crownLevel(wins)]; // the tallest ones are held back, to stay clear of the ribbon above the podium
   const hat = wins => `<g class="hat" transform="translate(60 27) scale(${hatSize(wins).toFixed(3)})">${crown(wins)}</g>`; // the crown where it sits on a cat
   // Cut close to each crown, since they differ in height, so it sits in the middle of a line. The one that flies keeps the crown's own origin.
   const sceptre = head => `<svg class="sceptre" viewBox="${head ? '10 4 90 96' : '0 0 110 244'}" aria-hidden="true"><image href="sceptre.webp" width="110" height="244"/></svg>`;
