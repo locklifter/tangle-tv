@@ -227,7 +227,7 @@ const Core = (() => {
   // Seconds each word gets: time to read the first ones, a steady middle that goes faster when the list is long, and a
   // little suspense for the last three.
   function revealPace(n, most = 55) {
-    const end = [1.2, 1.4, 1.6].slice(Math.max(0, 3 - n)), rest = n - end.length, start = Math.min(8, rest), mid = Math.min(.8, Math.max(most < 55 ? .15 : .2, (most - 4.2 - start * .8) / Math.max(1, rest - start)));
+    const end = [1.2, 1.4, 1.6].slice(Math.max(0, 3 - n)), rest = n - end.length, start = Math.min(8, rest), mid = Math.min(.8, Math.max(.7, (most - 4.2 - start * .8) / Math.max(1, rest - start))); // never under .7 s: everybody must have time to read
     return [...Array.from({ length: rest }, (_, i) => i < 4 ? .9 : i < 8 ? .9 + (mid - .9) * (i - 3) / 5 : mid), ...end];
   }
   // The scores that earn one, two and three stars for one player. They follow what the board holds and the time given.
