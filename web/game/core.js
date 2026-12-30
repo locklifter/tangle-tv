@@ -222,7 +222,8 @@ const Core = (() => {
   }
   // The words of a party for the big reveal: [word, who found it, worth, round, language]. Small words come first, so the
   // lead can change until the end.
-  const revealOrder = log => [...log].sort((a, b) => a[2] - b[2] || b[1].length - a[1].length || a[3] - b[3] || (a[0] < b[0] ? -1 : 1));
+  // In a party the shared words come first, and those that only one player found are kept for the end.
+  const revealOrder = log => [...log].sort((a, b) => (a[1].length < 2) - (b[1].length < 2) || a[2] - b[2] || b[1].length - a[1].length || a[3] - b[3] || (a[0] < b[0] ? -1 : 1));
   // Seconds each word gets: time to read the first ones, a steady middle that goes faster when the list is long, and a
   // little suspense for the last three.
   function revealPace(n, most = 55) {
