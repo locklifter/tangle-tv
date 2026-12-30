@@ -11,6 +11,9 @@ const Shop = (() => {
     { id: 'h13', slot: 0, n: 13, name: 'Frog hat', price: 800 }, { id: 'h14', slot: 0, n: 14, name: 'Crown of leaves', price: 1200 }, { id: 'g9', slot: 1, n: 9, name: 'Aviator glasses', price: 1500 },
     { id: 'n11', slot: 2, n: 11, name: 'Giant bow', price: 700 }, { id: 'n12', slot: 2, n: 12, name: 'Backpack', price: 2000 }, { id: 'h15', slot: 0, n: 15, name: 'Halo', price: 4000 },
     { id: 's1', slot: 3, n: 1, name: 'Striped', price: 1000 }, { id: 's2', slot: 3, n: 2, name: 'Polka dots', price: 1500 }, { id: 's3', slot: 3, n: 3, name: 'Rainbow', price: 4000 }, { id: 's4', slot: 3, n: 4, name: 'Golden', price: 8000 },
+    // rx: a reaction (see emote.js)
+    { id: 'r1', rx: 'clap', name: 'Bravo', price: 600 }, { id: 'r2', rx: 'nap', name: 'Nap', price: 600 }, { id: 'r3', rx: 'hmm', name: 'Hmm…', price: 900 }, { id: 'r4', rx: 'oops', name: 'Oops', price: 900 }, { id: 'r5', rx: 'flood', name: 'Flood', price: 1500 },
+    { id: 'r6', rx: 'kiss', name: 'Big kiss', price: 1800 }, { id: 'r7', rx: 'party', name: 'Party time', price: 2200 }, { id: 'r8', rx: 'fire', name: 'On fire', price: 3000 }, { id: 'r9', rx: 'rocket', name: 'Rocket', price: 4500 }, { id: 'r10', rx: 'king', name: 'Majesty', price: 6000 },
     { id: 't1', slot: 4, n: 1, name: 'Fairy lights', price: 2500 }, { id: 't2', slot: 4, n: 2, name: 'Starry', price: 3500 },
   ];
   const item = id => items.find(x => x.id === id);

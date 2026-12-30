@@ -190,7 +190,7 @@ const Art = (() => {
   const choice = Local.get('light', 'auto'), hour = new Date().getHours(), first = choice === 'day' || (choice !== 'night' && hour >= 7 && hour < 19) ? 'day' : 'night'; // the light the game opens in
   const ready = Promise.all(['yarn', 'paws', 'faces', 'cat0', 'cat8', 'tiles-' + first, 'tray4' + first[0], 'logo', 'balls', 'bits', `room-${first}-${innerHeight > innerWidth ? 'tall' : 'wide'}`].map(n => load(n + '.webp')));
   // The rest follows while people read the first screen.
-  ready.then(() => { for (const n of ['cat1', 'cat2', 'cat3', 'cat4', 'cat5', 'cat6', 'cat7', 'cat9', 'cat10', 'cat11', 'cat12', 'cat13', 'cat14', 'cat15', 'cat16', 'cat17', 'wear', 'season', 'crowns', 'sceptre', 'fight', 'tiles-day', 'tray4d', 'tiles-night', 'tray4n', 'tray5n', 'curtain-day', 'curtain-night']) load(n + '.webp'); })
+  ready.then(() => { for (const n of ['cat1', 'cat2', 'cat3', 'cat4', 'cat5', 'cat6', 'cat7', 'cat9', 'cat10', 'cat11', 'cat12', 'cat13', 'cat14', 'cat15', 'cat16', 'cat17', 'wear', 'season', 'crowns', 'sceptre', 'fight', 'rx', 'tiles-day', 'tray4d', 'tiles-night', 'tray4n', 'tray5n', 'curtain-day', 'curtain-night']) load(n + '.webp'); })
     // Last, one after the other, what only the shop sells.
     .then(async () => { for (const n of ['button', 'wear2', 'paws2', 'cat18', 'cat19', 'cat20', 'cat21', 'spool-stripe', 'spool-dots', 'spool-rainbow', 'spool-gold', 'rim-gold', 'yarn2']) await load(n + '.webp'); });
   // Small drawings for the modes, the tabs and the options, in the colours of the game.
