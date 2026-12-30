@@ -690,11 +690,11 @@ function passRound() {
   Core.use(langOf(pass)); view = 'pass-round'; scene('party', 'lobby');
   if (!pass.scored) {
     const t = Core.tally(pass.players.map(p => p.words), pass.letters, pass.size, false);
-    pass.players.forEach((p, i) => { p.total += t.players[i].score; p.found = t.players[i].words.length; });
+    pass.players.forEach((p, i) => { p.total += t.players[i].score; });
     (pass.log ||= []).push(...logOf(t, pass.players.map((_, i) => 'p' + i), pass.n)); pass.scored = true; Local.set('pass', pass);
   }
   app.innerHTML = `<div class="stack center"><h1 class="slam">${T('Round over')}</h1><p>${T('Scores stay secret until the big reveal.')}</p>${between([...new Set(pass.players.flatMap(p => p.words))], pass.letters, pass.size)}
-    <div class="crowd">${pass.players.map(p => `<div>${Art.cat(p.cat, 'idle', Core.winsInARow(tables(), p.name))}<b>${esc(p.name)}</b><br>${plural(p.found, 'word')}</div>`).join('')}</div><div class="row"><button class="btn hot" data-act="pass-again">${T('Next round')}</button><button class="btn" data-act="pass-end">${T('Reveal the scores')}</button></div></div>`;
+    <div class="crowd">${pass.players.map(p => `<div>${Art.cat(p.cat, 'idle', Core.winsInARow(tables(), p.name))}<b>${esc(p.name)}</b></div>`).join('')}</div><div class="row"><button class="btn hot" data-act="pass-again">${T('Next round')}</button><button class="btn" data-act="pass-end">${T('Reveal the scores')}</button></div></div>`;
 }
 const passRows = () => pass.players.map((p, i) => ({ pid: 'p' + i, name: p.name, total: p.total, cat: p.cat, n: countWords(pass.log, 'p' + i), wore: pass.wore?.[i] ?? Core.winsInARow(tables(), p.name) }));
 function passReveal() {
@@ -1098,7 +1098,7 @@ function hostScore() {
   const au = golden(id => duel(h) ? h.seats.filter(p => 't' + sideOf(h, p) === id) : [id]); t.players.forEach((x, i) => { x.score += x.words.reduce((s, w) => s + (au(ids[i], w) && t.value[w] ? Core.points(w) : 0), 0); });
   h.seats.forEach((p, i) => { h.res[p] = { score: t.players[duel(h) ? sideOf(h, p) : i].score, n: mine(p).length }; });
   ids.forEach((id, i) => { h.totals[id] = (h.totals[id] || 0) + t.players[i].score; });
-  h.awards = cast.awards(h.seats.map(p => ({ pid: p, words: mine(p) })), h.secs);
+  h.awards = cast.awards(h.seats.map(p => ({ pid: p, words: mine(p) })), h.secs, h.round >= h.rounds);
   h.dup = t.shared;
   (h.log ||= []).push(...logOf(t, ids, h.round, au));
   party.valid = t.players.map(p => p.words);
@@ -1302,8 +1302,9 @@ function hostPaint() {
   if (h.coop && h.phase === 'play' && $('.cowrap') && $('.cowrap').dataset.have !== String(h.have)) { $('.cowrap').dataset.have = h.have; $('.cowrap').innerHTML = Coop.bar(h.have, h.goal); Fx.anim($('.cowrap'), [{ transform: 'scale(1.06)' }, { transform: 'none' }], { duration: 260 }); }
   if (h.special === 'fight') paintBadges();
   if (!tick && !show) cast.mill(h.phase);
+  const counted = h.coop || (h.told || []).includes(h.round); // how many words each player has is a secret until the round has been counted
   app.querySelectorAll('.seat[data-pid]').forEach(el => {
-    const on = here.has(el.dataset.pid), n = (party.words[el.dataset.pid] || []).length, t = !on && h.phase !== 'results' ? T('Away') : h.phase === 'play' ? plural(n, 'word') : on && VERSION && ['lobby', 'results'].includes(h.phase) && el.dataset.pid !== me.pid && here.get(el.dataset.pid).v !== VERSION ? T('Reopen Tangle!') : h.phase === 'lobby' ? T('Ready') : h.phase === 'results' ? plural(h.res[el.dataset.pid]?.n || 0, 'word') : '';
+    const on = here.has(el.dataset.pid), n = (party.words[el.dataset.pid] || []).length, t = !on && h.phase !== 'results' ? T('Away') : h.phase === 'play' ? counted ? plural(n, 'word') : '' : on && VERSION && ['lobby', 'results'].includes(h.phase) && el.dataset.pid !== me.pid && here.get(el.dataset.pid).v !== VERSION ? T('Reopen Tangle!') : h.phase === 'lobby' ? T('Ready') : h.phase === 'results' && counted ? plural(h.res[el.dataset.pid]?.n || 0, 'word') : '';
     el.classList.toggle('away', !on); if ($('.n', el).textContent !== t) $('.n', el).textContent = t;
   });
 }
