@@ -1,0 +1,45 @@
+/* The places behind the game, the paws of the companions and the curtain. */
+/* Moving places: every piece is a picture of its own, and only slides, turns or fades */
+.m-yawn,.m-nervous{display:none}[data-mood=yawn] .m-yawn,[data-mood=nervous] .m-nervous{display:inline}
+.alive{position:absolute;left:50%;bottom:0;transform:translateX(-50%);aspect-ratio:16/9;width:max(100vw,177.78vh)}.alive.tall{aspect-ratio:1000/1875;width:max(100vw,53.34vh)}
+.alive .lay{position:absolute;inset:0}.alive :is(img,i,svg,.sail,.ship,.pane){position:absolute;display:block}.alive :is(.sail,.ship){inset:0}
+.alive .shoot{border-radius:9px;opacity:0;background:linear-gradient(90deg,transparent,#fff8dc);rotate:145deg}
+.alive .spark{width:11px;height:11px;border-radius:50%;background:radial-gradient(circle,#fffbd0 20%,#ffe27a88 45%,transparent 70%);opacity:.2}.in-forest .spark{width:26px;height:26px}
+.alive .pane{overflow:hidden;clip-path:polygon(0 0,48% 0,48% 47.500%,0 47.500%,0 52.500%,48% 52.500%,48% 80%,52% 80%,52% 0,100% 0,100% 47.500%,52% 47.500%,52% 52.500%,100% 52.500%,100% 80%,0 80%)}
+.alive .flake{width:10px;height:10px;border-radius:50%;background:#fff;top:-6%;opacity:.95}
+.alive .blaze{border-radius:50%;background:radial-gradient(closest-side,#ffb35acc,#ff8a3a55 55%,transparent);mix-blend-mode:screen;opacity:.5}
+@media(prefers-reduced-motion:no-preference){
+  .alive :is(.cloudy,.wave,.sail,.boat,.saturn,.earth,.moon,.ship,.flame,.fire0,.fire1,.fire2,.blaze,.flake,.moth,.spark,.shoot){will-change:transform}
+  .cloudy{animation:a-drift 38s ease-in-out infinite alternate}.cloudy.slow{animation-duration:55s;animation-direction:alternate-reverse}@keyframes a-drift{from{transform:translateX(-70%)}to{transform:translateX(120%)}}
+  .wave{animation:a-wave 5.200s ease-in-out infinite alternate}.wave1{animation-duration:4.300s;animation-delay:-2s}.wave2{animation-duration:5.800s;animation-delay:-3s}.wave3{animation-duration:4.700s;animation-delay:-1s}@keyframes a-wave{from{transform:translate(-1.300%,3%)}to{transform:translate(1.300%,-4%)}}
+  .sail{animation:a-sail 46s ease-in-out infinite alternate}@keyframes a-sail{from{transform:translateX(-20%)}to{transform:translateX(9%)}}.boat{transform-origin:50% 90%;animation:a-boat 3.600s ease-in-out infinite alternate}@keyframes a-boat{from{transform:rotate(-4deg) translateY(2%)}to{transform:rotate(4deg) translateY(-3%)}}
+  .saturn{animation:a-float 9s ease-in-out infinite alternate}.earth{animation:a-float 7s ease-in-out infinite alternate-reverse}.moon{animation:a-float 5s ease-in-out infinite alternate}@keyframes a-float{from{transform:translateY(-5%) rotate(-4deg)}to{transform:translateY(7%) rotate(5deg)}}
+  .ship{animation:a-ship 11s ease-in-out infinite alternate}@keyframes a-ship{from{transform:translate(-1.500%,2.500%)}50%{transform:translate(1%,.5%)}to{transform:translate(2.500%,-3.500%)}}.flame{transform-origin:72% 0;animation:a-flame .22s linear infinite alternate}@keyframes a-flame{from{transform:scale(.94,.86)}to{transform:scale(1.050,1.120)}}
+  .fire0,.fire1,.fire2{transform-origin:50% 100%;animation:a-fire .9s ease-in-out infinite alternate}.fire1{animation-duration:.7s;animation-delay:-.3s}.fire2{animation-duration:.5s;animation-delay:-.2s}@keyframes a-fire{from{transform:scale(1.040,.9) skewX(-4deg)}to{transform:scale(.95,1.130) skewX(5deg)}}
+  .blaze{animation:a-blaze 1.300s ease-in-out infinite alternate}@keyframes a-blaze{from{opacity:.35;transform:scale(.94)}60%{opacity:.7}to{opacity:.5;transform:scale(1.060)}}
+  .flake{animation:a-snow calc(6s + var(--i)*.5s) linear calc(var(--i)*-1.700s) infinite}@keyframes a-snow{from{transform:translate(0,0)}50%{transform:translate(26px,24vh)}to{transform:translate(-8px,48vh)}}
+  .moth{animation:a-moth calc(13s + var(--i)*4s) ease-in-out calc(var(--i)*-5s) infinite}@keyframes a-moth{0%,to{transform:none}20%{transform:translate(90%,-110%) rotate(14deg)}45%{transform:translate(220%,-30%) rotate(-10deg)}70%{transform:translate(120%,70%) rotate(12deg)}}
+  .spark{animation:a-spark calc(5s + var(--i)*.7s) ease-in-out calc(var(--i)*-1.300s) infinite}@keyframes a-spark{0%,to{opacity:0;transform:none}25%{opacity:1}50%{opacity:.25;transform:translate(40px,-46px)}75%{opacity:1;transform:translate(-14px,-70px)}}.in-space .spark{animation-name:a-blink}@keyframes a-blink{0%,to{opacity:.15;transform:scale(.6)}50%{opacity:1;transform:scale(1.500)}}
+  .shoot{animation:a-shoot 14s linear infinite}.shoot.b{animation-duration:23s;animation-delay:-9s}@keyframes a-shoot{0%,91%{opacity:0;transform:translateX(-260%)}93%{opacity:1}97%,to{opacity:0;transform:translateX(160%)}}
+}
+.calm .alive *{animation:none!important}[data-scene=day] .alive .night,[data-scene]:not([data-scene=day]) .alive .day{visibility:hidden;transition:opacity .8s,visibility 0s .8s}
+/* Paws */
+.paws{display:none}.cat[data-paws] .paws{display:inline}.paw{transform:translate(60px,96px)}
+[data-paws=yawn] .l,[data-paws=think] .l,[data-paws=scratch] .l{display:none}
+[data-paws=yawn] .r{transform:translate(72px,90px) rotate(-14deg)}[data-paws=think] .r{transform:translate(74px,96px) rotate(-20deg)}[data-paws=scratch] .r{transform:translate(104px,44px) rotate(-14deg)}
+[data-paws=clap] .l{transform:translate(38px,104px) rotate(16deg)}[data-paws=clap] .r{transform:translate(82px,104px) rotate(-16deg)}
+[data-paws=bite] .l{transform:translate(47px,93px) rotate(12deg)}[data-paws=bite] .r{transform:translate(73px,93px) rotate(-12deg)}
+[data-paws=hope] .l{transform:translate(51px,100px) rotate(8deg)}[data-paws=hope] .r{transform:translate(69px,100px) rotate(-8deg)}
+[data-paws=hide] .l{transform:translate(36px,68px) rotate(6deg)}[data-paws=hide] .r{transform:translate(84px,68px) rotate(-6deg)}
+@media(prefers-reduced-motion:no-preference){
+  [data-paws=yawn] .r{animation:p-yawn 1.900s ease-in-out both}@keyframes p-yawn{0%,to{transform:translate(82px,126px) rotate(-14deg)}25%,75%{transform:translate(70px,89px) rotate(-14deg)}}
+  [data-paws=think] .r{animation:p-think 2.300s ease-in-out both}@keyframes p-think{0%,to{transform:translate(84px,128px) rotate(-20deg)}18%,50%,82%{transform:translate(74px,97px) rotate(-20deg)}34%,66%{transform:translate(72px,93px) rotate(-16deg)}}
+  [data-paws=scratch] .r{animation:p-in .2s ease-out,p-scratch .17s ease-in-out .2s 8 alternate}@keyframes p-scratch{from{transform:translate(105px,48px) rotate(-10deg)}to{transform:translate(98px,36px) rotate(-22deg)}}@keyframes p-in{from{transform:translate(100px,120px)}}
+  [data-paws=clap] .l{animation:p-clapl .17s ease-in infinite alternate}[data-paws=clap] .r{animation:p-clapr .17s ease-in infinite alternate}@keyframes p-clapl{to{transform:translate(51px,97px) rotate(24deg)}}@keyframes p-clapr{to{transform:translate(69px,97px) rotate(-24deg)}}
+  [data-paws=bite] .paw,[data-paws=hope] .paw{animation:p-shake .11s linear infinite alternate}@keyframes p-shake{to{translate:0 3px}}
+  [data-paws=hide] .l{animation:p-hidel 1.900s ease-in-out both}[data-paws=hide] .r{animation:p-hider 1.900s ease-in-out both}@keyframes p-hidel{0%,to{transform:translate(30px,124px)}18%,55%{transform:translate(37px,66px) rotate(6deg)}72%,86%{transform:translate(34px,84px) rotate(2deg)}}@keyframes p-hider{0%,to{transform:translate(90px,124px)}18%,86%{transform:translate(83px,66px) rotate(-6deg)}}
+}
+/* The curtain between two big moments */
+#drapes{position:fixed;inset:0;z-index:40;pointer-events:none;overflow:hidden}#drapes .before{position:absolute;margin:0;z-index:0}#app.behind{opacity:0}
+#drapes .half{position:absolute;z-index:2;top:-2%;bottom:-2%;left:0;width:calc(50vw + 7.500vh);background:url(curtain-day.webp) 100% 50%/auto 100% no-repeat;will-change:transform;transform:translateX(-104%)}#drapes .half.r{left:auto;right:0;rotate:y 180deg;transform:translateX(-104%)}
+[data-scene=night] #drapes .half,[data-scene=party] #drapes .half{background-image:url(curtain-night.webp)}

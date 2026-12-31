@@ -7,7 +7,7 @@ const Core = (() => {
   const plain = s => s.replace(/œ/g, 'oe').replace(/æ/g, 'ae').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   function load(lang, all, easy) {
     const split = s => s.trim().split(s.includes('\r') ? /\r?\n/ : '\n'); let nice = null;
-    // The words as they are written are cut up a little later, so that the first screen does not wait for them (see need in app.js).
+    // The words as they are written are cut up a little later, so that the first screen does not wait for them (see need in state.js).
     lists[lang] = { words: split(lang === 'fr' ? plain(all) : all), get nice() { return lang === 'fr' ? nice ||= split(all) : null; }, common: split(easy) };
     if (!at) use(lang);
   }

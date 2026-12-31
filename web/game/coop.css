@@ -1,0 +1,77 @@
+/* Playing together (coop.js). */
+/* Batch 6: coop */
+.shawl{--v:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='10'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M1.5 1.5L5 7M10.5 1.5L7 7' stroke='%23fff' stroke-opacity='.42' stroke-width='3'/%3E%3Cpath d='M0 4L5.6 10M12 4L6.4 10' stroke='%23180a35' stroke-opacity='.34' stroke-width='1.3'/%3E%3C/g%3E%3C/svg%3E");--hz:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='12'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M1.5 1.5L7 5M1.5 10.5L7 7' stroke='%23fff' stroke-opacity='.42' stroke-width='3'/%3E%3Cpath d='M4 0L10 5.6M4 12L10 6.4' stroke='%23180a35' stroke-opacity='.34' stroke-width='1.3'/%3E%3C/g%3E%3C/svg%3E");position:relative;box-sizing:border-box;height:42px;width:calc(100% - 28px);margin-inline:14px}
+.shawl .knit{display:flex;width:var(--p);height:100%;transform-origin:0 0;position:relative;z-index:1}
+.seg1{position:relative;box-sizing:border-box;flex:1 1 0;min-width:0;min-height:0;display:grid;place-items:center;container-type:size;background:var(--hz) var(--c);box-shadow:inset 0 3px 0 #ffffff59,inset 0 -5px 0 #180a3547,0 5px 0 #180f3c}
+.seg1+.seg1{border-left:3px dashed #fff3dc}
+.seg1:first-child{border-radius:9px 0 0 9px}.shawl:not(.open) .seg1:last-child{border-radius:0 9px 9px 0}.shawl:not(.open) .seg1:only-child{border-radius:9px}
+.seg1 span{display:block;width:min(58px,100cqw + 4px);margin-top:-30px;filter:drop-shadow(0 2px 0 #180f3c88)}.seg1 span svg{display:block;width:100%;height:auto}
+@container (max-width:21px){.wide .seg1 span{display:none}}
+.shawl::before,.shawl::after{content:'';position:absolute;top:3px;bottom:3px;width:15px;background:repeating-linear-gradient(#0000 0 2px,var(--f1) 2px 7px)}
+.shawl::before{left:-13px;border-radius:6px 0 0 6px}.shawl::after{right:-13px;--f1:var(--f2);border-radius:0 6px 6px 0}
+.shawl.open::after{inset:0;width:auto;background:#1c1145b0;border:3px dashed #cdbcff;border-radius:9px}
+.cotally{font:400 24px/1 var(--round);color:#fff;-webkit-text-stroke:5px #2a1c4d;paint-order:stroke fill;white-space:nowrap;text-shadow:none}
+.cotally b{font-weight:400;font-size:1.35em;color:#ffd45c}
+.hang .cowrap{display:grid;justify-items:center;gap:10px}
+@media(min-width:761px){
+.at-play .stage .colevel.hang{margin-top:6.3vh;font-size:16px;gap:9px;width:auto}
+.hang .lives svg{width:6.3vh;height:6.3vh}
+.shawl.down{width:12.2vh;height:34.8vh;margin:7px 14px 0}
+.down .knit{flex-direction:column;width:100%;height:var(--p)}
+.down .seg1.seg1{background:var(--v) var(--c);border-left:0;border-radius:0;box-shadow:inset 4px 0 0 #ffffff40,inset -4px 0 0 #180a3547}
+.down .seg1+.seg1{border-top:3px dashed #fff3dc}
+.shawl.down:not(.open) .seg1.seg1:last-child{border-radius:0 0 10px 10px}
+.down .seg1 span{margin:0;width:min(6.9vh,100cqh*1.15)}
+.down .seg1:first-child span{margin-top:min(5px,8cqh)}
+@container (max-height:15px){.down .seg1 span{display:none}}
+.shawl.down::before{z-index:2;left:-14px;right:-14px;width:auto;top:-7px;bottom:auto;height:11px;border-radius:6px;background:#f0c98f;box-shadow:0 3px 0 #a8743d}
+.shawl.down::after{display:none}.shawl.down.open::after{display:block;border-top:0;border-radius:0 0 10px 10px}
+/* five players and more sit in two rows: the scarf hangs beside the balls of wool */
+.at-play .stage .colevel.hang.slim{grid-template-columns:auto auto;align-items:start;justify-content:center;gap:6px 18px}
+.slim .cowrap{display:contents}
+.slim .shawl.down{grid-area:1/1/3/2;width:8.6vh;height:33vh;margin-inline:0}.slim .lives{grid-area:1/2;margin-top:4.6vh}.slim .cotally{grid-area:2/2}
+.slim .lives svg{width:4.6vh;height:4.6vh}.slim .down .seg1 span{width:min(5.6vh,100cqh*1.15)}
+.shawl.down.down .seg1:first-child{border-radius:0}
+.at-play:has(.hang) .couch.wings .seat .n{font:400 20px/1 var(--round);margin-top:4px;color:#fff}
+.at-play:has(.hang) .seat .n small{display:block;font:800 14px/1.2 Nunito,sans-serif;-webkit-text-stroke:4px #2a1c4d;paint-order:stroke fill}
+.at-play:has(.slim) .couch.wings .seat .n{font-size:16px}.at-play:has(.slim) .seat .n small{display:inline;margin-left:6px}
+/* The end of a level */
+.coopend.wrapup{max-width:none;gap:32px;align-items:start}
+.coopend .stack{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:14px;text-align:center}
+.coopend .stack>:not(h1,.colevel){grid-column:1/-1}
+.coopend.coopend.coopend h1.slam:not(.logo):not(.huge1){margin:0!important;max-width:none;white-space:nowrap}
+.coopend .colevel{display:flex;align-items:center;justify-content:flex-end;gap:20px;padding-right:44px;box-sizing:border-box;width:auto}
+.coopend .shawl{margin-top:24px}
+.coopend .row.row{flex-wrap:nowrap;justify-content:space-between;width:100%}
+}
+.coparts{list-style:none;margin:0;padding:0;width:100%;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:12px}
+.coparts li{min-width:0;background:url(felt.webp) 0 0/256px #30225f;background-blend-mode:multiply;border-radius:16px;box-shadow:inset 0 0 0 3px var(--c),0 5px 0 #180f3c;padding:9px 8px 10px;text-align:center;color:#fff}
+.coparts li>b{display:block;font:400 18px/1.1 var(--round);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.coparts div{font:800 16px/1 Nunito,sans-serif;margin:3px 0 5px;display:flex;flex-wrap:wrap;gap:0 12px;justify-content:center;align-items:baseline;white-space:nowrap}
+.coparts strong{font:400 30px/1 var(--round);color:#ffd45c}
+.tv .coparts p.p,.tv .coparts p{margin:0;padding:0;background:none;font:700 14px/1.2 Nunito,sans-serif;color:#e9defd!important;text-shadow:none}
+.coparts em{display:block;font:400 17px/1.15 var(--round);color:#fff}
+.coparts.many{gap:9px 10px}.coparts.many li{padding:7px 8px 8px}.coparts.many li>b{font-size:16px}.coparts.many div{margin:2px 0 0;font-size:14px;gap:0 8px}.coparts.many strong{font-size:23px}
+@media(prefers-reduced-motion:no-preference){.coparts li{animation:hop .4s calc(.5s + var(--i)*.12s) cubic-bezier(.3,1.7,.5,1) backwards}}
+@media(max-width:760px){.coparts{grid-template-columns:repeat(2,minmax(0,1fr))}.coopend .shawl{margin-top:26px}}
+/* The same on the phone */
+.mypart .grow>p.p,.mypart .grow>p{display:flex;gap:0 18px;align-items:baseline;flex-wrap:wrap;font:800 19px/1 Nunito,sans-serif;margin:8px 0}
+.mypart .grow strong{font:400 40px/1 var(--round);color:#ffd45c}
+.mypart .lives{display:flex;margin-top:8px}.mypart .lives svg{width:32px;height:32px}
+.coall{flex:0 0 100%;min-width:0;box-sizing:border-box;border-top:2px dashed #9b86e6;padding-top:12px}
+.cohead{display:flex;align-items:center;justify-content:space-between;gap:10px}.cohead h3{margin:0;font-size:20px}
+.coall .shawl{margin-block:26px 12px;height:36px}.coall .seg1 span{width:min(48px,100cqw + 4px);margin-top:-26px}
+.comini{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:8px;text-align:center}
+.comini li{min-width:0;border-top:5px solid var(--c);border-radius:5px;padding-top:5px}
+.comini b{display:block;font:400 17px/1.2 var(--round);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.comini span{display:block;font:400 20px/1.2 var(--round);color:#ffd45c}.comini small{font:700 14px/1.2 Nunito,sans-serif}
+.mypart .btn.hot{flex:0 0 100%;width:100%;max-width:none}
+.comini b.longname{font-size:13px;line-height:20px}
+.coopend .stack:has(.many){gap:11px}.coopend .stack:has(.many) .shawl{margin-top:22px}
+/* By day the panels are light */
+body[data-scene=day] :is(.mypart .grow strong,.comini span){color:#a85205}
+body[data-scene=day] .coparts li{background-color:#fffaf0;color:#24414d;box-shadow:inset 0 0 0 3px var(--c),0 5px 0 #d9c19b}
+body[data-scene=day] .coparts strong{color:#a85205}body[data-scene=day] .coparts em{color:#24414d}body[data-scene=day] .tv .coparts p{color:#4a626b!important}
+@media(max-width:760px) and (max-height:640px){.mypart .grow>p{margin:3px 0}.mypart .grow strong{font-size:32px}.mypart .grow .coins{margin-top:3px}.mypart .lives{margin-top:4px}.mypart .lives svg{width:25px;height:25px}.coall{padding-top:7px}.coall .shawl{margin-block:22px 9px;height:32px}.mypart .btn.hot.hot{padding-block:11px 14px!important}}
+@media(orientation:landscape) and (max-height:500px){.mypart .grow{flex:0 1 auto}.coall{flex:1 1 45%;border-top:0;border-left:2px dashed #9b86e6;padding:0 0 0 16px}}
+@media(min-width:761px){.coopend .stack:has(.many):has(>p){gap:7px}}
+@media(max-width:359px){.comini b{font-size:14px;line-height:20px}.comini b.longname{font-size:11.5px}}

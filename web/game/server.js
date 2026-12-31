@@ -9,27 +9,29 @@ const port = Number(process.env.PORT) || 4646;
 const lan = Object.values(os.networkInterfaces()).flat().filter(a => a.family === 'IPv4' && !a.internal).map(a => a.address);
 const home = lan.find(a => a.startsWith('192.168.')) || lan.find(a => a.startsWith('10.')) || lan[0] || 'localhost';
 const url = (process.env.PUBLIC_URL || `http://${home}:${port}`).replace(/\/$/, '') + '/';
-const types = { 'index.html': 'text/html', 'style.css': 'text/css', 'extras.css': 'text/css', 'core.js': 'text/javascript', 'net.js': 'text/javascript', 'app.js': 'text/javascript', 'lang.js': 'text/javascript', 'art.js': 'text/javascript', 'sprites.js': 'text/javascript', 'audio.js': 'text/javascript', 'sounds.js': 'text/javascript', 'fx.js': 'text/javascript', 'live.js': 'text/javascript', 'wear.js': 'text/javascript', 'shop.js': 'text/javascript', 'emote.js': 'text/javascript', 'family.js': 'text/javascript', 'stats.js': 'text/javascript', 'quest.js': 'text/javascript', 'coop.js': 'text/javascript', 'brag.js': 'text/javascript', 'fight.js': 'text/javascript', 'sew.js': 'text/javascript', 'remote.js': 'text/javascript', 'lilita.woff2': 'font/woff2', 'nunito.woff2': 'font/woff2', 'qrcode.js': 'text/javascript', 'words.txt': 'text/plain', 'common.txt': 'text/plain', 'words.fr.txt': 'text/plain', 'common.fr.txt': 'text/plain' };
+const types = { 'index.html': 'text/html', 'lilita.woff2': 'font/woff2', 'nunito.woff2': 'font/woff2', 'words.txt': 'text/plain', 'common.txt': 'text/plain', 'words.fr.txt': 'text/plain', 'common.fr.txt': 'text/plain' };
+const joined = require('./join.js')(__dirname), read = f => f in joined.files ? Buffer.from(joined.files[f]) : fs.readFileSync(path.join(__dirname, f));
+const inside = ['server.js', 'saves.js', 'join.js', 'sw.js', ...joined.parts]; // never sent under their own name
 const pictures = fs.readdirSync(__dirname).filter(f => f.endsWith('.webp'));
+for (const f of [...Object.keys(joined.files), ...fs.readdirSync(__dirname)].filter(f => /\.(js|css)$/.test(f) && !inside.includes(f))) types[f] = f.endsWith('.js') ? 'text/javascript' : 'text/css';
 for (const f of pictures) types[f] = 'image/webp';
 for (const f of fs.readdirSync(__dirname).filter(f => f.endsWith('.mp3'))) types[f] = 'audio/mpeg';
 for (const f of fs.readdirSync(__dirname).filter(f => /^def-[a-z-]+\.json$/.test(f))) types[f] = 'application/json'; // the meanings of the words
 types['def-licences.txt'] = 'text/plain'; types['shouts-licences.txt'] = 'text/plain';
 types['icon-192.png'] = types['icon-512.png'] = types['icon-mask.png'] = types['icon-apple.png'] = 'image/png';
-types['pwa.js'] = 'text/javascript';
 types.tv = 'text/html';
 const saves = require('./saves.js')(process.env.DATA_DIR, process.env.TANGLE_DAY ? () => process.env.TANGLE_DAY : undefined);
 const keeps = saves && { saves: true, ...(process.env.TANGLE_SHOP_OPENS && { opens: Number(process.env.TANGLE_SHOP_OPENS) }) }; // TANGLE_SHOP_OPENS moves the opening of the shop, for tests
 const files = {}, marks = {};
 const hash = b => crypto.createHash('sha256').update(b).digest('hex').slice(0, 16);
 // The version of the game. Every page tells it, so that a party notices a phone that still runs an older one.
-const v = hash(Object.keys(types).filter(f => /\.(js|css)$|^index/.test(f) && fs.existsSync(path.join(__dirname, f))).sort().map(f => hash(fs.readFileSync(path.join(__dirname, f)))).join()).slice(0, 8);
+const v = hash(Object.keys(types).filter(f => /\.(js|css)$|^index/.test(f)).sort().map(f => hash(read(f))).join()).slice(0, 8);
 // What makes the game an app that can be installed. Browsers only allow it over https (or on the same computer).
 const head = `<link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="icon-apple.png"><link rel="icon" type="image/png" href="icon-192.png"><meta name="theme-color" content="#8fd3b6"><meta name="apple-mobile-web-app-title" content="Tangle"><script src="pwa.js" defer></script>`;
 // The TV app shows this page on the TV and drives it with its remote.
-let tvPage = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8').replace('<!--server-->', () => `<link rel="icon" type="image/png" href="icon-192.png"><script>window.TANGLE_SERVER=${JSON.stringify({ url, v, tv: true, site: true, ...keeps })}</script>`).replace('width=device-width,initial-scale=1', 'width=1280');
+let tvPage = joined.files['index.html'].replace('<!--server-->', () => `<link rel="icon" type="image/png" href="icon-192.png"><script>window.TANGLE_SERVER=${JSON.stringify({ url, v, tv: true, site: true, ...keeps })}</script>`).replace('width=device-width,initial-scale=1', 'width=1280');
 for (const f of Object.keys(types).filter(f => f !== 'tv')) {
-  let body = fs.readFileSync(path.join(__dirname, f));
+  let body = read(f);
   if (f === 'index.html') body = Buffer.from(String(body).replace('<!--server-->', () => `<script>window.TANGLE_SERVER=${JSON.stringify({ url, v, ...keeps })}</script>${head}`));
   if (f === 'index.html') files.tv = zlib.gzipSync(tvPage = Buffer.from(tvPage), { level: 9 }), marks.tv = hash(tvPage);
   files[f] = types[f] === 'application/json' ? null : /^text/.test(types[f]) ? zlib.gzipSync(body, { level: 9 }) : body; marks[f] = hash(body); // meanings are packed when first asked for

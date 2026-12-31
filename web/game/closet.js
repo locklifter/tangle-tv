@@ -1,0 +1,158 @@
+// Showing off, the wardrobe and the page of the shop (its prices are in shop.js).
+/* ---------- Showing off on the big screen ---------- */
+function feats() {
+  const now = party?.g && party.g.phase !== 'final' ? `p-${party.code}-${party.g.t0}-` : null, all = records().filter(r => r.kind !== 'table' && !r.players && !(now && r.id?.startsWith(now)));
+  const days = all.filter(r => r.kind === 'daily').map(r => r.day);
+  return Brag.pick({ records: all, crown: Core.winsInARow(tables(), me.name, me.pid), days: Core.streak(days, today()), stars: Quest.total(), wear: things().filter(x => x.got).length });
+}
+const bragButton = () => party?.g?.big ? `<button class="btn line bragbtn" data-act="brag">${T('Show off on the TV')}</button>` : '';
+function openBrag() { const f = feats(); $('#brag').innerHTML = `<div class="bar"><h2 class="grow">${T('Show off on the TV')}</h2><button class="btn line" data-act="bragdone">${T('Done')}</button></div>${f.length ? `<div class="feats">${Brag.list(f)}</div>` : `<p>${T('Finish a round first, then you’ll have something to show off.')}</p>`}`; $('#brag').hidden = false; }
+let bragAt = 0;
+function showOff(kind) {
+  const f = feats().find(x => x[0] === kind); if (!f || !party || Date.now() - bragAt < 3000) return;
+  bragAt = Date.now(); party.bg1 = [Date.now() % 1e8, ...f]; publishMine(); $('#brag').hidden = true; navigator.vibrate?.([20, 40, 20]); Sound.play('love', me.cat);
+}
+
+/* ---------- The wardrobe ---------- */
+const things = () => Wear.state(records().filter(r => r.kind !== 'table' && !r.players));
+// Takes off what this player's results no longer earn, after the missions change.
+// What was bought stays on until the home server has said what this player owns.
+function tidyLook() {
+  const mine = x => !Store.balance().known || owned(x.id), c = Shop.items.find(x => x.cat === me.cat); if (c && !mine(c)) { me.cat = Art.order[0]; Local.set('me', me); }
+  if (!me.look?.some(Boolean)) return; const got = things().filter(x => x.got), at = (slot, n) => x => x.slot === slot && x.n === n;
+  const look = me.look.map((n, slot) => { const x = Shop.items.find(at(slot, n)); return n && (x ? mine(x) : got.some(at(slot, n))) ? n : 0; }); if (look.join() !== me.look.join()) setLook(look);
+}
+// The thread is for the boards on this device; the TV keeps its own.
+const dyed = () => { if (!Net.tv) Art.dye(me.look?.[4] || 0); };
+function setLook(look) { me.look = look; Local.set('me', me); dyed(); }
+// The wardrobe also holds what was bought. The shop's things are not counted with those that are won by playing.
+const closetThings = () => [...things(), ...Shop.items.filter(x => x.slot !== undefined && owned(x.id)).map(x => ({ ...x, tier: 0, got: true, need: 1, how: 'From the shop' }))];
+const iconOf = x => x.rx ? Emote.icon(x.rx, me.cat, me.look) : x.slot === 3 ? Art.spoolIcon(x.n, Art.at(me.cat).scarf) : x.slot === 4 ? Art.threadIcon(x.n) : Art.wearIcon(x.id);
+// The wardrobe has a tab for each kind of thing. Spools and threads share one.
+let rack = 0;
+const racks = () => [['Hats', [0], () => Art.wearIcon('h1')], ['Glasses', [1], () => Art.wearIcon('g2')], ['Neck', [2], () => Art.wearIcon('n3')], ['Spools', [3, 4], () => Art.spoolIcon(1, Art.at(me.cat).scarf)], ['Reactions', null, () => Art.head(party?.g ? myCat() : me.cat, 'happy')]];
+function drawCloset(m = 'idle') {
+  const all = closetThings(), cat = party?.g ? myCat() : me.cat, tiers = ['', 'Rare', 'Legendary'], tabs = racks().map((r, i) => [...r, i]).filter(r => !r[1] || all.some(x => r[1].includes(x.slot)));
+  if (!tabs.some(r => r[3] === rack)) rack = 0;
+  const thing = (x, slot) => `<button class="tier${x.tier} ${x.got ? 'won' : ''}" data-wear="${x.id}" ${x.got ? `aria-pressed="${me.look?.[slot] === x.n}"` : 'disabled'} aria-label="${x.got ? T(x.name) : T('A surprise')}. ${T(x.how)}${!x.got && x.need > 1 ? `, ${x.now}/${x.need}` : ''}"><span class="onshelf">${iconOf(x)}${x.got ? '' : Art.lock(x.tier)}</span>${x.got ? `<b>${T(x.name)}</b>` : ''}${x.tier ? `<em>${T(tiers[x.tier])}</em>` : ''}<small>${T(x.how)}</small>${x.got || x.need < 2 ? '' : `<i style="--p:${(x.now / x.need).toFixed(2)}"></i><small>${x.now}/${x.need}</small>`}</button>`;
+  $('#closet').innerHTML = `<div class="bar"><h2 class="grow">${T('Wardrobe')}</h2><button class="btn line" data-act="closetdone">${T('Done')}</button></div><div class="mirror">${Art.cat(cat, m, 0, me.look)}</div>
+    <div class="drawer"><div class="racktabs" role="group" aria-label="${T('Wardrobe')}">${tabs.map(([name, , pic, i]) => `<button data-rack="${i}" aria-pressed="${i === rack}">${pic()}<span>${T(name)}</span></button>`).join('')}</div>
+    <div class="racks">${rack === 0 && party?.g?.crowns?.[party.g.seats.indexOf(me.pid)] > 0 ? `<p class="soft">${T('Your crown takes the place of the hat for now.')}</p>` : ''}${rack === 4 ? rxRack() : racks()[rack][1].map(slot => all.some(x => x.slot === slot) ? `${slot === 4 ? `<h3>${T('Thread')}</h3>` : ''}<div class="wearables">${all.filter(x => x.slot === slot).map(x => thing(x, slot)).join('')}</div>` : '').join('')}</div></div>`;
+}
+// Which reactions the phone shows: touch one of the five places, then the reaction that goes there.
+let rxSlot = 0;
+function rxRack() {
+  const five = myRx(), all = [...Emote.free, ...Shop.items.filter(x => x.rx && owned(x.id)).map(x => x.rx)], cat = party?.g ? myCat() : me.cat;
+  return `<p class="soft rxhint">${T(all.length > 5 ? 'Your five for the TV. Touch a place, then the reaction you want there.' : 'Your five for the TV. The shop has more.')}</p><div class="myfive">${five.map((id, i) => `<button data-rxslot="${i}" aria-pressed="${i === rxSlot}" aria-label="${T('Spot {0}', i + 1)}: ${T(Emote.all[id].name)}">${Emote.icon(id, cat, me.look)}</button>`).join('')}</div>
+    <div class="allrx">${all.map(id => `<button data-rxpick="${id}">${Emote.icon(id, cat, me.look)}<b>${T(Emote.all[id].name)}</b><span class="rxslot">${five.includes(id) ? T('Spot {0}', five.indexOf(id) + 1) : '&nbsp;'}</span></button>`).join('')}</div>`;
+}
+function closetAgain() { const at = $('.racks').scrollTop; drawCloset(); $('.racks').scrollTop = at; }
+function rxPut(id) {
+  const five = myRx(), from = five.indexOf(id); if (from >= 0) five[from] = five[rxSlot]; five[rxSlot] = id; me.rx = five; Local.set('me', me); rxSlot = (rxSlot + 1) % 5; closetAgain();
+  const [x, y] = Fx.mid($('.mirror')); Emote.fly(id, x, y + 40, party?.g ? myCat() : me.cat, me.look, true); Sound.play(Emote.all[id].sound || id, me.cat);
+}
+function openCloset() { $('#earned').hidden = true; drawCloset(); $('#closet').hidden = false; document.body.classList.add('dressing'); paintTabs(); }
+const shutCloset = () => { $('#closet').hidden = true; document.body.classList.remove('dressing'); };
+function closeCloset() { shutCloset(); paintTabs(); if (view === 'home') home(); else if (view === 'phone') { party.seen = ''; phoneView(); } }
+function putOn(id) {
+  const x = closetThings().find(x => x.id === id); if (!x?.got) return;
+  const look = wearing(me.look?.[x.slot] === x.n ? { ...x, n: 0 } : x); setLook(look); const at = $('.racks').scrollTop; drawCloset(look[x.slot] ? 'love' : 'idle'); $('.racks').scrollTop = at;
+  Sound.play(look[x.slot] ? 'love' : 'tap', me.cat); if (party) publishMine(); Store.sync?.();
+}
+// The buttons that yesterday's puzzle brought, shown once on the front page. The server pays them the day after.
+const nth = n => lang === 'fr' ? n + (n === 1 ? 'er' : 'e') : n + (['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th');
+function paidDay() {
+  if (view !== 'home' || Net.tv || !$('#prize').hidden) return false;
+  const days = Store.balance().days, seen = Local.get('daysSeen', []), fresh = Object.keys(days).filter(d => !seen.includes(d)).sort(); if (!fresh.length) return false;
+  Local.set('daysSeen', [...seen, ...fresh].slice(-40));
+  const box = $('#earned'), last = days[fresh.at(-1)], sum = fresh.reduce((s, d) => s + days[d].n, 0), day = fresh.at(-1).slice(0, 10);
+  const name = fresh.length > 1 ? T('Your last daily puzzles') : day === Core.dayBefore(today()) ? T('Yesterday’s puzzle') : T('Puzzle of {0}', new Date(day + 'T12:00').toLocaleDateString(locale(), { day: 'numeric', month: 'long' }));
+  box.innerHTML = `${Art.button()}<span class="what"><b>+${plural(sum, 'button')}</b>${name}${fresh.length === 1 && last.of > 1 ? T(': {0} out of {1}', nth(last.place), last.of) : ''}</span>`;
+  box.dataset.act = 'spend'; box.classList.add('paid'); box.hidden = false; clearTimeout(box.timer); Sound.play('love', me.cat);
+  if (!Fx.still.matches) setTimeout(() => { const r = box.getBoundingClientRect(); if (r.width) Fx.burst(r.left + 40, r.top + r.height / 2, 14, ['#ffdf5e', '#fff6c4', '#ff8fc0'], ['star', 'pom'], .7); }, 350);
+  box.timer = setTimeout(() => { box.hidden = true; }, 10000); return true;
+}
+// What the household's places will bring tomorrow.
+const dayPrize = alone => Store.saves ? `<div class="panel dayprize"><h3>${T('To win, given tomorrow')}</h3><ol>${(alone ? [Shop.daily.alone] : Shop.daily.places).map((n, i) => `<li class="p${i + 1}">${alone ? '' : `<em>${nth(i + 1)}</em>`}${Art.button()}<b>${n}</b></li>`).join('')}</ol>${alone ? '' : `<p>${T('And {0} for everyone else', plural(Shop.daily.rest, 'button'))}</p>`}</div>` : '';
+// Says so when something new was earned. The first look at an older player's results counts as one piece of news.
+function earned() {
+  if (Net.tv || (party?.h && !party.playing)) return;
+  if (paidDay()) return;
+  const got = things().filter(x => x.got), seen = Local.get('wearSeen', []), fresh = got.filter(x => !seen.includes(x.id)); if (!fresh.length) return;
+  Local.set('wearSeen', got.map(x => x.id)); const box = $('#earned'); box.dataset.act = 'closet'; box.classList.remove('paid');
+  if (fresh.length < 4) return showPrizes(fresh); // more than that is an older player's results on a new device
+  const strip = view === 'quest-end' && $('#newwear'); // after a journey board there is a place for it in the page, under the buttons
+  if (strip) { strip.innerHTML = `<button class="panel newwear" data-act="closet">${fresh.slice(0, 3).map(x => Art.wearIcon(x.id)).join('')}<span>${T('{0} new accessories', fresh.length)}</span></button>`; Sound.play('love', me.cat); return; }
+  box.innerHTML = `${fresh.slice(0, 3).map(x => `<span class="unlock">${Art.wearIcon(x.id)}${Art.lock(x.tier)}</span>`).join('')}<span class="what"><b>${fresh.length > 1 ? T('{0} new accessories!', fresh.length) : T('New: {0}!', T(fresh[0].name))}</b>${T('Touch to dress up')}</span>`;
+  box.hidden = false; Sound.play('tap', me.cat); clearTimeout(box.timer);
+  setTimeout(() => { if (box.hidden) return; Sound.play('love', me.cat); box.querySelectorAll('.unlock').forEach(u => { const r = u.getBoundingClientRect(); Fx.burst(r.left + r.width / 2, r.top + r.height / 2, 12, ['#ffdf5e', '#fff6c4', '#ff8fc0'], ['star', 'pom'], .7); }); }, Fx.still.matches ? 0 : 900); box.timer = setTimeout(() => { box.hidden = true; }, 8000);
+}
+
+// The great moment: a padlock fills the screen, opens, and the companion wears what it hid.
+let prizes = [];
+const wearing = x => [0, 1, 2, 3, 4].map(i => i === x.slot ? x.n : me.look?.[i] || 0);
+function showPrizes(list) { prizes = list; $('#closet').hidden || shutCloset(); prizeNow(); }
+function prizeNow() {
+  const x = prizes[0], tier = x?.price ? x.price < 6000 ? 1 : 2 : x?.tier, box = $('#prize'); if (!x) { box.hidden = true; box.innerHTML = ''; document.body.classList.remove('prizing'); return; }
+  box.innerHTML = `<div class="rays" aria-hidden="true"></div><p class="kick">${T(x.price ? 'Bought!' : 'A surprise!')}</p><div class="hidden-thing"><div class="shown">${tryOn(x)}</div>${x.price ? `<span class="lock">${Art.button()}</span>` : Art.lock(x.tier)}</div>
+    <div class="told"><h2>${T(x.name)}</h2>${x.tier ? `<em class="tag${x.tier}">${T(['', 'Rare', 'Legendary'][x.tier])}</em>` : ''}<p>✓ ${T(x.price ? 'From the shop' : x.how)}</p><div class="row"><button class="btn" data-act="prizeon">${T(!x.price ? 'Wear it' : x.slot < 3 ? 'Wear it now' : 'Use it now')}</button><button class="btn line" data-act="prizenext">${T(prizes.length > 1 ? 'Next one' : 'Later')}</button></div></div>`;
+  box.className = 'tier' + tier; box.hidden = false; document.body.classList.add('prizing'); Sound.play(x.price ? 'buy' : 'unlock'); navigator.vibrate?.([30, 250, 30, 250, 30]); clearTimeout(box.timer);
+  box.timer = setTimeout(() => {
+    if (box.hidden || prizes[0] !== x) return; box.classList.add('open'); const [a, b] = Fx.mid($('.hidden-thing', box)); navigator.vibrate?.(80);
+    Fx.burst(a, b, 30, ['#ffdf5e', '#fff6c4', '#ff8fc0', '#7ff0e2'], ['star', 'pom'], 1.2); if (tier) { Fx.cannon(-1, 20 * tier); Fx.cannon(1, 20 * tier); } setTimeout(() => { if (prizes[0] === x) { Sound.play('love', me.cat); $('[data-act=prizeon]', box)?.focus({ preventScroll: true }); } }, 700);
+  }, Fx.still.matches ? 0 : 1350);
+}
+function nextPrize(wear) { const x = prizes.shift(); if (wear && x) { if (x.price) use(x, true); else { setLook(wearing(x)); Store.sync?.(); } if (view === 'home' && !prizes.length) home(); } prizeNow(); if (x?.price && view === 'shop') { shop(true); toItem(x.id); } }
+
+/* ---------- The shop ----------
+   Every word earns wool buttons (see shop.js), whatever the game, and they buy companions, accessories, spools and threads. */
+const owned = id => Object.hasOwn(Store.balance().bought, id), much = n => n.toLocaleString(locale());
+// The five reactions on this phone.
+const myRx = () => Emote.five(me.rx, id => Shop.items.some(x => x.rx === id && owned(x.id)));
+const inUse = x => x.rx ? myRx().includes(x.rx) : x.cat === undefined ? me.look?.[x.slot] === x.n : me.cat === x.cat;
+const coins = n => n ? `<div class="coins">${Art.button()}<b>+${plural(n, 'button')}</b></div>` : '';
+// What it looks like on this player's own companion.
+const tryOn = x => x.rx ? Emote.pose(x.rx, me.cat, me.look) : x.cat !== undefined ? Art.cat(x.cat, 'love', 0, me.look) : x.slot === 3 ? `<div class="onspool">${Art.cat(me.cat, 'love', 0, me.look)}${Art.spoolIcon(x.n, Art.at(me.cat).scarf)}</div>` : x.slot === 4 ? Art.threadIcon(x.n) : Art.cat(me.cat, 'love', 0, wearing(x));
+function use(x, on = !inUse(x)) {
+  if (x.rx) { if (on && !inUse(x)) { me.rx = [...myRx().slice(1), x.rx]; Local.set('me', me); } return Emote.fly(x.rx, innerWidth / 2, innerHeight * .62, me.cat, me.look, true), Sound.play(Emote.all[x.rx].sound || x.rx, me.cat); }
+  if (x.cat === undefined) setLook(wearing(on ? x : { ...x, n: 0 }));
+  else { if (on && !inUse(x)) me.was = me.cat; me.cat = on ? x.cat : Art.order.includes(me.was) ? me.was : Art.order[0]; Local.set('me', me); }
+  Sound.play(on ? 'love' : 'tap', me.cat); Store.sync?.();
+}
+// A dot on the tab says that something can be bought now, once for each thing.
+let shopDot = false;
+const within = () => { const b = Store.balance(); return Shop.items.filter(x => !Object.hasOwn(b.bought, x.id) && x.price <= b.left).map(x => x.id); };
+function lookAtPurse() { const seen = Local.get('shopSeen', []); shopDot = within().some(id => !seen.includes(id)); }
+const purseMoved = () => { lookAtPurse(); if (view === 'home') setTimeout(paidDay, 900); if (view === 'shop') shop(true); };
+const toItem = id => $(`[data-item="${id}"]`, app)?.focus({ preventScroll: true });
+function shop(keep) {
+  view = 'shop'; if (keep !== true) { scene('day', 'lobby'); if (Store.saves) Store.sync(); }
+  const b = Store.balance(), seen = Local.get('shopSeen', []), now = within(), had = document.activeElement?.closest?.('[data-item]')?.dataset.item;
+  if (now.some(id => !seen.includes(id))) Local.set('shopSeen', [...new Set([...seen, ...now])]); lookAtPurse();
+  const big = Shop.items.reduce((a, x) => x.price > a.price ? x : a);
+  const card = x => {
+    const mine = Object.hasOwn(b.bought, x.id), on = mine && inUse(x), can = !mine && x.price <= b.left, art = x.cat !== undefined ? Art.cat(x.cat, 'idle').replace('viewBox="0 0 120 140"', `viewBox="${Art.box(x.cat)}"`) : iconOf(x);
+    const low = mine ? `<small>${T(x.rx ? on ? 'one of your five' : 'touch to use' : on ? x.cat !== undefined ? 'your companion' : ['worn now', 'worn now', 'worn now', 'under your companion', 'on your boards'][x.slot] : x.slot < 3 ? 'touch to wear' : 'touch to use')}</small>` : can ? '' : `<i style="--p:${(b.left / x.price).toFixed(3)}"></i><small>${T('{0} to go', much(x.price - b.left))}</small>`;
+    return `<button data-item="${x.id}" class="${mine ? 'mine' : can ? 'can' : 'short'} ${x === big ? 'big' : ''}" ${mine ? `aria-pressed="${on}"` : can ? '' : 'disabled'}><span class="ware">${art}</span><span class="price">${mine ? `✓ ${T('Yours')}` : Art.button() + much(x.price)}</span>${x === big ? `<small class="kick">${T('The big one')}</small>` : ''}<b>${T(x.name)}</b><span class="low">${low}</span></button>`;
+  };
+  const rack = (title, list, cls = '') => `<h2>${T(title)}</h2><div class="wares ${cls}">${list.map(card).join('')}</div>`, slot = n => Shop.items.filter(x => x.slot === n);
+  const html = `<div class="shop"><h1>${T('The shop')}</h1><div class="purse" role="img" aria-label="${plural(b.left, 'button').replace(/^\S+/, much(b.left))}">${Art.button()}<span>${much(b.left)}</span></div>
+    <div class="awning" aria-hidden="true"></div>${card(big)}<div class="stock">${b.away ? `<p class="soft away">${T('The home server does not answer: this is what you had last time.')}</p>` : ''}${rack('Companions', Shop.items.filter(x => x.cat !== undefined && x !== big), 'three pets')}${rack('Accessories', Shop.items.filter(x => x.slot < 3), 'three')}${rack('Reactions', Shop.items.filter(x => x.rx), 'three')}${rack('Spools', slot(3), 'four')}${rack('Thread', slot(4), 'long')}
+    <div class="earns panel">${Art.button()}<p><b>${T('Every word earns buttons.')}</b> ${T('The longer it is, the more it earns.')}</p><table><tr><th scope="row">${T('Letters')}</th>${Shop.table.map(([n], i) => `<td>${n}${i === Shop.table.length - 1 ? '+' : ''}</td>`).join('')}</tr><tr><th scope="row">${T('Buttons')}</th>${Shop.table.map(x => `<td>${x[1]}</td>`).join('')}</tr></table></div></div></div>`;
+  if (keep === true && shop.html === html && $('.shop', app)) return;
+  shop.html = html; app.innerHTML = html; if (had && $('#ask').hidden && $('#prize').hidden) toItem(had);
+}
+function pickItem(id) {
+  const x = Shop.item(id); if (owned(id)) { use(x); shop(true); return toItem(id); }
+  $('#ask').innerHTML = `<div class="panel stack center offer" data-id="${id}"><div class="try t${x.rx ? 'rx' : x.slot ?? 'c'}">${tryOn(x)}</div><h2 id="asked">${T(x.name)}</h2><p class="deal">${T('Buy it for {0}?', `<b>${Art.button()}${much(x.price)}</b>`)}</p><p class="oops" role="status" hidden></p><div class="row"><button class="btn hot" data-act="shop-buy" data-id="${id}">${T('Buy')}</button><button class="btn line" data-act="stay">${T('Not now')}</button></div></div>`;
+  $('#ask').hidden = false; behind(true); $('#ask [data-act=shop-buy]').focus();
+}
+async function buyIt(b) {
+  const id = b.dataset.id, x = Shop.item(id); b.disabled = true;
+  const why = await Store.buy(id), box = $(`.offer[data-id="${id}"]`);
+  if (!why) { closeAsk(); if (view === 'shop') { shop(true); showPrizes([x]); } return; }
+  if (!box || $('#ask').hidden) return;
+  $('.oops', box).textContent = T(why === 'away' ? 'The shop needs the home server. Try again on the home Wi-Fi.' : why === 'poor' ? 'You don’t have enough buttons yet.' : 'The shop has changed. Close the game and open it again.'); $('.oops', box).hidden = false; b.disabled = false; b.textContent = T('Try again'); b.focus();
+}
+// While something is offered, the page behind it can't be reached with the keyboard.
+const behind = on => [app, $('#tabs'), $('header')].forEach(e => { e.inert = on; });

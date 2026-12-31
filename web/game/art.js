@@ -67,7 +67,7 @@ const Art = (() => {
   const worn = (look, slot, x, y, i, side = '') => look?.[slot] ? wornAs('hgn'[slot] + look[slot] + side, i, slot, x, y) : '';
   const FLOATS = 15; // the halo: nothing on the head has to make room for it
   const headArt = (i, tuft, look = null, hats = true) => { const top = hats ? worn(look, 0, 60, 26, i) : ''; return `<g class="head">${part('cat' + index(i), 'head')}${tuft && (!top || look[0] === FLOATS) ? part('cat' + index(i), 'tuft') : ''}${face(i)}${worn(look, 1, 60, 66, i)}${top}</g>`; };
-  // Two paws, tucked away until a pose in style.css (data-paws) brings them out: to clap, scratch, think or hide the eyes.
+  // Two paws, tucked away until a pose in places.css (data-paws) brings them out: to clap, scratch, think or hide the eyes.
   const paws = i => `<g class="paws">${['l', 'r'].map(s => `<g class="paw ${s}">${piece('paws', 'p' + index(i))}</g>`).join('')}</g>`;
   function cat(i, mood = 'idle', wins = 0, look = null) {
     const s = 'cat' + index(i), n = look?.[2], behind = n === 8 || n === 9 || n === 12; // the cape, the wings and the backpack are on the back; the backpack has its straps in front
@@ -118,7 +118,7 @@ const Art = (() => {
     return out.join('');
   }
   const threadIcon = n => { const word = [...(/^fr/.test(document.documentElement.lang) ? 'FIL' : 'SEW')], at = word.map((l, i) => [i + .5, .5]); return `<svg class="threadicon" viewBox="-.04 -.04 3.08 1.08" aria-hidden="true">${at.map(([x, y], i) => tile(i, x, y)).join('')}${yarn(at, null, n | 0)}${word.map((l, i) => glyph(l, i + .5, .5)).join('')}</svg>`; };
-  // A little spool with both its rims (extras.css): 0 plain, 1 striped, 2 dotted, 3 rainbow, 4 gold. The colour is for the first three.
+  // A little spool with both its rims (shop.css): 0 plain, 1 striped, 2 dotted, 3 rainbow, 4 gold. The colour is for the first three.
   const spoolIcon = (n, color = '#63c5b5') => `<span class="spoolicon sp${n | 0}" style="--c:${color}" aria-hidden="true"><i></i></span>`;
   const button = () => '<img class="woolbutton" src="button.webp" width="192" height="192" alt="">';
   function logo() {
