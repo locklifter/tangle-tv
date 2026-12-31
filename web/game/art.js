@@ -146,7 +146,9 @@ const Art = (() => {
     // Snow lies on the three hills of the picture: these are the same waves as in room.py.
     const white = snowy ? [[.58, 34, 95, .4], [.71, 30, 120, 2.2], [.85, 20, 150, .9]].map(([a, b, f, ph]) => { let d = ''; for (let x = x0 - 10; x <= x1 + 12; x += 12) d += `${d ? 'L' : 'M'}${x} ${(y0 + a * (y1 - y0) + b * Math.sin((x - x0 + 95) / f + ph)).toFixed(1)}`; return `<path class="snowhill" d="${d}V${y1 + 20}H${x0 - 10}Z"/>`; }).join('') : '';
     const mid = (x0 + x1) / 2, sill = y1 + 4;
-    const near = { holidays: put('fir', fx, fy, fk), winter: put('snowman', fx, fy, fk), spring: put('tulips', fx + 10, fy, fk * 1.05), summer: put('bucket', fx - 85, fy - 6, fk * .85) + put('beachball', fx + 45, fy + 8, fk * .95), autumn: put('gourd', fx - 95, fy - 8, fk * .8) + put('pumpkin', fx + 25, fy + 8, fk * 1.15) }[now];
+    const glow = [[0, -161, 62, '#ffd76a'], [0, -120, 26, '#8fc4ff'], [-15, -94, 24, '#fff'], [14, -92, 26, '#ff8fc0'], [-26, -61, 26, '#8fc4ff'], [3, -55, 28, '#ff9a6a'], [28, -62, 26, '#ffd76a'], [-38, -25, 26, '#ff8f7a'], [-12, -20, 26, '#ffd76a'], [16, -23, 24, '#fff'], [42, -28, 26, '#ff8fc0']], hues = [...new Set(glow.map(g => g[3]))];
+    const lit = `<defs>${hues.map((c, i) => `<radialGradient id="fl${i}"><stop stop-color="${c}" stop-opacity=".8"/><stop offset=".25" stop-color="${c}" stop-opacity=".42"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`).join('')}</defs><g class="firlights" transform="translate(${fx} ${fy}) scale(${fk})">${glow.map(([x, y, r, c]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#fl${hues.indexOf(c)})"/>`).join('')}</g>`;
+    const near = { holidays: put('fir', fx, fy, fk) + lit, winter: put('snowman', fx, fy, fk), spring: put('tulips', fx + 10, fy, fk * 1.05), summer: put('bucket', fx - 85, fy - 6, fk * .85) + put('beachball', fx + 45, fy + 8, fk * .95), autumn: put('gourd', fx - 95, fy - 8, fk * .8) + put('pumpkin', fx + 25, fy + 8, fk * 1.15) }[now];
     const onSill = { spring: put('tulips', mid - 95, sill, .8), summer: put('starfish', mid - 95, sill, 1.1), autumn: put('gourd', mid - 95, sill, .7) }[now] || '';
     return `${snowy ? glass(white) : ''}${glass(`<g class="air">${air}</g>`)}${snowy ? glass(put('snow', mid, y1 + 2, 2.1), true) : ''}${onSill}${near}`;
   }
@@ -208,6 +210,7 @@ const Art = (() => {
     board: () => `<rect x="8" y="8" width="48" height="48" rx="11" fill="none" stroke="currentColor" stroke-width="6"/><path d="M24 9v46M40 9v46M9 24h46M9 40h46" stroke="currentColor" stroke-width="4"/>`,
     pass: () => `<rect x="7" y="8" width="25" height="48" rx="8" fill="none" stroke="currentColor" stroke-width="6"/><path d="M41 23h15l-7-8M56 42H41l7 8" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`,
     star: () => `<path d="M32 9l7 15 16 2-12 11 3 17-14-8-14 8 3-17L9 26l16-2z" fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="round"/>`,
+    list: () => `<path d="M12 17H52M12 32H52M12 47H38" stroke="currentColor" stroke-width="7.500" stroke-linecap="round"/>`,
     bars: () => `<path d="M14 54V36M32 54V14M50 54V26" stroke="currentColor" stroke-width="11" stroke-linecap="round"/>`,
     tune: () => `<path d="M12 18h40M12 32h40M12 46h26" fill="none" stroke="currentColor" stroke-width="6.500" stroke-linecap="round" stroke-linejoin="round"/>`,
     grid: () => `<path d="M13 13h13v13H13zM38 13h13v13H38zM13 38h13v13H13zM38 38h13v13H38z" fill="none" stroke="currentColor" stroke-width="6.500" stroke-linecap="round" stroke-linejoin="round"/>`,
