@@ -239,7 +239,7 @@ function home() {
 
 /* ---------- Settings pieces ---------- */
 // The clock: a ring of wool that winds up as the time goes by, its ball at the end.
-const woolRing = () => `<svg class="ring" viewBox="0 0 200 200" aria-hidden="true">${['wool', 'ply', 'hi', 'gone'].map(c => `<circle class="${c}" cx="100" cy="100" r="84" ${c === 'gone' ? 'pathLength="100"' : ''} transform="rotate(-90 100 100)"/>`).join('')}<g class="end"><svg x="78" y="-6" width="44" height="44" viewBox="-9 -8.5 117 117" overflow="visible">${Art.ball()}</svg></g></svg>`;
+const woolRing = () => `<svg class="ring" viewBox="0 0 200 200" aria-hidden="true">${['wool', 'ply', 'hi', 'gone'].map(c => `<circle class="${c}" cx="100" cy="100" r="84" ${c === 'gone' ? 'pathLength="100"' : ''} transform="rotate(-90 100 100)"/>`).join('')}<g class="end"><image class="pink" href="ball-pink.webp" x="76" y="-8" width="48" height="48"/><image class="gold" href="ball-gold.webp" x="76" y="-8" width="48" height="48"/></g></svg>`;
 const clockText = left => left > 0 && left <= 10 ? String(left) : mmss(left);
 const seg = (key, value, list) => `<div class="seg" data-seg="${key}">${list.map(([v, l]) => `<button data-v="${v}" aria-pressed="${String(v) === String(value)}">${l}</button>`).join('')}</div>`;
 // The size and the time are chosen by their picture: a small board, a ball of wool that grows with the minutes.
@@ -647,7 +647,7 @@ function finale(r) {
   let sum = 0, stars = 0, beaten = false;
   const s = show = { timer: 0 }, later = (ms, f) => { clearTimeout(s.timer); s.timer = setTimeout(() => { if (show === s) f(); }, ms); };
   app.innerHTML = `<div class="finale"><div class="f-top"><div class="bigcat">${Art.cat(me.cat, 'happy', 0, me.look)}</div><div class="f-score"><span class="big sum">0</span><small>${plural(0, 'point').split(' ')[1]}</small></div></div>
-    <div class="skein"><div class="track"><div class="wound" style="width:0%"><svg viewBox="-9 -8.5 117 117" aria-hidden="true">${Art.ball()}</svg></div></div>${goals.map(g => `<span class="goal" style="left:${at(g)}%">${star(false)}</span>`).join('')}${best ? `<span class="flag" style="left:${at(best)}%">${T('Best {0}', best)}</span>` : ''}</div>
+    <div class="skein"><div class="track"><div class="wound" style="width:0%"><svg viewBox="0 0 100 100" aria-hidden="true"><image href="ball-pink.webp" width="100" height="100"/></svg></div></div>${goals.map(g => `<span class="goal" style="left:${at(g)}%">${star(false)}</span>`).join('')}${best ? `<span class="flag" style="left:${at(best)}%">${T('Best {0}', best)}</span>` : ''}</div>
     <div class="f-word" aria-live="polite"><p class="kick">${T('Let’s count your words')}</p></div>
     <div class="f-board">${board(r.letters, r.size)}</div>
     <button class="btn line" data-act="skip">${T('Skip')}</button></div>`; paintTabs();
