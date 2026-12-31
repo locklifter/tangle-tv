@@ -68,7 +68,7 @@ module.exports = (dir, today = houseDay) => {
   const key = s => String(s || '').trim().toLowerCase(), listOf = id => Object.values(box(id).records).filter(r => Array.isArray(r.w));
   // Two devices of the same person, known by the name, count as one player.
   function family(id, since, day, lang) {
-    const by = new Map(), daily = [];
+    const by = new Map(), daily = [], before = [], eve = Date.parse(day + 'T12:00:00Z'), last = eve ? new Date(eve - 864e5).toISOString().slice(0, 10) : '', lately = new Set();
     for (const pid of known) {
       const b = box(pid), k = key(b.who.name); if (!k) continue;
       let p = by.get(k); if (!p) by.set(k, p = { name: b.who.name, cat: b.who.cat || 0, look: b.who.look || [], at: 0, rounds: 0, words: 0, best: 0, most: 0, longest: '', lang: 'en', week: 0, weekRounds: 0, weekWords: 0, quest: {} });
@@ -78,12 +78,17 @@ module.exports = (dir, today = houseDay) => {
         if (r.t >= since) { p.week += s; p.weekRounds++; p.weekWords += r.w.length; }
         for (const [w] of r.w) if (String(w).length > p.longest.length) { p.longest = String(w); p.lang = r.lang === 'fr' ? 'fr' : 'en'; }
         if (r.quest && r.stars) p.quest[r.quest] = Math.max(p.quest[r.quest] || 0, r.stars);
-        if (r.kind === 'daily' && r.day === day && (r.lang === 'fr' ? 'fr' : 'en') === lang && !daily.some(d => key(d.name) === k)) daily.push({ name: b.who.name, cat: b.who.cat || 0, look: b.who.look || [], score: s, words: r.w.map(x => x[0]) });
+        if (r.t > Date.now() - 7 * 864e5) lately.add(k);
+        const list = r.kind !== 'daily' || (r.lang === 'fr' ? 'fr' : 'en') !== lang ? null : r.day === day ? daily : r.day === last ? before : null;
+        if (list && !list.some(d => key(d.name) === k)) list.push({ name: b.who.name, cat: b.who.cat || 0, look: b.who.look || [], score: s, words: r.w.map(x => x[0]) });
       }
     }
     // The scores and words of today's puzzle are only for those who have played it.
-    const mine = known.has(id) ? key(box(id).who.name) : '', open = !!mine && daily.some(d => key(d.name) === mine);
-    return { players: [...by.values()].filter(p => p.rounds), daily: daily.sort((a, b) => b.score - a.score).map(d => open ? d : { name: d.name, cat: d.cat, look: d.look }), open };
+    // The TV belongs to nobody: it shows them when everyone who played something in the last seven days has done the puzzle.
+    const mine = known.has(id) ? key(box(id).who.name) : '', done = k => daily.some(d => key(d.name) === k), open = mine ? done(mine) : daily.length > 0 && [...lately].every(done);
+    const who = d => ({ name: d.name, cat: d.cat, look: d.look }), most = (a, b) => b.score - a.score;
+    // Until then the order says nothing about the scores either. Yesterday's puzzle is over: everybody may see it.
+    return { players: [...by.values()].filter(p => p.rounds).map(p => ({ ...p, lately: lately.has(key(p.name)) })), daily: open ? daily.sort(most) : daily.map(who).sort((a, b) => a.name.localeCompare(b.name)), open, before: before.sort(most).map(d => ({ ...who(d), score: d.score })) };
   }
   return {
     flush, family,
