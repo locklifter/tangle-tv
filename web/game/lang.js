@@ -103,7 +103,7 @@ const FR = {
   'The word list didn’t load. Check your connection and reload the page.': 'La liste de mots n’a pas pu être chargée. Vérifie ta connexion et recharge la page.',
   'Your companion': 'Ton compagnon', 'Install Tangle': 'Installer Tangle', 'Tap Share, then “Add to Home Screen”.': 'Touche Partager, puis « Sur l’écran d’accueil ».', 'Honey': 'Miel', 'Pretzel': 'Bretzel', 'Freckles': 'Picot', 'Frost': 'Flocon', 'Toast': 'Brioche', 'Bubbles': 'Frisette', 'Maple': 'Érable', 'Truffle': 'Truffe', 'Marmalade': 'Marmelade', 'Inky': 'Encre', 'Cloud': 'Nuage', 'Smoke': 'Fumée', 'Patches': 'Pistache', 'Mocha': 'Moka', 'Domino': 'Domino', 'Biscuit': 'Biscuit', 'Letters: {0}': 'Lettres : {0}', 'Language': 'Langue',
   'Swipe the yarn through touching letters to make words. Put the board on the TV and everyone plays from their phone.': 'Fais glisser la laine d’une lettre voisine à l’autre pour former des mots. Mets la grille à la télé et tout le monde joue sur son téléphone.',
-  'Start a party on this screen': 'Lancer une partie sur cet écran', 'Resume party {0}': 'Reprendre la partie {0}',
+  'Start a party on this screen': 'Lancer une partie sur cet écran', 'Resume party {0}': 'Reprendre la partie {0}', 'Resume {0}': 'Reprendre {0}', 'New party': 'Nouvelle partie',
   'Today’s puzzle': 'Grille du jour', 'Done, {0}': 'Fait, {0}', 'One board, one try': 'Une grille, un essai', 'Solo': 'Solo', 'At your own pace': 'À ton rythme', 'Pass the phone': 'Passe le téléphone',
   'Board': 'Grille', 'Time': 'Temps', 'Start': 'Commencer',
   '{0} in a row so far.': '{0} de suite jusqu’ici.',

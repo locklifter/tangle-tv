@@ -7,8 +7,10 @@
 /* EN becomes a sewn cloth label */
 header nav .langs.langs{border:0;border-radius:10px;padding:8px 9px;color:#23465a;text-shadow:none;background:url(felt.webp) 0 0/160px #fff4df;background-blend-mode:multiply;outline:2px dashed #f0705a;outline-offset:-5px;box-shadow:0 4px 0 #cdb48f,0 6px 7px #3a2a5540}
 /* gear and back arrow sit on the same sewn label */
-header nav #sound.icon,header .brand.icon:has(.feltic){border-radius:11px!important;width:42px!important;height:42px!important;min-width:0!important;min-height:0!important;padding:0!important;place-items:center;place-content:center;background:url(felt.webp) 0 0/160px #fff4df!important;background-blend-mode:multiply!important;outline:2px dashed #f0705a;outline-offset:-5px;box-shadow:0 4px 0 #cdb48f,0 6px 7px #3a2a5540!important}
-header nav #sound.icon svg.feltic{width:28px!important;height:28px!important}header .brand svg.feltic{width:25px!important;height:25px!important}
+header nav :is(#sound,#ways button).icon,header .brand.icon:has(.feltic){border-radius:11px!important;width:42px!important;height:42px!important;min-width:0!important;min-height:0!important;padding:0!important;place-items:center;place-content:center;background:url(felt.webp) 0 0/160px #fff4df!important;background-blend-mode:multiply!important;outline:2px dashed #f0705a;outline-offset:-5px;box-shadow:0 4px 0 #cdb48f,0 6px 7px #3a2a5540!important}
+header nav :is(#sound,#ways button).icon svg.feltic{width:28px!important;height:28px!important}header .brand svg.feltic{width:25px!important;height:25px!important}
+/* The drawings are not all in the middle of their square: these put their ink in the middle of the button. */
+header #sound svg.feltic,#ways svg.feltic{translate:0 -.5px}#ways [data-go=stats] svg.feltic{translate:-.25px -1px}
 header nav .langs.langs{height:42px;min-height:0;min-width:42px;box-sizing:border-box}
 
 .together .modeicon.feltic{width:30px;height:30px}.soloend .stars{gap:8px}.soloend .stars .star{width:72px;height:72px}.soloend .stars .star:nth-child(2){width:94px;height:94px;margin-bottom:20px}.goal .star{scale:1.2}

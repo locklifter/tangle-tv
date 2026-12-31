@@ -12,6 +12,11 @@ const den = () => {
   list.forEach((p, i) => { row[at[i]] = `<div class="${i ? '' : 'first'}">${Art.cat(Math.min(Art.cats.length - 1, Math.max(0, p.cat | 0)), i % 2 ? 'idle' : 'happy', p.name ? Core.winsInARow(tables(), p.name) : 0, lookOf(p.look))}${p.name ? `<b>${esc(p.name)}</b>` : ''}</div>`; });
   return row.join('');
 };
+// The household and the statistics are two icons in the header of the TV's front page, beside the language and the settings.
+function tops() {
+  if (!$('#ways')) $('header nav').insertAdjacentHTML('afterbegin', `<span id="ways"><button class="icon" data-act="family">${Art.icon('house')}</button><button class="icon" data-go="stats">${Art.icon('bars')}</button></span>`);
+  const [house, bars] = $('#ways').children; house.hidden = !Store.saves; house.ariaLabel = T('The household'); bars.ariaLabel = T('Statistics');
+}
 async function denFresh() {
   if (!Store.saves) return;
   try {
@@ -31,8 +36,8 @@ function home() {
   const perch = `<div class="perch"><div class="onboard">${Art.cat(0, 'idle')}${Art.cat(17, 'sleep')}</div>${board(hero, 4, [0, 5, 2, 7, 10, 15])}<svg class="heroball" viewBox="-9 -8.5 117 117" aria-hidden="true">${Art.ball()}</svg></div>`;
   if (Net.tv) {
     app.innerHTML = `<div class="home den"><h1 class="logo" aria-label="Tangle">${Art.logo()}</h1><p class="say">${T('Phones out! Everyone plays on their own.')}</p><div class="fam">${den()}</div>
-      <div class="go">${Store.saves ? `<button class="btn line" data-act="family">${T('The household')}</button>` : ''}${hostB('hot huge')}<button class="btn line" data-go="stats">${T('Statistics')}</button>${resume ? `<button class="btn line" data-act="resume">${T('Resume party {0}', hosting.code.toUpperCase())}</button>` : ''}</div><div class="version" id="version">${window.Remote?.version() || ''}</div></div>`;
-    clearInterval(demo); return denFresh();
+      <div class="go">${resume ? `<button class="btn hot huge" data-act="resume">${T('Resume {0}', hosting.code.toUpperCase())}</button><button class="btn line huge" data-act="host">${T('New party')}</button>` : hostB('hot huge')}</div><div class="version" id="version">${window.Remote?.version() || ''}</div></div>`;
+    tops(); clearInterval(demo); return denFresh();
   }
   app.innerHTML = `<div class="home ${fresh ? 'fresh' : ''}"><div class="stack intro"><div class="hero"><h1 class="logo" aria-label="Tangle">${Art.logo()}</h1>${small ? '' : `<div class="bigcat">${Art.cat(me.cat, 'happy', 0, me.look)}</div>`}</div>
     <p class="lead">${small ? T('Join touching letters to make words.') : T('Swipe the yarn through touching letters to make words. Put the board on the TV and everyone plays from their phone.')}</p>

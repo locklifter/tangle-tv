@@ -86,7 +86,8 @@
 .den .logo{position:absolute;left:50%;top:calc(20*var(--u));translate:-50% 0;width:calc(560*var(--u));max-width:none;margin:0}
 .den .say{position:absolute;left:0;right:0;top:calc(198*var(--u));margin:0;text-align:center;font:800 calc(18*var(--u))/1 Nunito,sans-serif}
 .den .fam{position:absolute;left:0;right:0;bottom:calc(84*var(--u));display:flex;justify-content:center;align-items:flex-end;gap:calc(14*var(--u))}.den .fam div{text-align:center;width:calc(146*var(--u));position:relative}.den .fam .cat{width:100%;height:auto;overflow:visible;display:block;margin:0 auto calc(-10*var(--u))}.den .fam .first{width:calc(178*var(--u))}.den .fam b{position:relative;display:inline-block;background:#24515c;color:#fff;border-radius:.8em;padding:.15em .8em .25em;font:800 calc(16*var(--u))/1.2 Nunito,sans-serif;text-shadow:none}
-.den .go{position:absolute;left:0;right:0;bottom:calc(20*var(--u));display:flex;justify-content:center;align-items:center;gap:calc(16*var(--u))}.den .go .btn{font-size:calc(17*var(--u));min-height:0}.den .go .btn.huge{font-size:calc(26*var(--u));padding:.42em 1.6em .52em}
+.den .go{position:absolute;left:0;right:0;bottom:calc(20*var(--u));display:flex;justify-content:center;align-items:center;gap:calc(16*var(--u))}.den .go .btn{font-size:calc(17*var(--u));min-height:0}.tvbox .den .go .btn.huge.huge.huge{font:400 calc(25*var(--u))/1.2 var(--round)!important;box-sizing:border-box;height:calc(58*var(--u));padding:0 1.4em .15em!important}
+#ways{display:none}.athome #ways{display:contents}#ways [data-act=family]{margin-right:4px}#ways [hidden]{display:none}
 .den .version{position:absolute;left:calc(28*var(--u));margin:0}
 /* The end of a party: the winner fills the screen */
 @media(min-width:761px) and (min-height:501px){
