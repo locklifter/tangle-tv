@@ -5,7 +5,7 @@ const Remote = (() => {
   document.body.classList.add('tvbox');
   const app = document.getElementById('app'), sure = document.createElement('div');
   sure.className = 'sure'; sure.setAttribute('role', 'status'); sure.hidden = true; document.body.append(sure);
-  let last = '', moved = false, asked = 0, scene = '';
+  let spot = '', last = '', moved = false, asked = 0, scene = '';
   // During a party the header's page links are left out, because they would end it.
   const mixer = document.getElementById('mixer');
   const all = () => [...(!mixer.hidden ? mixer.querySelectorAll('button') : document.querySelectorAll(Playing().party ? 'header nav button, #app button, #app input' : 'header button, #app button, #app input'))].filter(b => !b.disabled && b.offsetParent && getComputedStyle(b).visibility !== 'hidden');
@@ -16,18 +16,34 @@ const Remote = (() => {
   let rules = false;
   function settle() {
     if (!mixer.hidden) { if (!mixer.contains(chosen())) choose(all()[1]); return; }
-    const now = String(app.firstElementChild?.className).replace(' full', '') + document.body.dataset.stage;
-    if (now !== scene) { scene = now; moved = false; }
+    // The statistics are one screen, whichever tab is open; a round looked at from there comes back to the button that opened it.
+    const now = String(app.firstElementChild?.className).replace(' full', '').replace(/(tvs) at-\w+/, '$1') + document.body.dataset.stage;
+    if (now !== scene) { const stats = x => /\btvs/.test(x), again = /\bagain/.test(scene) && stats(now); if (stats(scene) && !stats(now)) spot = last; moved = again || moved && stats(scene) && stats(now); scene = now; if (again) last = spot; }
     // The options open on their first choice, and closing them comes back to the button that opened them.
     const box = app.querySelector('.gamecards'), was = rules; rules = !!box;
     if (box && !was) { moved = true; return choose(box.querySelector('[aria-pressed=true]')); }
     if (!box && was && app.querySelector('[data-act=tune]')) { moved = true; return choose(app.querySelector('[data-act=tune]')); }
     if (moved && chosen()) return;
     const list = all().filter(b => app.contains(b));
-    choose((moved && list.find(b => name(b) === last)) || list.find(b => b.matches('.stats .faces [aria-pressed=true], .house .pages [aria-pressed=true]')) || list.find(b => b.matches('.btn.hot')) || list.find(b => b.matches('.btn:not([data-act=leave], [data-act=direct])')) || list[0]);
+    choose((moved && list.find(b => name(b) === last)) || list.find(b => b.matches('.tvs .pages [aria-pressed=true], .house .pages [aria-pressed=true]')) || list.find(b => b.matches('.btn.hot')) || list.find(b => b.matches('.btn:not([data-act=leave], [data-act=direct])')) || list[0]);
   }
+  // The statistics are three floors: who, the tabs, the page. Up and down change floor and land on what is open there; left and right never leave the row.
+  function floors(from, dir) {
+    const top = [...document.querySelectorAll('header button, .tvs>.topline button')], tabs = [...app.querySelectorAll('.tvs>.bar:not(.topline) button')], open = l => l.find(b => b.ariaPressed === 'true') || l[0];
+    const can = all(), up = dir === 'up', a = from.getBoundingClientRect(), mid = r => (r.left + r.right) / 2, page = can.filter(b => b.closest('.tvs>.charts')), floor = top.includes(from) ? top : tabs.includes(from) ? tabs : page;
+    const near = (list, cost) => list.map(b => [cost(b.getBoundingClientRect()), b]).filter(x => x[0] < Infinity).sort((x, y) => x[0] - y[0])[0]?.[1];
+    if (dir === 'left' || dir === 'right') { const sign = dir === 'right' ? 1 : -1; return near(can.filter(b => b !== from && floor.includes(b)), r => sign * (mid(r) - mid(a)) > 6 && Math.min(r.bottom, a.bottom) - Math.max(r.top, a.top) > Math.min(r.height, a.height) / 2 ? sign * (mid(r) - mid(a)) : Infinity); }
+    const next = l => near(l, r => { const gap = up ? a.top - r.bottom : r.top - a.bottom; return gap > -6 ? gap * 3 + Math.max(0, r.left - a.right, a.left - r.right) * 1.5 + Math.abs(mid(r) - mid(a)) * .2 : Infinity; });
+    if (floor === top) return up ? null : open(tabs);
+    if (floor === tabs) return up ? top.find(b => b.closest('.faces') && b.ariaPressed === 'true') || top.find(b => can.includes(b)) : next(page);
+    return next(page) || (up ? open(tabs) : null);
+  }
+  // On these pages a tab or a face opens as soon as it is chosen, without OK.
+  let opening = 0;
+  function openSoon(b) { clearTimeout(opening); if (b.matches('.tvp .pages button, .tvs>.topline .faces button') && b.ariaPressed !== 'true') opening = setTimeout(() => { if (b.isConnected && chosen() === b) b.click(); }, 160); }
   function move(dir) {
     const from = chosen(); if (!from) return settle();
+    if (mixer.hidden && app.querySelector('.tvs')) { const b = floors(from, dir); if (b) { moved = true; choose(b); openSoon(b); Sound.play('letter', 0); } return; }
     const a = from.getBoundingClientRect(), across = dir === 'left' || dir === 'right', sign = dir === 'right' || dir === 'down' ? 1 : -1;
     let best = null, least = Infinity;
     for (const b of all()) {
@@ -44,7 +60,7 @@ const Remote = (() => {
     const page = document.scrollingElement, next = best?.getBoundingClientRect();
     const more = sign > 0 ? page.scrollHeight - innerHeight - page.scrollTop > 4 : page.scrollTop > 4;
     if (!across && more && (!best || next.top > innerHeight * 1.3 || next.bottom < -innerHeight * .3)) return page.scrollBy({ top: sign * innerHeight * .6, behavior: 'smooth' });
-    if (best) { moved = true; choose(best); Sound.play('letter', 0); }
+    if (best) { moved = true; choose(best); openSoon(best); Sound.play('letter', 0); }
   }
   // Leaving a party takes two presses, so that a stray one does not end the game for everyone.
   let how = '';
