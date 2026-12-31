@@ -726,10 +726,10 @@ function saveTable(kind, rows, id) {
 }
 // Fireworks of wool, more and bigger with every letter. They start at x, y and open behind everything else.
 const wools = { 4: '#4fc78f', 5: '#43b4ea', 6: '#a17cf2' };
-function fireworks(n, x, y, ease = 1, loud = ease) {
+function fireworks(n, x, y, ease = 1, loud = ease, aside = false) {
   const N = Math.round([0, 0, 0, 0, 1, 2, 4, 6][n] * ease) || (n > 7 ? Math.round(9 * ease) : 0), W = innerWidth, H = innerHeight, unit = Math.min(W * .3, H * .22) * (n > 7 ? 1 : .55 + (n - 4) * .13);
   // One on each side in turn, the first ones near whoever found the word.
-  const spots = [[.14, .24], [.86, .2], [.3, .1], [.7, .1], [.93, .42], [.07, .48], [.5, .07], [.68, .4], [.36, .4]], first = n < 6 ? [[Math.max(.12, Math.min(.88, x / W - .1)), .22], [Math.max(.12, Math.min(.88, x / W + .14)), .14]] : spots;
+  const spots = [[.14, .24], [.86, .2], [.3, .1], [.7, .1], [.93, .42], [.07, .48], [.5, .07], [.68, .4], [.36, .4]], first = aside && n < 6 ? (x < W / 2 ? [[.29, .2], [.71, .14]] : [[.71, .2], [.29, .14]]) : n < 6 ? [[Math.max(.12, Math.min(.88, x / W - .1)), .22], [Math.max(.12, Math.min(.88, x / W + .14)), .14]] : spots;
   Fx.settle(); if (loud && !Fx.still.matches) Sound.play('fire', n, loud);
   for (let i = 0; i < N; i++) { const [a, b] = (first[i] || spots[i]), c = wools[n] || Art.wools[(i * 2) % Art.wools.length]; Fx.rocket(x, y, W * a, H * b, unit * (i % 3 === 2 ? .7 : 1), c, wools[n] ? (i % 2 ? '#fff6c4' : '#ffd84d') : Art.wools[(i * 2 + 3) % Art.wools.length], i * (n > 6 ? 90 : 130)); }
 }
@@ -769,7 +769,9 @@ function startShow(players, log, l, done, { kind = 'plain', title, maps } = {}) 
   const pts = x => Math.max(0, ...x[1].map(pid => gain(x, pid))); // what the word gave. In a secret round only the totals are hidden
   const chip = x => `<li class="${x[2] ? tone(x[0]) : 'dead'} ${gilt(x).length ? 'gilt' : ''}"><span>${word(x[0], l)}</span><b class="pt">${pts(x)}</b></li>`;
   const heads = x => players.length > 1 && !players[0].cats ? `<span class="finders">${x[1].map(pid => players.find(p => p.pid === pid)).filter(Boolean).slice(0, 8).map(p => Art.head(p.cat, 'happy', p.look)).join('')}</span>` : '';
-  const got = x => { const n = pts(x), m = Math.round(n / Core.points(x[0])), au = gilt(x).length, one = players.length > 1 && x[1].length === 1; return `<p class="got">${heads(x)}<b>${n ? '+' : ''}${n}</b>${m > 1 ? `<span>${m === 2 && au ? T('Golden letter: ×2') : m === 3 && au && one ? T('Golden letter, unique word: ×3') : m === 2 && one ? T('Found by one player: ×2') : '×' + m}</span>` : ''}</p>`; };
+  // Under the word, only why it is worth more: who found it and for how much is told on the spools.
+  const timed = x => Math.round(pts(x) / Core.points(x[0]));
+  const got = x => { const m = timed(x), au = gilt(x).length, one = players.length > 1 && x[1].length === 1; return `<p class="got">${m > 1 ? `<span class="${m > 2 ? 'three' : ''}">${m === 2 && au ? T('Golden letter') : m === 3 && au && one ? T('Golden and unique word') : m === 2 && one ? T('Unique word') : ''} <b>×${m}</b></span>` : ''}</p>`; };
   // The board the word comes from, beside it, with the thread on its way through the letters. Words of several rounds each have theirs.
   const rounds = [...new Set(list.map(x => x[3]))].filter(n => maps?.[n]), pathOf = x => { const m = maps?.[x[3]]; return m && (m.gold >= 0 && Core.pathFor(m.letters, m.size, x[0], m.gold) || Core.pathFor(m.letters, m.size, x[0])); };
   // Which letters of a word as it is written lie on the golden tile. A Qu tile gives two, and œ stands for two.
@@ -797,12 +799,12 @@ function startShow(players, log, l, done, { kind = 'plain', title, maps } = {}) 
   const paint = pid => { const t = tower(pid); if (!t) return; t.style.setProperty('--h', height(pid)); $('.sum', t).textContent = sum(pid); $('.count-w', t).textContent = under(pid); };
   // Whoever found the word: their step lights up in their colour, with the points above their head.
   const unlight = () => { $('.towers')?.classList.remove('lit'); app.querySelectorAll('.tower.on').forEach(t => { t.classList.remove('on'); $('.bub', t)?.remove(); }); };
-  // The thread of a word runs to the spool of whoever found it: two golden ones for a word that counts double or more.
+  // The thread of a word leaves its side and runs behind the companion down to the spool; golden when the word counts double or more.
   function spin(pid, twice) {
-    const a = $('.bigword'), b = $('.block', tower(pid)); if (!a?.firstChild || !b || Fx.still.matches || document.body.classList.contains('calm')) return;
-    const [x0, y0] = Fx.mid(a), r = b.getBoundingClientRect(), x1 = r.left + r.width * .5, y1 = r.top + r.height * .22, side = x1 < x0 ? -1 : 1, el = document.createElement('div'); el.className = 'spun'; el.style.setProperty('--c', twice ? '#ffc42e' : getComputedStyle(tower(pid)).getPropertyValue('--c'));
-    el.innerHTML = `<svg aria-hidden="true">${(twice ? [0, 26] : [0]).map(d => { const p = `M${x0 + d * side} ${y0}C${x0 + (70 + d) * side} ${y0 + (y1 - y0) * .45} ${x1 + (85 + d) * side} ${y0 + (y1 - y0) * .5} ${x1 + r.width * .4 * side} ${y1 + d * .4}`; return `<path pathLength="1" d="${p}"/>`.repeat(3); }).join('')}</svg>`;
-    document.body.append(el); setTimeout(() => el.remove(), 680);
+    const a = $('.bigword .chip'), b = $('.block', tower(pid)); if (!a || !b || Fx.still.matches || document.body.classList.contains('calm')) return;
+    const w = a.getBoundingClientRect(), r = b.getBoundingClientRect(), x1 = r.left + r.width / 2, y1 = r.top + r.height * .1, side = x1 < w.left + w.width / 2 ? -1 : 1, x0 = side < 0 ? w.left - 6 : w.right + 6, y0 = w.top + w.height * .55, far = side < 0 ? Math.min(x0, x1) - w.height * .5 : Math.max(x0, x1) + w.height * .5, p = `M${x0} ${y0}C${far} ${y0} ${far} ${y0 + (y1 - y0) * .45} ${x1} ${y1}`, el = document.createElement('div');
+    el.className = 'spun'; el.style.setProperty('--c', twice ? '#ffc42e' : getComputedStyle(tower(pid)).getPropertyValue('--c')); el.innerHTML = `<svg aria-hidden="true">${`<path pathLength="1" d="${p}"/>`.repeat(3)}</svg>`;
+    $('.reveal').append(el); setTimeout(() => el.remove(), 680);
   }
   function step() {
     const x = list[s.i], last = list.length - s.i; if (!x) return later(900, after);
@@ -819,13 +821,13 @@ function startShow(players, log, l, done, { kind = 'plain', title, maps } = {}) 
     if (!worth) Sound.play('snip'); else if (last <= 6 || sec > .7) Sound.play('word', fuss(w)); else Sound.play('score', Math.floor(s.i / list.length * 12));
     who.forEach(pid => {
       paint(pid); const t = tower(pid), cat = t && $('.cat', t); if (!cat) return;
-      t.classList.add('on'); $('.lift', t).insertAdjacentHTML('afterbegin', `<span class="bub ${worth ? '' : 'none'}">+${gain(x, pid)}${times(x, pid) > 1 ? ` <i class="${times(x, pid) > (only ? 2 : 1) ? 'au' : ''}">×${times(x, pid)}</i>` : ''}</span>`);
+      t.classList.add('on'); const by = times(x, pid); $('.lift', t).insertAdjacentHTML('beforeend', `<span class="bub ${worth ? '' : 'none'} ${sec > .45 ? 'after' : ''}">+${gain(x, pid)}${by > 1 && by !== timed(x) ? ` <i class="${by > (only ? 2 : 1) ? 'au' : ''}">×${by}</i>` : ''}</span>`);
       t.querySelectorAll('.cat').forEach(cat => mood(cat, !worth ? 'sad' : only && worth >= 6 ? 'love' : 'happy', Math.max(500, sec * 900))); if (!secret) Fx.anim($('.sum', t), [{ transform: 'scale(1.5)' }, { transform: 'none' }], { duration: 260 });
       if (sec > .45 && worth && who.length < 5) spin(pid, times(x, pid) > 1);
-      if (sec > .3 && worth) { const [a, b] = Fx.mid(cat); Fx.burst(a, b, only ? 8 : 4, [(q => q.color || Art.at(q.cat).scarf)(players.find(p => p.pid === pid)), '#fffaf0'], ['pom', 'scrap'], .6); }
+      if (sec > .3 && worth) { const r = $('.block', t).getBoundingClientRect(), a = r.left + r.width / 2, b = r.top; Fx.burst(a, b, only ? 8 : 4, [(q => q.color || Art.at(q.cat).scarf)(players.find(p => p.pid === pid)), '#fffaf0'], ['pom', 'scrap'], .6); }
     });
     const from = worth && (sec > .35 || w.length > 6) && tower(who[0]); // a quick list keeps its fireworks for the long words
-    if (from) { const [a, b] = Fx.mid($('.cat', from)); fireworks(w.length, a, b); }
+    if (from) { const [a, b] = Fx.mid($('.cat', from)); fireworks(w.length, a, b, 1, 1, innerWidth > 760); } // on each side of the word, never through it
     if (worth && w.length > 6) { Fx.shake($('.towers'), 6); app.querySelectorAll('.tower .cat').forEach((c, i) => Fx.anim(c, [{ transform: 'none' }, { transform: `translateY(-${w.length > 7 ? 1.9 : 1}em) rotate(${i % 2 ? 7 : -7}deg)` }, { transform: 'none' }], { duration: 520, delay: i * 50, easing: 'ease-out' })); }
     if (last === 1) later(sec * 1000, after); else later(sec * 1000, step);
   }

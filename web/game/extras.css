@@ -928,7 +928,7 @@ body.tvbox:not([data-scene=day]) .tvp.tvp{--win:#ffe08a}
 .nums>div,.nums .coin{background:none;box-shadow:none;border-radius:0;padding:0 2px;min-width:0;color:#33245e;grid-template-rows:27px 22px;align-items:center;gap:1px;position:relative;z-index:1}.nums>div+div::before{content:"";position:absolute;left:0;top:4px;bottom:4px;border-left:2px dashed #8d86b8}
 .nums b,.nums .coin b{font:400 25px/27px var(--round);color:#33245e}.nums .coin b{color:#a85c00}.nums>div>svg,.nums .woolbutton{width:21px;height:21px;margin:0}
 /* the points arrive: a thread runs from the word to the spool, and the companion hops */
-.spun{position:fixed;inset:0;z-index:4;pointer-events:none}.spun svg{width:100%;height:100%;overflow:visible}.spun path{fill:none;stroke-linecap:round;stroke-dasharray:1 1.2;animation:spun .62s cubic-bezier(.5,.1,.4,1) both}
+.reveal{isolation:isolate}.reveal>.towers{position:relative;z-index:1}.spun{position:fixed;inset:0;z-index:0;pointer-events:none}.spun svg{width:100%;height:100%;overflow:visible}.spun path{fill:none;stroke-linecap:round;stroke-dasharray:1 1.2;animation:spun .62s cubic-bezier(.5,.1,.4,1) both}
 .spun path:nth-child(3n+1){stroke:#1a0a3e66;stroke-width:9px}.spun path:nth-child(3n+2){stroke:var(--c);stroke-width:6px}.spun path:nth-child(3n){stroke:#ffffff70;stroke-width:2px}
 @keyframes spun{0%{stroke-dashoffset:1}55%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:-1.05;opacity:1}}
 .tower.on .cat.cat{animation:hopup .5s .3s cubic-bezier(.3,.7,.4,1)!important}.towers.rising .tower.on .cat.cat{animation:none!important}@keyframes hopup{35%{transform:translateY(-.9em) scale(.98,1.04)}70%{transform:translateY(0) scale(1.04,.95)}}
@@ -949,3 +949,10 @@ body.tvbox:not([data-scene=day]) .tvp.tvp{--win:#ffe08a}
 .steps.steps .linen b{color:#33245e;-webkit-text-stroke:0}.steps.steps .linen small{background:none;padding:0;width:92%;margin:0!important;color:#33245e}.steps.steps .p1 .linen i{color:#a3155a;-webkit-text-stroke:0}
 .steps.steps .p3 .linen b{font-size:25px!important}
 .spoolicon:after{background-image:url(foot.webp)}.spoolicon.sp4:after{background-image:url(foot-gold.webp)}
+/* under the word there is one short line, and the points land on the spool's rim, clear of the face */
+.mapped .got.got,.got{display:flex;justify-content:center;align-items:center}.mapped .got.got>span,.got>span{grid-area:auto;justify-self:auto;max-width:none;white-space:nowrap;text-align:center;font:400 1.35em/1 var(--round)!important;display:flex;align-items:center;gap:.4em}
+.mapped.mapped .got.got>span>b,.got>span>b{grid-area:auto;font:400 1em/1 var(--round);background:#c22a63;color:#fff!important;text-shadow:none!important;border-radius:.6em;padding:.2em .45em .26em;box-shadow:0 .12em 0 #7d1540}.mapped.mapped .got.got>.three>b{background:#ffc42e;color:#46308f!important;box-shadow:0 .12em 0 #b57708}
+.tower .lift>.bub.bub{top:auto;bottom:calc(var(--b)/1.85 + var(--r) - 1.02em);left:50%;translate:-50% 0;font-size:1.85em;z-index:4;padding:.12em .55em .18em}.tower .bub:after,.tower .bub:before{display:none}.bub.after{animation:bubin .25s .34s cubic-bezier(.3,1.7,.5,1) both}@keyframes bubin{from{opacity:0;transform:scale(.3) translateY(.6em)}}
+/* more air above the number on the label */
+.tower .block.block{padding-top:2.35em}.tower .tag{margin:-.5em 0 -.3em}.tower .block>.sum.sum{font-size:2em}
+.towers.many .tower .block>.sewn.sewn{font-size:min(1.5em,calc(10.4em/var(--n,6)));height:min(1.12em,1.62em)}.towers.many .tower .block>.count-w.count-w{margin-bottom:.45em}
