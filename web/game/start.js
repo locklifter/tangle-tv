@@ -173,7 +173,7 @@ function route() {
   if (m && party?.code !== m[1].toLowerCase()) { joinForm(m[1].toLowerCase()); return true; }
   if (location.hash === '#stats') { go('stats'); return true; }
   // The TV app opened the page again, from the other place, to start a party there.
-  if (Net.tv && /^#(host|resume)$/.test(location.hash)) { const again = location.hash === '#resume' ? Local.get('host', null) : undefined; history.replaceState(null, '', location.pathname + location.search); host(again, true); return true; }
+  if (Net.tv && /^#(host|resume)$/.test(location.hash)) { const again = location.hash === '#resume' ? Local.get('host', null) : undefined; history.replaceState(null, '', location.pathname + location.search); Sound.unlock(); /* the key was pressed on the page before this one, and maybe only the phones are touched from here on */ host(again, true); return true; }
   return false;
 }
 // Five times a second, and also at the very moment a number of the clock must change, so that all the screens change together.
