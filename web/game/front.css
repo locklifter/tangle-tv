@@ -140,5 +140,5 @@
 @media(min-width:1321px){body:not(.tabbed).hosting:has(.tv) header{padding-right:calc(max(3vw,16px) - 9px)}}
 @media(min-width:1000px) and (min-height:700px){.tv .spot.mapped{--bw:min(30.5vh,21vw)}}
 @media(max-height:620px) and (min-width:761px){.tvbox main:has(>.tv:is(.at-results,.at-lobby)){padding-bottom:0}.tvbox .tv:is(.at-results,.at-lobby)>:last-child{margin-bottom:0}.tvbox .tv.at-results .couch{padding-bottom:0}}
-.den .version{display:grid;justify-items:start;gap:4px;max-width:calc(185*var(--u));top:calc(12*var(--u));min-height:0;font-size:14px;text-align:left}.den .version .btn{font-size:13px;min-height:32px;padding:4px 11px 6px}
+.den .version{display:grid;justify-items:start;gap:4px;max-width:calc(164*var(--u));top:calc(12*var(--u));min-height:0;font-size:14px;text-align:left}.den .version span{padding:.2em .7em .25em;border-radius:.8em;background:color-mix(in srgb,var(--halo) 86%,transparent);color:var(--fg);line-height:1.25}.tvbox .den .version .btn.line.line{font-size:14px;min-height:0;padding:5px 14px 7px}
 @media(min-width:761px) and (max-height:500px){.lobbytop.invite{margin-top:0}.at-lobby .couch.couch{margin-top:0}}

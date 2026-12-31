@@ -72,7 +72,7 @@ const acts = {
   meaningdone: () => closeMeaning(), wordbefore: () => nextWord(-1), wordafter: () => nextWord(1),
   closet: () => openCloset(), closetdone: () => closeCloset(), prizeon: () => nextPrize(true), prizenext: () => nextPrize(), 'shop-buy': b => { buyIt(b); },
   install: () => Install.go(), find: () => findMe(),
-  'app-look': () => Remote.look(), 'app-update': () => Remote.update(), direct: () => Remote.direct(),
+  'app-update': () => Remote.update(), direct: () => Remote.direct(),
   skip: () => show?.skip(),
   finish: () => endRound(false), power: b => usePower(b.dataset.power),
   rotate: () => {

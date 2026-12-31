@@ -70,28 +70,26 @@ const Remote = (() => {
   new MutationObserver(settle).observe(app, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
   /* ---------- New versions of the app ---------- */
   const App = window.TangleApp, can = !!App?.canUpdate();
-  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   let news = { state: '' };
+  // The home page says which version this is, nothing more. A button comes only when there is a newer one: the app looks by itself.
   function version() {
     if (!App) return '';
-    const button = (act, text, cls = 'line') => `<button class="btn ${cls}" data-act="${act}">${text}</button>`, now = `<span>${T('Version {0}', App.version())}</span>`, { state, percent } = news, name = esc(news.name || '');
+    const now = `<span>${T('Version {0}', App.version())}</span>`, button = text => `<button class="btn line" data-act="app-update">${text}</button>`, { state, percent } = news;
     if (!can) return now;
-    if (state === 'looking') return `${now}<span>${T('Looking for a new version…')}</span>`;
-    if (state === 'found') return `${button('app-update', T('Install version {0}', name), '')}<span>${esc(news[document.documentElement.lang] || news.en || '')}</span>`;
-    if (state === 'loading') return `<span>${T('Downloading version {0}: {1}%', name, percent)}</span>`;
+    if (state === 'found') return now + button(T('Update'));
+    if (state === 'loading') return `<span>${T('Downloading: {0}%', percent)}</span>`;
     if (state === 'installing') return `<span>${T('Tangle closes while it updates. Open it again after.')}</span>`;
-    if (state === 'failed') return `${button('app-update', T('Try again'))}<span>${name === 'no' ? T('The update was not installed.') : T('The update did not work.')}</span>`;
-    return `${now}${button('app-look', T('Look for a new version'))}${state === 'latest' ? `<span>${T('You have the latest one.')}</span>` : state === 'unknown' ? `<span>${T('No answer. Check the internet connection.')}</span>` : ''}`;
+    if (state === 'failed') return `<span>${news.name === 'no' ? T('The update was not installed.') : T('The update did not work.')}</span>${button(T('Try again'))}`;
+    return now;
   }
-  function show(n) { const was = document.activeElement?.closest?.('#version'), box = document.getElementById('version'); news = n; if (box) { box.innerHTML = version(); if (was) choose(box.querySelector('button')); settle(); } }
-  function look() { show({ state: 'looking' }); App.look(); }
-  function update() { show({ ...news, state: 'loading', name: news.name === 'no' ? '' : news.name || '', percent: 0 }); App.update(); }
+  function show(n) { if (n.state === 'unknown' && news.state === 'found') return; const was = document.activeElement?.closest?.('#version'), box = document.getElementById('version'); news = n; if (box) { box.innerHTML = version(); if (was) choose(box.querySelector('button')); settle(); } }
+  function update() { show({ ...news, state: 'loading', percent: 0 }); App.update(); }
   if (can) setTimeout(() => App.look(), 3000);
   // Before a party the app checks that the website answers. It then answers here, or opens the game from the right place.
   let ready = null;
   const place = then => App?.place ? new Promise(r => { ready = r; setTimeout(r, 8000); App.place(then); }) : null;
   // Some phones cannot find the website, for example with a VPN. The TV's own address works for them.
   const direct = App?.direct && (() => { if (Playing().seats && twice('direct', T('Press OK again. Everyone will scan a new code.'))) return; App.direct(); });
-  return { place, placed: () => ready?.(), direct, key, version, look, update, news: n => show(n), sleep: quiet => Sound.sleep(quiet) };
+  return { place, placed: () => ready?.(), direct, key, version, update, news: n => show(n), sleep: quiet => Sound.sleep(quiet) };
 })();
 if (Remote) { window.Remote = Remote; Remote.news({ state: '' }); } // the front page may already be drawn
