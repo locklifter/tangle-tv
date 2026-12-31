@@ -119,7 +119,11 @@ const app = http.createServer((req, res) => {
     }
   }
   if (saves && u.pathname.startsWith('/api/saves')) {
-    const v = visitor(req), json = (code, x) => res.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify(x));
+    const v = visitor(req), json = (code, x) => { // a player's rounds are long, and a phone asks for them after each one, so they travel packed
+      const body = JSON.stringify(x), head = { 'content-type': 'application/json', 'cache-control': 'no-store', vary: 'accept-encoding' };
+      if (body.length < 2000 || !/\bgzip\b/.test(req.headers['accept-encoding'] || '')) return res.writeHead(code, head).end(body);
+      zlib.gzip(body, { level: 4 }, (e, packed) => e ? res.writeHead(code, head).end(body) : res.writeHead(code, { ...head, 'content-encoding': 'gzip' }).end(packed));
+    };
     if (v.left < 5) return res.writeHead(429, { 'retry-after': '2' }).end();
     v.left -= 5;
     if (u.pathname === '/api/saves/players' && req.method === 'GET') return json(200, saves.players());

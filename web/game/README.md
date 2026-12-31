@@ -1,6 +1,6 @@
 # Tangle
 
-A party word game: the board goes on the TV, everyone swipes words on their phone, words that only one player finds count double. Also solo rounds, a daily puzzle, pass-the-phone and statistics.
+A party word game: the board goes on the TV, everyone swipes words on their phone, words that only one player finds count double. Also solo rounds, a journey, a daily puzzle, parties where everyone plays together, a shop and statistics.
 
 ## Run it at home, with no accounts
 
@@ -9,7 +9,7 @@ A party word game: the board goes on the TV, everyone swipes words on their phon
 3. Open `http://localhost:4646` in that computer's browser and put it on the TV.
 4. Choose "Start a party on this screen". Phones on the same Wi-Fi scan the code.
 
-`PORT` changes the port. If you host it online, set `PUBLIC_URL` to its address so the code points there.
+`PORT` changes the port. `DATA_DIR` names a folder where everyone's results are kept; without it they stay on each device. If you host it online, set `PUBLIC_URL` to its address so the code points there.
 
 ## Scoring
 
@@ -36,7 +36,7 @@ EN/FR in the header switches the screens and the words. In a party the TV's choi
 
 ## The pictures
 
-The cats (`cat0` to `cat7`), the dogs (`cat8` to `cat15`, drawn by `doggy.py`), crowns, letters and rooms are `.webp` sheets, knitted stitch by stitch by Python scripts kept next to the game in `tangle-wool`. `sprites.js` says where each part sits in its sheet. Keep the `.webp` files in the same folder as `server.js`.
+The companions (`cat0` to `cat21`; `art.js` says which are cats, dogs, sold in the shop or at rest), crowns, letters and rooms are `.webp` sheets, knitted stitch by stitch by Python scripts kept next to the game in `tangle-wool`. `sprites.js` says where each part sits in its sheet. Keep the `.webp` files in the same folder as `server.js`.
 
 - `audio.js`: plays the music and effects; `sounds.js` says where each one starts
 - `music-*.mp3`, `effects.mp3`: made by `make_sound.py` from FluidR3 GM, recorded instruments by Frank Wen (MIT licence); the cats are synthesised

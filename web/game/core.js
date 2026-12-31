@@ -6,8 +6,9 @@ const Core = (() => {
   let words = [], common = [], at = '';
   const plain = s => s.replace(/œ/g, 'oe').replace(/æ/g, 'ae').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   function load(lang, all, easy) {
-    all = all.trim(); const split = s => s.trim().split(/\r?\n/);
-    lists[lang] = { words: split(lang === 'fr' ? plain(all) : all), nice: lang === 'fr' ? split(all) : null, common: split(easy) };
+    const split = s => s.trim().split(s.includes('\r') ? /\r?\n/ : '\n'); let nice = null;
+    // The words as they are written are cut up a little later, so that the first screen does not wait for them (see need in app.js).
+    lists[lang] = { words: split(lang === 'fr' ? plain(all) : all), get nice() { return lang === 'fr' ? nice ||= split(all) : null; }, common: split(easy) };
     if (!at) use(lang);
   }
   // Words that count when somebody plays them, but that the game itself does not bring up: insults, slurs and the coarse.
@@ -184,25 +185,6 @@ const Core = (() => {
   }
 
   // A round record: { kind, t, size, secs, used, score, w: [[word, second, 0 normal, 1 worth nothing or 2 double]], rules: 2, cells, common: [found, total] }
-  function summary(rounds) {
-    const all = rounds.flatMap(r => r.w), count = {};
-    all.forEach(([w]) => { count[w] = (count[w] || 0) + 1; });
-    const thirds = [0, 0, 0];
-    rounds.forEach(r => r.w.forEach(([, s]) => { thirds[Math.min(2, Math.max(0, Math.floor(s / r.secs * 3)))]++; }));
-    const lengths = {};
-    all.forEach(([w]) => { const k = Math.min(8, w.length); lengths[k] = (lengths[k] || 0) + 1; });
-    const sum = f => rounds.reduce((s, r) => s + f(r), 0);
-    const seen = sum(r => r.common[1]);
-    return {
-      rounds: rounds.length, words: all.length, lengths, thirds,
-      best: rounds.reduce((b, r) => !b || r.score > b.score ? r : b, null),
-      average: rounds.length ? sum(r => r.score) / rounds.length : 0,
-      perMinute: rounds.length ? sum(r => r.score) / (sum(r => r.used) / 60) : 0,
-      longest: all.reduce((b, [w]) => w.length > b.length ? w : b, ''),
-      foundShare: seen ? sum(r => r.common[0]) / seen : 0,
-      favourites: Object.entries(count).filter(e => e[1] > 1).sort((a, b) => b[1] - a[1] || b[0].length - a[0].length).slice(0, 8),
-    };
-  }
   function heat(rounds, size) {
     const out = Array(size * size).fill(0);
     rounds.filter(r => r.size === size && r.cells?.length === out.length).forEach(r => r.cells.forEach((n, i) => { out[i] += n; }));
@@ -248,7 +230,7 @@ const Core = (() => {
     return Object.values(by).sort((a, b) => b.wins - a.wins || b.points / b.played - a.points / a.played);
   }
 
-  return { load, use, lang: () => at, ready, everyday, show, plain, points, worth, has, neighbours, solve, pathFor, random, board, rotate, tally, uses, special, boosted, place, dayOf, dayBefore, streak, winsInARow, revealOrder, revealPace, goals, summary, heat, standings,
+  return { load, use, lang: () => at, ready, everyday, show, plain, points, worth, has, neighbours, solve, pathFor, random, board, rotate, tally, uses, special, boosted, place, dayOf, dayBefore, streak, winsInARow, revealOrder, revealPace, goals, heat, standings,
     commonOn: (letters, size) => solve(letters, size, common), suggest: (letters, size) => solve(letters, size, common).filter(w => !unsaid.has(w)) };
 })();
 if (typeof module !== 'undefined') module.exports = Core;

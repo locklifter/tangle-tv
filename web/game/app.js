@@ -12,7 +12,7 @@ const kinds = { solo: 'Solo', daily: 'Daily', party: 'Party', pass: 'Pass the ph
 const loading = {};
 function need(l) {
   return loading[l] ||= Promise.all((l === 'fr' ? ['words.fr.txt', 'common.fr.txt'] : ['words.txt', 'common.txt']).map(async f => { const r = await fetch(f); if (!r.ok) throw r.status; return r.text(); }))
-    .then(([a, b]) => Core.load(l, a, b)).catch(e => { delete loading[l]; throw e; });
+    .then(([a, b]) => { Core.load(l, a, b); setTimeout(() => Core.show('mot', l), 3000); }).catch(e => { delete loading[l]; throw e; });
 }
 const noWords = () => { app.innerHTML = `<p class="loading">${T('The word list didn’t load. Check your connection and reload the page.')}</p>`; };
 const tone = n => 'n' + Math.min(7, n.length ?? n); // the colour of a word is the colour its thread has on the board
@@ -54,7 +54,7 @@ const drawRoom = () => {
   const tall = innerHeight > innerWidth, key = tall + placeNow; if (roomKey === key) return;
   roomKey = key; const show = () => { if (roomKey === key) { bg.innerHTML = Art.room(tall, placeNow); document.body.dataset.place = placeNow; } };
   if (!placeNow) return show();
-  const im = new Image(); im.onload = show; im.onerror = () => { if (roomKey === key) { placeNow = ''; drawRoom(); } }; 
+  const im = new Image(); im.onload = show; im.onerror = () => { if (roomKey === key) { placeNow = ''; drawRoom(); } };
   Promise.all(Art.liveFiles(placeNow, tall, isDay() ? 'day' : 'night').map(Art.load)).then(() => { im.src = `place-${placeNow}-${isDay() ? 'day' : 'night'}-${tall ? 'tall' : 'wide'}.webp`; });
 };
 const goTo = p => { placeNow = known(p); drawRoom(); Sound.place(placeNow, !isDay()); };
@@ -205,21 +205,20 @@ function home() {
   const hostB = cls => `<button class="btn ${cls}" data-act="host">${small ? T('Use this screen as the board') : Net.tv ? T('Start a party') : T('Start a party on this screen')}</button>`, joinB = cls => `<button class="btn ${cls}" data-act="join">${small ? Art.icon('tv') : ''}<span class="first">${T('Join the TV')}</span><span class="other">${T('Enter a code')}</span></button>`;
   const got = Quest.known(), step = Quest.worlds.flatMap((_, k) => Quest.ids(k)).find(id => !got[id]), streak = Core.streak(records().filter(r => r.kind === 'daily').map(r => r.day), today());
   const alone = (act, icon, name, say) => `<button data-act="${act}">${icon}<b>${name}</b><small>${say}</small></button>`;
-  const perch = `<div class="perch"><div class="onboard">${Art.cat(0, 'idle')}${Art.cat(8, 'sleep')}</div>${board(hero, 4, [0, 5, 2, 7, 10, 15])}<svg class="heroball" viewBox="-9 -8.5 117 117" aria-hidden="true">${Art.ball()}</svg></div>`;
+  const perch = `<div class="perch"><div class="onboard">${Art.cat(0, 'idle')}${Art.cat(17, 'sleep')}</div>${board(hero, 4, [0, 5, 2, 7, 10, 15])}<svg class="heroball" viewBox="-9 -8.5 117 117" aria-hidden="true">${Art.ball()}</svg></div>`;
   if (Net.tv) {
     app.innerHTML = `<div class="home den"><h1 class="logo" aria-label="Tangle">${Art.logo()}</h1><p class="say">${T('Phones out! Everyone plays on their own.')}</p><div class="fam">${den()}</div>
       <div class="go">${Store.saves ? `<button class="btn line" data-act="family">${T('The household')}</button>` : ''}${hostB('hot huge')}<button class="btn line" data-go="stats">${T('Statistics')}</button>${resume ? `<button class="btn line" data-act="resume">${T('Resume party {0}', hosting.code.toUpperCase())}</button>` : ''}</div><div class="version" id="version">${window.Remote?.version() || ''}</div></div>`;
     clearInterval(demo); return denFresh();
   }
-  app.innerHTML = `<div class="home ${fresh ? 'fresh' : ''}"><div class="stack intro"><div class="hero"><h1 class="logo" aria-label="Tangle">${Art.logo()}</h1>${Net.tv ? '' : small ? '' : `<div class="bigcat">${Art.cat(me.cat, 'happy', 0, me.look)}</div>`}</div>
-    <p class="lead">${Net.tv ? T('Swipe the yarn through touching letters to make words. Start a party, then everyone scans the code with their phone.') : small ? T('Join touching letters to make words.') : T('Swipe the yarn through touching letters to make words. Put the board on the TV and everyone plays from their phone.')}</p>
-    ${Net.tv ? `<div class="row">${hostB('hot huge')}${Store.saves ? `<button class="btn huge" data-act="family">${T('The household')}</button>` : ''}<button class="btn huge line" data-go="stats">${T('Statistics')}</button>${resume ? `<button class="btn line" data-act="resume">${T('Resume party {0}', hosting.code.toUpperCase())}</button>` : ''}</div><div class="version" id="version">${window.Remote?.version() || ''}</div>`
-    : `${resume ? `<button class="btn banner" data-act="resume">${T('Resume party {0}', hosting.code.toUpperCase())}</button>` : back ? `<button class="btn banner" data-act="rejoin">${T('Go back to party {0}', esc(last.code.toUpperCase()))}</button>` : ''}
+  app.innerHTML = `<div class="home ${fresh ? 'fresh' : ''}"><div class="stack intro"><div class="hero"><h1 class="logo" aria-label="Tangle">${Art.logo()}</h1>${small ? '' : `<div class="bigcat">${Art.cat(me.cat, 'happy', 0, me.look)}</div>`}</div>
+    <p class="lead">${small ? T('Join touching letters to make words.') : T('Swipe the yarn through touching letters to make words. Put the board on the TV and everyone plays from their phone.')}</p>
+    ${resume ? `<button class="btn banner" data-act="resume">${T('Resume party {0}', hosting.code.toUpperCase())}</button>` : back ? `<button class="btn banner" data-act="rejoin">${T('Go back to party {0}', esc(last.code.toUpperCase()))}</button>` : ''}
     ${small ? `<div class="bigcat welcome">${Art.cat(me.cat, 'happy', 0, me.look)}</div>` : '<section class="panel" id="open" hidden></section>'}<section class="panel together">${small ? '<div id="open" hidden></div>' : ''}<h2>${T('Play together')}</h2>${small ? joinB('hot huge') : `<div class="row">${hostB('hot huge')}${joinB('huge')}</div>`}${small ? `<div class="row more"><button class="way" data-act="host">${Art.icon('board')}<span>${T('Use this screen')}</span></button></div>` : ''}</section>
     <section class="alone"><h2>${T('Play alone')}</h2><div class="modes">
       ${alone('daily', Art.icon('day', new Date().getDate()), T('Today’s puzzle'), done ? T('Done, {0}', plural(done.score, 'point')) : streak > 1 ? T('{0} in a row', plural(streak, 'day')) : T('One board, one try'))}
       ${alone('journey', Art.icon('path'), T('The journey'), step ? `${T('Board {0}', +step[2] + 1 + 8 * +step[0])}, ${Quest.total(got)} ★` : `${Quest.total(got)} ★ / 96`)}
-      ${alone('solo', `<svg class="modeicon" viewBox="-9 -8.5 117 117" aria-hidden="true">${Art.ball()}</svg>`, T('Solo'), T('At your own pace'))}</div></section>${window.Install?.button() || ''}`}</div>
+      ${alone('solo', `<svg class="modeicon" viewBox="-9 -8.5 117 117" aria-hidden="true">${Art.ball()}</svg>`, T('Solo'), T('At your own pace'))}</div></section>${window.Install?.button() || ''}</div>
     ${small ? '' : perch}</div>`;
   openPaint(); openLook();
   setTimeout(() => { if (view === 'home') earned(); }, 900);
@@ -644,7 +643,7 @@ function results(r, again) {
   const s = r.kind === 'daily' ? Core.streak(records().filter(x => x.kind === 'daily').map(x => x.day), today()) : 0;
   const record1 = best !== null && r.score > best;
   const got = starsOf(r), top = [...mine].sort(byValue)[0], missed = Core.suggest(r.letters, r.size).filter(w => !mine.includes(w)).sort(byValue)[0];
-  const card = (title, w, cls) => w ? `<button class="pick ${cls}" data-word="${esc(w)}" aria-pressed="false"><span>${title}</span><b class="tiles n${Math.min(7, w.length)}" style="--n:${w.length}">${[...word(w).replace(/<[^>]+>/g, '')].map(c => `<u>${c}</u>`).join('')}</b></button>` : '', fig = (v, name, cls = '') => `<div class="${cls}"><b>${v}</b>${name}</div>`, unit = (v, k) => plural(v, k).replace(/^\S+\s/, ''), won = Shop.of(r, me.pid);
+  const card = (title, w, cls) => w ? `<button class="pick ${cls}" data-word="${esc(w)}" aria-pressed="false"><span>${title}</span><b class="tiles n${Math.min(7, w.length)}" style="--n:${w.length}">${[...word(w).replace(/<[^>]+>/g, '')].map(c => `<u>${c}</u>`).join('')}</b></button>` : '', fig = (v, name, cls = '') => `<div class="${cls}"><b>${v}</b>${name}</div>`, won = Shop.of(r, me.pid);
   const news = s ? T('{0} in a row. Next puzzle tomorrow.', plural(s, 'day')) : best === null ? '' : record1 ? `<i>${T('New record!')}</i> ${T('Before: {0}', best)}` : T('Your best is {0}.', best);
   if (!again) setTimeout(() => { if (shown === r && view === 'results') mood($('.bigcat .cat'), !r.score ? 'sad' : record1 ? 'love' : 'happy', 4000); }, 300);
   app.innerHTML = `<div class="stack"><div class="waitroom endpage soloend topline ${r.kind === 'daily' ? 'dayend' : ''}"><div class="stars" role="img" aria-label="${T('{0} of 3 stars', got)}">${[1, 2, 3].map(n => star(n <= got)).join('')}</div>
@@ -769,7 +768,6 @@ function startShow(players, log, l, done, { kind = 'plain', title, maps } = {}) 
   const height = pid => secret ? (stopped[pid]?.h ?? lift).toFixed(3) : (Math.max(0, sums[pid]) / top).toFixed(3), tower = pid => app.querySelector(`.tower[data-pid="${pid}"]`);
   const pts = x => Math.max(0, ...x[1].map(pid => gain(x, pid))); // what the word gave. In a secret round only the totals are hidden
   const chip = x => `<li class="${x[2] ? tone(x[0]) : 'dead'} ${gilt(x).length ? 'gilt' : ''}"><span>${word(x[0], l)}</span><b class="pt">${pts(x)}</b></li>`;
-  const heads = x => players.length > 1 && !players[0].cats ? `<span class="finders">${x[1].map(pid => players.find(p => p.pid === pid)).filter(Boolean).slice(0, 8).map(p => Art.head(p.cat, 'happy', p.look)).join('')}</span>` : '';
   // Under the word, only why it is worth more: who found it and for how much is told on the spools.
   const timed = x => Math.round(pts(x) / Core.points(x[0]));
   const got = x => { const m = timed(x), au = gilt(x).length, one = players.length > 1 && x[1].length === 1; return `<p class="got">${m > 1 ? `<span class="${m > 2 ? 'three' : ''}">${m === 2 && au ? T('Golden letter') : m === 3 && au && one ? T('Golden and unique word') : m === 2 && one ? T('Unique word') : ''} <b>×${m}</b></span>` : ''}</p>`; };
@@ -1044,7 +1042,7 @@ const wait = text => { app.innerHTML = `<div class="stack center"><div class="bi
 // Looking for a party by its code. When nobody answers for a while the page says so, and goes on looking.
 function seek(code) {
   if ($(`.seeking[data-code="${code}"]`)) return;
-  app.innerHTML = `<div class="stack center seeking" data-code="${esc(code)}"><h1>${T('Looking…')}</h1><div class="roomcode" aria-label="${T('Party code')} ${esc(code)}">${[...code.toUpperCase()].map(c => `<span>${esc(c)}</span>`).join('')}</div><div class="bigcat">${Art.cat(me.cat, 'idle', 0, me.look)}</div><div class="rug"></div><p role="status">${T('Knocking at the door…')}</p><button class="btn hot huge" data-act="recode">${T('Change the code')}</button></div>`;
+  app.innerHTML = `<div class="stack center seeking" data-code="${esc(code)}"><h1>${T('Looking for it…')}</h1><div class="roomcode" aria-label="${T('Party code')} ${esc(code)}">${[...code.toUpperCase()].map(c => `<span>${esc(c)}</span>`).join('')}</div><div class="bigcat">${Art.cat(me.cat, 'idle', 0, me.look)}</div><div class="rug"></div><p role="status">${T('Knocking at the door…')}</p><button class="btn hot huge" data-act="recode">${T('Change the code')}</button></div>`;
   const box = $('.seeking'); setTimeout(() => { if (!box.isConnected) return; $('h1', box).textContent = T('Party not found'); $('p', box).textContent = T('Check the code on the TV. We keep looking!'); mood($('.cat', box), 'shock', 2500); }, 5000);
 }
 function onRoom() { if (party.h) hostRoom(); if (party && (!party.h || party.playing)) phoneRoom(); }
@@ -1064,15 +1062,16 @@ async function host(saved, placed) {
   if (!await connect({ code: saved?.code || newCode(), h, playing: !!saved?.playing, words: {}, peers: [], ref: saved?.ref || Fight.fresh() })) return;
   touched = Date.now(); stayAwake();
   if (party.playing) publishMine();
-  sendHost(); hostRoom(); 
+  sendHost(); hostRoom();
 }
-function sendHost() {
+// beat: only the clock moved since the last time, so the copy for a restart need not be written again.
+function sendHost(beat) {
   const { h } = party;
   if (h.phase === 'count' || h.phase === 'play') h.rem = Math.max(h.phase === 'play' ? -60000 : 0, h.until - Date.now()); // below zero, only those who won extra time are still playing
   const { until, names, totals, log, cats = {}, base, past, awards, looks = {}, told, got, best, maps, facts, ...rest } = h; // log stays here: it is long, and it is a secret
   h.crowns = rest.crowns = h.seats.map(crownsOf);
   party.room?.set({ h: { ...rest, v: VERSION, big: !party.playing, letters: h.letters.join(','), cats: h.seats.map(p => cats[p] ?? 0), sides: h.seats.map(p => sideOf(h, p)), more: h.seats.map(p => h.more?.[p] || 0), best: h.seats.map(p => (h.best || []).includes(idOf(h, p)) ? 1 : 0), res: h.seats.map(p => [p, h.res[p]?.score || 0, totalOf(h, p), wordsOf(h, p), h.wore?.[p] || 0]), dup: `${(h.dup || []).join(',')},`.slice(0, party.playing ? 1100 : 2300).replace(/,[^,]*$/, '') } });
-  Local.set('host', { saved: Date.now(), code: party.code, playing: party.playing, h, ref: party.ref });
+  if (!beat) Local.set('host', { saved: Date.now(), code: party.code, playing: party.playing, h, ref: party.ref });
 }
 // The version of the game this page runs. Only pages from the home server know it.
 const VERSION = window.TANGLE_SERVER?.v || '';
@@ -1184,7 +1183,7 @@ function hostTick() {
   if (h.phase === 'count' && now >= h.until) { h.phase = 'play'; h.until = now + h.secs * 1000; sendHost(); if (Net.tv) setTimeout(() => gauge('play'), 3000); if (!party.playing) Sound.play('go'); }
   else if (h.phase === 'play' && now >= h.until + overtime(h)) { h.phase = 'collect'; h.until = now + 4000; sendHost(); if (!party.playing) Sound.play('over'); document.body.classList.remove('hurry'); cast.stop(); return hostRoom(); }
   else if (h.phase === 'collect' && now >= h.until) return hostScore();
-  else if ((h.phase === 'play' || h.phase === 'count') && now - (party.sent || 0) > 1000) { party.sent = now; sendHost(); }
+  else if ((h.phase === 'play' || h.phase === 'count') && now - (party.sent || 0) > 1000) { party.sent = now; sendHost(true); }
   hostPaint();
 }
 const countWords = (log, pid) => (log || []).reduce((n, x) => n + x[1].includes(pid), 0);
@@ -1325,8 +1324,6 @@ function podium(r) {
   const step = x => { const n = Core.place(totals, x.total); return `<div class="step s${n} ${spoolOf(x.look)}" data-pid="${x.pid}">${Art.cat(x.cat, n === 1 ? 'happy' : 'idle', n === 1 && x.total ? Math.max(1, winsOf(x)) : 0, x.look)}<div class="block"><span class="medal">${n}</span><i class="turn"><i></i></i><div class="plate"><span class="sum" aria-label="${plural(x.total, 'point')}">${x.total}</span><b style="--l:${Math.max(4, [...x.name].length)}">${esc(x.name)}</b><span class="wordn">${plural(x.n, 'word')}</span>${sceptres(x.got)}</div></div></div>`; };
   return `<div class="podium ${rest.length ? 'small' : ''}">${[top[1], top[0], top[2]].filter(Boolean).map(step).join('')}</div>${rest.length ? `<div class="crowd rest">${rest.map(x => `<div data-pid="${x.pid}">${Art.cat(x.cat, 'idle', 0, x.look)}<div><b>${esc(x.name)}</b><br><span class="nw">${plural(x.total, 'point')}</span><br><small class="nw">${plural(x.n, 'word')}</small>${sceptres(x.got)}</div></div>`).join('')}</div>` : ''}`;
 }
-// The wool that comes off the ball as the time goes lies in loops under it.
-// What will be played, in one line.
 // What to play: three cards, then one line of choices that turn like a wheel, so that a TV remote has few stops.
 const lengths = { 60: '1 min', 90: '1 min 30', 120: '2 min', 180: '3 min' };
 function options(h) {
@@ -1430,7 +1427,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) open
 /* ---------- Party: player's phone ---------- */
 function joinForm(code = '', name = me.name) {
   leaveParty(); view = 'join'; scene('day', 'lobby');
-  const list = myChoice(), known = /^[a-z]{4}$/i.test(code), arrow = (d, name) => `<button type="button" class="btn line arrow" data-act="cat-next" data-d="${d}" aria-label="${name}">${Art.icon(d < 0 ? 'left' : 'right')}</button>`;
+  const known = /^[a-z]{4}$/i.test(code), arrow = (d, name) => `<button type="button" class="btn line arrow" data-act="cat-next" data-d="${d}" aria-label="${name}">${Art.icon(d < 0 ? 'left' : 'right')}</button>`;
   app.innerHTML = `<form id="joinform" class="joining"><h1>${T('Who’s coming?')}</h1>${known ? `<div class="big roomcode" aria-label="${T('Party code')} ${esc(code)}">${[...code.toUpperCase()].map(c => `<span>${c}</span>`).join('')}</div><input type="hidden" id="joincode" value="${esc(code)}">` : `<div id="open" hidden></div><label class="field codefield">${T('Party code')}<input class="code" type="text" id="joincode" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="····" value="${esc(code)}"></label>`}
     <div class="chooser"><div class="side" aria-hidden="true"></div>${arrow(-1, T('Previous companion'))}<div class="onspool ${spoolOf(me.look)}"><div class="bigcat"></div><div class="spool"><label class="named"><span>${T('Your name')}</span><input type="text" id="joinname" maxlength="14" autocomplete="nickname" placeholder="${T('Your name')}" value="${esc(name)}"></label></div></div>${arrow(1, T('Next companion'))}<div class="side r" aria-hidden="true"></div></div>
     ${pickCat()}<p id="joinsay" role="alert"></p><button class="btn hot huge">${T('Hop in!')}</button></form>`;
@@ -1550,7 +1547,7 @@ function phoneView() {
   else if (g.phase === 'tally') app.innerHTML = `<div class="waitroom endpage watching"><h1>${T('Who takes the sceptre?')}</h1><p>${T('Look at the big screen. Cheer your companion on!')}</p><div class="perchspot"><span></span><div class="onspool ${spoolOf(me.look)}" style="--c:${Art.at(myCat()).scarf};--k:1">${mine1('happy')}<div class="spool"></div></div><span></span></div>${tray}</div>`;
   else if (g.phase === 'reveal') app.innerHTML = `<div class="waitroom endpage watching"><h1>${T('The big reveal')}</h1><p>${T('Look at the big screen. Cheer your companion on!')}</p><div class="perchspot"><span></span><div class="onspool ${spoolOf(me.look)}" style="--c:${Art.at(myCat()).scarf};--k:1">${mine1('shock')}<div class="spool"></div></div><span></span></div>${tray}</div>`;
   else if (g.phase === 'final') {
-    const won = g.coop ? false : rank === 1 && my > 0, n = num(mine[3], 0, 1e4, 0), brag = g.big, fig = (v, name, cls = '') => `<div class="${cls}"><b>${v}</b>${name}</div>`, unit = (v, k) => plural(v, k).replace(/^\S+\s/, '');
+    const won = g.coop ? false : rank === 1 && my > 0, n = num(mine[3], 0, 1e4, 0), brag = g.big, fig = (v, name, cls = '') => `<div class="${cls}"><b>${v}</b>${name}</div>`;
     const title = g.coop ? g.reached.level ? T('{0} done together!', plural(g.reached.level, 'level')) : T('Next time you’ll make it!') : g.duel ? (won ? (new Set(totals).size === 1 ? T('The two teams tie') : T('Your team wins!')) : T('The other team wins')) : won ? (totals.filter(t => t === my).length > 1 ? T('A tie for first') : T('You win')) : T('You came {0}', lang === 'fr' ? rank === 1 ? '1er' : rank + 'e' : rank + (['th', 'st', 'nd', 'rd'][rank] || 'th'));
     const under = g.coop ? g.reached.record ? T('A new record for the house!') : '' : won ? crownText(crowns || 1) : wore ? T('Your crown has a new owner. Win it back!') : '';
     app.innerHTML = `<div class="waitroom endpage"><h1 class="slam">${title}</h1>${under ? `<p>${under}</p>` : ''}${flag}
@@ -1590,7 +1587,6 @@ function setLook(look) { me.look = look; Local.set('me', me); dyed(); }
 // The wardrobe also holds what was bought. The shop's things are not counted with those that are won by playing.
 const closetThings = () => [...things(), ...Shop.items.filter(x => x.slot !== undefined && owned(x.id)).map(x => ({ ...x, tier: 0, got: true, need: 1, how: 'From the shop' }))];
 const iconOf = x => x.rx ? Emote.icon(x.rx, me.cat, me.look) : x.slot === 3 ? Art.spoolIcon(x.n, Art.at(me.cat).scarf) : x.slot === 4 ? Art.threadIcon(x.n) : Art.wearIcon(x.id);
-const closetButton = () => { if (Net.tv) return ''; const all = things(); return `<button class="btn line closetbtn" data-act="closet">${T('Dress up {0}', T(Art.at(party?.g ? myCat() : me.cat).name))} <small>${all.filter(x => x.got).length}/${all.length}</small></button>`; };
 // The wardrobe has a tab for each kind of thing. Spools and threads share one.
 let rack = 0;
 const racks = () => [['Hats', [0], () => Art.wearIcon('h1')], ['Glasses', [1], () => Art.wearIcon('g2')], ['Neck', [2], () => Art.wearIcon('n3')], ['Spools', [3, 4], () => Art.spoolIcon(1, Art.at(me.cat).scarf)], ['Reactions', null, () => Art.head(party?.g ? myCat() : me.cat, 'happy')]];
@@ -1743,7 +1739,7 @@ const house = Family({ app, words: wordButtons, word, byValue, tables: () => tab
 async function family() {
   shutCloset();
   view = 'family'; scene('party', 'lobby'); Core.use(lang);
-  app.innerHTML = `<div class="stack center"><div class="bigcat">${Art.cat(9, 'happy')}</div><p>${T('Gathering everyone’s results…')}</p></div>`;
+  app.innerHTML = `<div class="stack center"><div class="bigcat">${Art.cat(17, 'happy')}</div><p>${T('Gathering everyone’s results…')}</p></div>`;
   await house.show(() => view === 'family');
 }
 
@@ -1970,7 +1966,7 @@ const showTip = e => {
 addEventListener('pointerover', showTip); addEventListener('focusin', showTip);
 $('#mixer').addEventListener('input', e => { if (e.target.dataset.kind) setVolume(e.target.dataset.kind, +e.target.value); });
 addEventListener('pointerdown', e => { if (!$('#mixer').hidden && !e.target.closest('#mixer, #sound')) { $('#mixer').hidden = true; $('#sound').setAttribute('aria-expanded', false); } });
- addEventListener('scroll', () => { tip.hidden = true; });
+addEventListener('scroll', () => { tip.hidden = true; });
 addEventListener('hashchange', route);
 function route() {
   const m = location.hash.match(/^#join-([a-z]{4})$/i);
