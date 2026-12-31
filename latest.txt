@@ -1,7 +1,7 @@
-code=12
-name=1.11
-file=tangle-tv-1.11.apk
-size=24424503
-sha256=1987fb99e157001f48f8bcc6793464816476832cb5888219414698692ba0042e
-notes.fr=L'application joue elle-même les petits sons, pour qu'ils suivent la manette.
-notes.en=The app now plays short sounds itself, so that they follow the remote.
+code=13
+name=1.12
+file=tangle-tv-1.12.apk
+size=25836633
+sha256=730d99c796c3d26259fa3492b49523a85c04859ca7df7502ab20fd9c0dc1a424
+notes.fr=Quand la télé héberge la partie elle-même, elle a maintenant le jeu à jour : les bobines, la lumière du soir et les autres nouveautés.
+notes.en=When the TV hosts the party itself, it now has the current game: the spools, the evening light and the other new things.
