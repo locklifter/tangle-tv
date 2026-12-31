@@ -62,7 +62,7 @@ module.exports = (dir, today = houseDay) => {
   }
   const clean = s => String(s ?? '').replace(/[\u0000-\u001f\u200b-\u200f\u2028-\u202e<>]/g, '').trim().slice(0, 14);
   // A phone with an older version sends a hat, glasses and something for the neck only: its spool and thread stay as they were.
-  const lookOf = (look, was) => { const l = look.slice(0, 5).map(x => x | 0); return l.length < 5 && was?.length > l.length ? [...l, ...was.slice(l.length)] : l; };
+  const lookOf = (look, was) => { const l = look.slice(0, 6).map(x => x | 0); return l.length < 6 && was?.length > l.length ? [...l, ...was.slice(l.length)] : l; };
   /* ---------- The household ---------- */
   const points = r => r.rules === 2 ? r.score || 0 : r.w.reduce((s, x) => s + (x[2] === 1 ? 0 : Math.max(0, String(x[0]).length - 2)), 0); // as the game counts them now
   const key = s => String(s || '').trim().toLowerCase(), listOf = id => Object.values(box(id).records).filter(r => Array.isArray(r.w));

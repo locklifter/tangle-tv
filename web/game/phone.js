@@ -102,7 +102,7 @@ function phoneRoom() {
   phoneView();
 }
 // The cat this phone plays as: the host may have swapped it if someone else had it first.
-const lookOf = x => Array.isArray(x) ? x.slice(0, 5).map(v => Math.round(num(v, 0, 99, 0))) : [];
+const lookOf = x => Array.isArray(x) ? x.slice(0, 6).map(v => Math.round(num(v, 0, 99, 0))) : [];
 const spoolOf = look => look?.[3] ? 'sp' + look[3] : ''; // the player's own spool, in the count and on the podium
 const myCat = () => { const i = party?.g?.seats.indexOf(me.pid) ?? -1; return i < 0 ? me.cat : Math.round(num(party.g.cats[i], 0, Art.cats.length - 1, me.cat)); };
 function phoneView() {

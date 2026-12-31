@@ -31,22 +31,23 @@ function tidyLook() {
   if (!me.look?.some(Boolean)) return; const got = things().filter(x => x.got), at = (slot, n) => x => x.slot === slot && x.n === n;
   const look = me.look.map((n, slot) => { const x = Shop.items.find(at(slot, n)); return n && (x ? mine(x) : got.some(at(slot, n))) ? n : 0; }); if (look.join() !== me.look.join()) setLook(look);
 }
-// The thread is for the boards on this device; the TV keeps its own.
-const dyed = () => { if (!Net.tv) Art.dye(me.look?.[4] || 0); };
+// The thread and the skin are for the boards on this device; the TV keeps its own.
+const dyed = () => { if (!Net.tv) { Art.dye(me.look?.[4] || 0); Art.reskin(me.look?.[5] || 0); } };
 function setLook(look) { me.look = look; Local.set('me', me); dyed(); }
 // The wardrobe also holds what was bought. The shop's things are not counted with those that are won by playing.
-const closetThings = () => [...things(), ...Shop.items.filter(x => x.slot !== undefined && owned(x.id)).map(x => ({ ...x, tier: 0, got: true, need: 1, how: 'From the shop' }))];
-const iconOf = x => x.rx ? Emote.icon(x.rx, me.cat, me.look) : x.slot === 3 ? Art.spoolIcon(x.n, Art.at(me.cat).scarf) : x.slot === 4 ? Art.threadIcon(x.n) : Art.wearIcon(x.id);
+// With a board from the shop comes the plain one, to go back to it.
+const closetThings = () => { const mine = Shop.items.filter(x => x.slot !== undefined && owned(x.id)).map(x => ({ ...x, tier: 0, got: true, need: 1, how: 'From the shop' })); return [...things(), ...mine, ...(mine.some(x => x.slot === 5) ? [{ id: 'b0', slot: 5, n: 0, name: 'Classic', tier: 0, got: true, need: 1, how: 'The first one' }] : [])].sort((a, b) => a.slot === 5 && b.slot === 5 ? a.n - b.n : 0); };
+const iconOf = x => x.rx ? Emote.icon(x.rx, me.cat, me.look) : x.slot === 3 ? Art.spoolIcon(x.n, Art.at(me.cat).scarf) : x.slot === 4 ? Art.threadIcon(x.n) : x.slot === 5 ? Art.gridIcon(x.n) : Art.wearIcon(x.id);
 // The wardrobe has a tab for each kind of thing. Spools and threads share one.
 let rack = 0;
-const racks = () => [['Hats', [0], () => Art.wearIcon('h1')], ['Glasses', [1], () => Art.wearIcon('g2')], ['Neck', [2], () => Art.wearIcon('n3')], ['Spools', [3, 4], () => Art.spoolIcon(1, Art.at(me.cat).scarf)], ['Reactions', null, () => Art.head(party?.g ? myCat() : me.cat, 'happy')]];
+const racks = () => [['Hats', [0], () => Art.wearIcon('h1')], ['Glasses', [1], () => Art.wearIcon('g2')], ['Neck', [2], () => Art.wearIcon('n3')], ['Spools', [3, 4], () => Art.spoolIcon(1, Art.at(me.cat).scarf)], ['Reactions', null, () => Art.head(party?.g ? myCat() : me.cat, 'happy')], ['Boards', [5], () => Art.gridIcon(me.look?.[5] || 0)]];
 function drawCloset(m = 'idle') {
   const all = closetThings(), cat = party?.g ? myCat() : me.cat, tiers = ['', 'Rare', 'Legendary'], tabs = racks().map((r, i) => [...r, i]).filter(r => !r[1] || all.some(x => r[1].includes(x.slot)));
   if (!tabs.some(r => r[3] === rack)) rack = 0;
-  const thing = (x, slot) => `<button class="tier${x.tier} ${x.got ? 'won' : ''}" data-wear="${x.id}" ${x.got ? `aria-pressed="${me.look?.[slot] === x.n}"` : 'disabled'} aria-label="${x.got ? T(x.name) : T('A surprise')}. ${T(x.how)}${!x.got && x.need > 1 ? `, ${x.now}/${x.need}` : ''}"><span class="onshelf">${iconOf(x)}${x.got ? '' : Art.lock(x.tier)}</span>${x.got ? `<b>${T(x.name)}</b>` : ''}${x.tier ? `<em>${T(tiers[x.tier])}</em>` : ''}<small>${T(x.how)}</small>${x.got || x.need < 2 ? '' : `<i style="--p:${(x.now / x.need).toFixed(2)}"></i><small>${x.now}/${x.need}</small>`}</button>`;
+  const thing = (x, slot) => `<button class="tier${x.tier} ${x.got ? 'won' : ''}" data-wear="${x.id}" ${x.got ? `aria-pressed="${(me.look?.[slot] || 0) === x.n}"` : 'disabled'} aria-label="${x.got ? T(x.name) : T('A surprise')}. ${T(x.how)}${!x.got && x.need > 1 ? `, ${x.now}/${x.need}` : ''}"><span class="onshelf">${iconOf(x)}${x.got ? '' : Art.lock(x.tier)}</span>${x.got ? `<b>${T(x.name)}</b>` : ''}${x.tier ? `<em>${T(tiers[x.tier])}</em>` : ''}<small>${T(x.how)}</small>${x.got || x.need < 2 ? '' : `<i style="--p:${(x.now / x.need).toFixed(2)}"></i><small>${x.now}/${x.need}</small>`}</button>`;
   $('#closet').innerHTML = `<div class="bar"><h2 class="grow">${T('Wardrobe')}</h2><button class="btn line" data-act="closetdone">${T('Done')}</button></div><div class="mirror">${Art.cat(cat, m, 0, me.look)}</div>
     <div class="drawer"><div class="racktabs" role="group" aria-label="${T('Wardrobe')}">${tabs.map(([name, , pic, i]) => `<button data-rack="${i}" aria-pressed="${i === rack}">${pic()}<span>${T(name)}</span></button>`).join('')}</div>
-    <div class="racks">${rack === 0 && party?.g?.crowns?.[party.g.seats.indexOf(me.pid)] > 0 ? `<p class="soft">${T('Your crown takes the place of the hat for now.')}</p>` : ''}${rack === 4 ? rxRack() : racks()[rack][1].map(slot => all.some(x => x.slot === slot) ? `${slot === 4 ? `<h3>${T('Thread')}</h3>` : ''}<div class="wearables">${all.filter(x => x.slot === slot).map(x => thing(x, slot)).join('')}</div>` : '').join('')}</div></div>`;
+    <div class="racks">${rack === 0 && party?.g?.crowns?.[party.g.seats.indexOf(me.pid)] > 0 ? `<p class="soft">${T('Your crown takes the place of the hat for now.')}</p>` : ''}${rack === 4 ? rxRack() : racks()[rack][1].map(slot => all.some(x => x.slot === slot) ? `${slot === 4 ? `<h3>${T('Thread')}</h3>` : ''}<div class="wearables ${slot === 5 ? 'boards' : ''}">${all.filter(x => x.slot === slot).map(x => thing(x, slot)).join('')}</div>` : '').join('')}</div></div>`;
 }
 // Which reactions the phone shows: touch one of the five places, then the reaction that goes there.
 let rxSlot = 0;
@@ -99,7 +100,7 @@ function earned() {
 
 // The great moment: a padlock fills the screen, opens, and the companion wears what it hid.
 let prizes = [];
-const wearing = x => [0, 1, 2, 3, 4].map(i => i === x.slot ? x.n : me.look?.[i] || 0);
+const wearing = x => [0, 1, 2, 3, 4, 5].map(i => i === x.slot ? x.n : me.look?.[i] || 0);
 function showPrizes(list) { prizes = list; $('#closet').hidden || shutCloset(); prizeNow(); }
 function prizeNow() {
   const x = prizes[0], tier = x?.price ? x.price < 6000 ? 1 : 2 : x?.tier, box = $('#prize'); if (!x) { box.hidden = true; box.innerHTML = ''; document.body.classList.remove('prizing'); return; }
@@ -114,14 +115,14 @@ function prizeNow() {
 function nextPrize(wear) { const x = prizes.shift(); if (wear && x) { if (x.price) use(x, true); else { setLook(wearing(x)); Store.sync?.(); } if (view === 'home' && !prizes.length) home(); } prizeNow(); if (x?.price && view === 'shop') { shop(true); toItem(x.id); } }
 
 /* ---------- The shop ----------
-   Every word earns wool buttons (see shop.js), whatever the game, and they buy companions, accessories, spools and threads. */
+   Every word earns wool buttons (see shop.js), whatever the game, and they buy companions, accessories, spools, threads and skins of the board. */
 const owned = id => Object.hasOwn(Store.balance().bought, id), much = amount;
 // The five reactions on this phone.
 const myRx = () => Emote.five(me.rx, id => Shop.items.some(x => x.rx === id && owned(x.id)));
 const inUse = x => x.rx ? myRx().includes(x.rx) : x.cat === undefined ? me.look?.[x.slot] === x.n : me.cat === x.cat;
 const coins = n => n ? `<div class="coins">${Art.button()}<b>+${plural(n, 'button')}</b></div>` : '';
 // What it looks like on this player's own companion.
-const tryOn = x => x.rx ? Emote.pose(x.rx, me.cat, me.look) : x.cat !== undefined ? Art.cat(x.cat, 'love', 0, me.look) : x.slot === 3 ? `<div class="onspool">${Art.cat(me.cat, 'love', 0, me.look)}${Art.spoolIcon(x.n, Art.at(me.cat).scarf)}</div>` : x.slot === 4 ? Art.threadIcon(x.n) : Art.cat(me.cat, 'love', 0, wearing(x));
+const tryOn = x => x.rx ? Emote.pose(x.rx, me.cat, me.look) : x.cat !== undefined ? Art.cat(x.cat, 'love', 0, me.look) : x.slot === 3 ? `<div class="onspool">${Art.cat(me.cat, 'love', 0, me.look)}${Art.spoolIcon(x.n, Art.at(me.cat).scarf)}</div>` : x.slot === 4 ? Art.threadIcon(x.n) : x.slot === 5 ? Art.gridIcon(x.n) : Art.cat(me.cat, 'love', 0, wearing(x));
 function use(x, on = !inUse(x)) {
   if (x.rx) { if (on && !inUse(x)) { me.rx = [...myRx().slice(1), x.rx]; Local.set('me', me); } return Emote.fly(x.rx, innerWidth / 2, innerHeight * .62, me.cat, me.look, true), Sound.play(Emote.all[x.rx].sound || x.rx, me.cat); }
   if (x.cat === undefined) setLook(wearing(on ? x : { ...x, n: 0 }));
@@ -141,12 +142,12 @@ function shop(keep) {
   const big = Shop.items.reduce((a, x) => x.price > a.price ? x : a);
   const card = x => {
     const mine = Object.hasOwn(b.bought, x.id), on = mine && inUse(x), can = !mine && x.price <= b.left, art = x.cat !== undefined ? Art.cat(x.cat, 'idle').replace('viewBox="0 0 120 140"', `viewBox="${Art.box(x.cat)}"`) : iconOf(x);
-    const low = mine ? `<small>${T(x.rx ? on ? 'one of your five' : 'touch to use' : on ? x.cat !== undefined ? 'your companion' : ['worn now', 'worn now', 'worn now', 'under your companion', 'on your boards'][x.slot] : x.slot < 3 ? 'touch to wear' : 'touch to use')}</small>` : can ? '' : `<i style="--p:${(b.left / x.price).toFixed(3)}"></i><small>${T('{0} to go', much(x.price - b.left))}</small>`;
+    const low = mine ? `<small>${T(x.rx ? on ? 'one of your five' : 'touch to use' : on ? x.cat !== undefined ? 'your companion' : ['worn now', 'worn now', 'worn now', 'under your companion', 'on your boards', 'on this phone'][x.slot] : x.slot < 3 ? 'touch to wear' : 'touch to use')}</small>` : can ? '' : `<i style="--p:${(b.left / x.price).toFixed(3)}"></i><small>${T('{0} to go', much(x.price - b.left))}</small>`;
     return `<button data-item="${x.id}" class="${mine ? 'mine' : can ? 'can' : 'short'} ${x === big ? 'big' : ''}" ${mine ? `aria-pressed="${on}"` : can ? '' : 'disabled'}><span class="ware">${art}</span><span class="price">${mine ? `✓ ${T('Yours')}` : Art.button() + much(x.price)}</span>${x === big ? `<small class="kick">${T('The big one')}</small>` : ''}<b>${T(x.name)}</b><span class="low">${low}</span></button>`;
   };
   const rack = (title, list, cls = '') => `<h2>${T(title)}</h2><div class="wares ${cls}">${list.map(card).join('')}</div>`, slot = n => Shop.items.filter(x => x.slot === n);
   const html = `<div class="shop"><h1>${T('The shop')}</h1><div class="purse" role="img" aria-label="${plural(b.left, 'button').replace(/^\S+/, much(b.left))}">${Art.button()}<span>${much(b.left)}</span></div>
-    <div class="awning" aria-hidden="true"></div>${card(big)}<div class="stock">${b.away ? `<p class="soft away">${T('The home server does not answer: this is what you had last time.')}</p>` : ''}${rack('Companions', Shop.items.filter(x => x.cat !== undefined && x !== big), 'three pets')}${rack('Accessories', Shop.items.filter(x => x.slot < 3), 'three')}${rack('Reactions', Shop.items.filter(x => x.rx), 'three')}${rack('Spools', slot(3), 'four')}${rack('Thread', slot(4), 'long')}
+    <div class="awning" aria-hidden="true"></div>${card(big)}<div class="stock">${b.away ? `<p class="soft away">${T('The home server does not answer: this is what you had last time.')}</p>` : ''}${rack('Companions', Shop.items.filter(x => x.cat !== undefined && x !== big), 'three pets')}${rack('Accessories', Shop.items.filter(x => x.slot < 3), 'three')}${rack('Reactions', Shop.items.filter(x => x.rx), 'three')}${rack('Spools', slot(3), 'four')}${rack('Thread', slot(4), 'long')}${rack('Boards', slot(5), 'boards')}
     <div class="earns panel">${Art.button()}<p><b>${T('Every word earns buttons.')}</b> ${T('The longer it is, the more it earns.')}</p><table><tr><th scope="row">${T('Letters')}</th>${Shop.table.map(([n], i) => `<td>${n}${i === Shop.table.length - 1 ? '+' : ''}</td>`).join('')}</tr><tr><th scope="row">${T('Buttons')}</th>${Shop.table.map(x => `<td>${x[1]}</td>`).join('')}</tr></table></div></div></div>`;
   if (keep === true && shop.html === html && $('.shop', app)) return;
   shop.html = html; app.innerHTML = html; if (had && $('#ask').hidden && $('#prize').hidden) toItem(had);

@@ -97,9 +97,19 @@ const Art = (() => {
 
   /* ---------- Letters, board and yarn ---------- */
   // One letter is one unit wide. The day room has teal letters and coral yarn, the evening room purple letters and pink yarn.
-  const day = () => document.body.dataset.scene === 'day', sheet = () => day() ? 'tiles-day' : 'tiles-night';
+  const day = () => document.body.dataset.scene === 'day', sheet = () => skin ? 'skin-' + SKINS[skin - 1] : day() ? 'tiles-day' : 'tiles-night';
+  // A board from the shop (art/skins.py) has its own squares, letters and tray, the same by day and by night. It is used only once all its
+  // pictures are here: without a connection the plain board stays, never a board without letters.
+  const SKINS = ['quilt', 'winter', 'berry', 'biscuit', 'night', 'cats']; let skin = 0, wanted = 0;
+  const got = src => new Promise((ok, no) => { const im = new Image(); im.onload = ok; im.onerror = no; im.src = src; });
+  async function reskin(n) {
+    n = n > 0 && n <= SKINS.length ? n | 0 : 0; if (n === wanted) return; wanted = n; if (!n) { skin = 0; return; }
+    const s = SKINS[n - 1]; try { await Promise.all([`skin-${s}`, `tray4-${s}`, `tray5-${s}`].map(f => got(f + '.webp'))); if (wanted === n) skin = n; } catch { if (wanted === n) skin = wanted = 0; }
+  }
+  const skinned = () => skin ? 'sk-' + SKINS[skin - 1] : '';
+  const gridIcon = n => `<img class="gridicon" src="${n ? 'grid-' + SKINS[n - 1] : day() ? 'plain-day' : 'plain-night'}.webp" width="330" height="330" alt="">`;
   const ball = () => part('balls', day() ? 'b0' : 'b3'); // a wound ball of yarn, 100 by 100
-  const tray = size => `<image class="tray" href="tray${size}${day() ? 'd' : 'n'}.webp" x="-.26" y="-.26" width="${size + .52}" height="${size + .52}"/>`;
+  const tray = size => `<image class="tray" href="tray${size}${skin ? '-' + SKINS[skin - 1] : day() ? 'd' : 'n'}.webp" x="-.26" y="-.26" width="${size + .52}" height="${size + .52}"/>`;
   const tile = (i, x, y) => `<g class="plain">${part(sheet(), 'abc'[i % 3], x, y)}</g><g class="lit">${part(sheet(), 'on', x, y)}</g>`;
   const glyph = (l, x, y) => part(sheet(), l, x, y);
   // A knitted cord. Its colour tells how long the word is, up to seven letters and more, when it has every colour.
@@ -254,5 +264,5 @@ board:cut('M9 9H55V55H9z','blue',6)+[[14,14],[34,14],[14,34],[34,34]].map(([x,y]
   const lock = tier => { const [c, d] = [['#b9a6e8', '#6d57ab'], ['#7fb6f5', '#33659f'], ['#ffcf4f', '#b57a12']][tier]; return `<svg class="wearicon lock" viewBox="0 0 60 60" aria-hidden="true"><g class="shackle"><path d="M18 28V19a12 12 0 0 1 24 0v9" fill="none" stroke="#2a1c4d44" stroke-width="8" transform="translate(0 2)"/><path d="M18 28V19a12 12 0 0 1 24 0v9" fill="none" stroke="#efe6d8" stroke-width="7"/><path d="M18 28V19a12 12 0 0 1 24 0v9" fill="none" stroke="#a99c8c" stroke-width="1.6" stroke-dasharray="3 3"/></g><rect x="9" y="28" width="42" height="30" rx="9" fill="${d}"/><rect x="9" y="25" width="42" height="30" rx="9" fill="${c}"/><rect x="12.500" y="28.500" width="35" height="23" rx="6" fill="none" stroke="#fffaf0" stroke-width="1.600" stroke-dasharray="3.500 3" stroke-linecap="round"/><path d="M30 46c-9-5.500-6-11.500-2.500-11 1.500.2 2.500 1.800 2.500 1.800s1-1.600 2.500-1.800c3.500-.5 6.500 5.500-2.500 11z" fill="#2a1c4d"/></svg>`; };
   const wearIcon = id => { const s = sheetOf('wear', id), [x, y, w, h] = Sprites[s][2][id]; return `<svg class="wearicon" viewBox="${x} ${y} ${w} ${h}" aria-hidden="true">${part(s, id)}</svg>`; };
   const power = k => `<svg class="power" viewBox="-50 -50 100 100" aria-hidden="true">${part('fight', k)}</svg>`, onCell = (k, x, y, s) => `<g transform="translate(${x + .5} ${y + .48}) scale(${s})">${part('fight', k)}</g>`;
-  return { power, onCell, liveFiles, load, wearIcon, lock, icon, season, cats, order, extra, box, dye, threadIcon, spoolIcon, button, at, awake, free, cat, head, ball, room, hat, hatSize, crownIcon, sceptre, crownNames, crownLevel, wools, tile, glyph, tray, yarn, logo, ready };
+  return { power, onCell, liveFiles, load, wearIcon, lock, icon, season, cats, order, extra, box, dye, reskin, skinned, gridIcon, threadIcon, spoolIcon, button, at, awake, free, cat, head, ball, room, hat, hatSize, crownIcon, sceptre, crownNames, crownLevel, wools, tile, glyph, tray, yarn, logo, ready };
 })();

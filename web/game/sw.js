@@ -12,7 +12,7 @@ async function fill(list) {
     await store.put(key(f, mark), r);
   }));
 }
-const ASKED = /^(def|place|amb)-|^music-(lobby|play)-(forest|beach|chalet|space)|^cat([3-9]|1[145])\.webp/; // the meanings of words, the pictures and sounds of places, and the companions at rest (see art.js), are kept once they have been used
+const ASKED = /^(def|place|amb)-|^music-(lobby|play)-(forest|beach|chalet|space)|^cat([3-9]|1[145])\.webp|^(skin|tray[45])-/; // the meanings of words, the pictures and sounds of places, the companions at rest (see art.js) and the skins of the board are kept once they have been used
 const all = Object.entries(FILES), later = all.filter(([f]) => LATER.test(f) && !ASKED.test(f)), first = all.filter(([f]) => !LATER.test(f) && !ASKED.test(f));
 self.addEventListener('install', e => e.waitUntil(fill(first).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil((async () => {

@@ -103,3 +103,13 @@ body.prizing #earned{display:none}
 .wares .rxicon{height:auto!important;aspect-ratio:1.25}.offer .try.trx{width:min(40vw,20vh,150px);padding-top:5vh}.offer .try.trx .rxd{will-change:auto}#prize .shown .rxd{width:min(48vw,26vh);margin:auto}
 .react button .rxicon{aspect-ratio:1.24}
 :is(.offer .try,#prize .shown) .e-rocket{margin-top:0;padding-bottom:52%;width:78%;margin-inline:auto}
+/* The skins of the board: two by two on their shelves. On the dark one and on the cookies the golden letter has its own gold, to stand out. */
+.gridicon{display:block;width:100%;height:auto;aspect-ratio:1}.sk-night .tile .ring{fill:#b06c10f0}.sk-biscuit .tile .ring{fill:#fff27ad9;stroke:#ff9d00}
+.wares.wares.boards{grid-template-columns:repeat(2,minmax(0,1fr))}.wares.wares.wares.wares.boards .ware{height:146px}.wares.wares.wares.boards button::before{top:145px}
+.wares.boards .ware .gridicon{width:auto;height:140px;max-width:100%;filter:drop-shadow(0 5px 4px #3a2a5533)}
+.racks .wearables.boards{grid-template-columns:repeat(2,minmax(0,1fr))}.racks .boards .onshelf{height:146px}.racks .boards .onshelf .gridicon{width:122px;margin-bottom:2px}
+.racktabs .gridicon{width:36px;height:36px}
+/* Six tabs on a phone: smaller words, and only the pictures where the words have no room. */
+@media(max-width:480px){.racktabs:has(>:nth-child(6)){gap:5px}.racktabs:has(>:nth-child(6)) button{font-size:10.5px;padding-inline:0}.racktabs:has(>:nth-child(6)) button>:first-child{max-width:100%}}
+@media(max-width:350px){.racktabs button{font-size:10.5px}.racktabs:has(>:nth-child(6)) button{padding-bottom:7px}.racktabs:has(>:nth-child(6)) span:not([class]){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media(min-width:700px){.wares.wares.boards{grid-template-columns:repeat(6,minmax(0,1fr))}.wares.wares.wares.wares.boards .ware{height:116px}.wares.wares.wares.boards button::before{top:115px}.wares.boards .ware .gridicon{height:112px}.racks .wearables.boards{grid-template-columns:repeat(3,minmax(0,1fr))}}
