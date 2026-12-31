@@ -2,7 +2,9 @@
 // One small file for each device's player, and one for the parties, which every screen in the house shares.
 const fs = require('fs'), path = require('path'), Shop = require('./shop.js');
 const KINDS = ['solo', 'daily', 'party', 'pass', 'match', 'table', 'coop'], MAX_FILES = 300, MAX_KEPT = 4000, MAX_ONE = 6000;
-module.exports = dir => {
+// today: the day in the house, as YYYY-MM-DD. The container's own clock is in UTC, where the day ends in the evening.
+const houseDay = () => new Intl.DateTimeFormat('en-CA', { timeZone: process.env.TANGLE_ZONE || 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+module.exports = (dir, today = houseDay) => {
   if (!dir) return null;
   try { fs.mkdirSync(dir, { recursive: true }); fs.accessSync(dir, fs.constants.W_OK); } catch (e) { console.error(`Results are not kept: ${dir} cannot be written (${e.code}).`); return null; }
   const open = new Map(), waiting = new Set(); let timer = null;
@@ -29,7 +31,7 @@ module.exports = dir => {
     if (Object.hasOwn(b.records, r.id)) return false;
     b.records[r.id] = r; const ids = Object.keys(b.records); let gone = null;
     if (ids.length > MAX_KEPT) { const old = ids.sort((x, y) => b.records[x].t - b.records[y].t)[0]; gone = b.records[old]; delete b.records[old]; }
-    if (pid) earn(b, r, gone, pid);
+    if (pid) { earn(b, r, gone, pid); if (r.kind === 'daily') fresh = true; }
     return gone !== r;
   }
   // The buttons for the shop are added up as the rounds arrive, never from the kept rounds, because old ones are let go.
@@ -39,7 +41,25 @@ module.exports = dir => {
     if (n) (b.purse ||= Shop.fresh()).earned += n;
     if (gone?.t >= Shop.opens) { b.purse ||= Shop.fresh(); b.purse.from = Math.max(b.purse.from || 0, gone.t); }
   }
-  const purse = id => { const { earned, bought } = known.has(id) && box(id).purse || Shop.fresh(); return { earned, bought }; };
+  const purse = id => { payDays(); const { earned, bought, days } = known.has(id) && box(id).purse || Shop.fresh(); return { earned, bought, days: Object.fromEntries(Object.entries(days || {}).filter(x => x[1].n).sort().slice(-6)) }; };
+  // The daily puzzles that are over pay every player of the household once, by place. days remembers what was paid,
+  // so nothing is paid twice. A round that arrives late is paid by its own place and changes nobody else's.
+  let paidTo = '', fresh = true;
+  function payDays() {
+    const now = today(); if (paidTo === now && !fresh) return;
+    const games = new Map();
+    for (const pid of known) { const k = key(box(pid).who.name); if (k) for (const r of Object.values(box(pid).records)) {
+      if (r.kind !== 'daily' || !Array.isArray(r.w) || !r.w.length || (r.by && r.by !== pid) || !/^\d{4}-\d\d-\d\d$/.test(r.day) || r.day < Shop.daily.from || r.day >= now) continue;
+      const g = r.day + (r.lang === 'fr' ? ' fr' : ' en'), at = games.get(g) || games.set(g, new Map()).get(g), s = points(r), p = at.get(k) || { pids: new Set(), score: -1 };
+      p.pids.add(pid); if (s > p.score) Object.assign(p, { score: s, pid }); at.set(k, p);
+    } }
+    for (const [g, at] of games) for (const p of at.values()) {
+      if ([...p.pids].some(x => box(x).purse?.days?.[g])) continue;
+      const b = box(p.pid), place = 1 + [...at.values()].filter(o => o.score > p.score).length, n = Shop.forPlace(place, at.size);
+      b.purse ||= Shop.fresh(); (b.purse.days ||= {})[g] = { place, of: at.size, n }; b.purse.earned += n; later(p.pid);
+    }
+    paidTo = now; fresh = false;
+  }
   const clean = s => String(s ?? '').replace(/[\u0000-\u001f\u200b-\u200f\u2028-\u202e<>]/g, '').trim().slice(0, 14);
   // A phone with an older version sends a hat, glasses and something for the neck only: its spool and thread stay as they were.
   const lookOf = (look, was) => { const l = look.slice(0, 5).map(x => x | 0); return l.length < 5 && was?.length > l.length ? [...l, ...was.slice(l.length)] : l; };

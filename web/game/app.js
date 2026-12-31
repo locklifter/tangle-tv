@@ -173,6 +173,19 @@ const fix = r => r.w && r.rules !== 2 ? { ...r, score: r.w.reduce((s, [w, , mark
 const records = () => Store.all().map(fix);
 const dailyDone = () => records().find(r => r.kind === 'daily' && r.day === today() && langOf(r) === lang);
 let demo = 0;
+// The TV's front page: those who play at home, the best of the week in the middle with the crown they wear. Three cats wait there until somebody has played.
+const den = () => {
+  const who = Local.get('den', null), list = Array.isArray(who) && who.length ? who.slice(0, 5) : [{ cat: 0 }, { cat: 17 }, { cat: 16 }], at = [2, 1, 3, 0, 4].filter(k => list.length > 4 || (list.length > 3 ? k < 4 : list.length > 2 ? k > 0 && k < 4 : list.length > 1 ? k === 1 || k === 2 : k === 2)), row = [];
+  list.forEach((p, i) => { row[at[i]] = `<div class="${i ? '' : 'first'}">${Art.cat(Math.min(Art.cats.length - 1, Math.max(0, p.cat | 0)), i % 2 ? 'idle' : 'happy', p.name ? Core.winsInARow(tables(), p.name) : 0, lookOf(p.look))}${p.name ? `<b>${esc(p.name)}</b>` : ''}</div>`; });
+  return row.join('');
+};
+async function denFresh() {
+  if (!Store.saves) return;
+  try {
+    const d = await Store.family(Date.now() - 7 * 864e5, today(), lang), list = d.players.filter(p => p.name).sort((a, b) => (b.week || 0) - (a.week || 0) || (b.words || 0) - (a.words || 0)).slice(0, 5).map(p => ({ name: String(p.name).slice(0, 14), cat: p.cat | 0, look: p.look || [] }));
+    if (JSON.stringify(list) === JSON.stringify(Local.get('den', null))) return; Local.set('den', list); const box = view === 'home' && $('.den .fam'); if (box) box.innerHTML = den();
+  } catch {}
+}
 function home() {
   view = 'home'; tidyLook(); scene('day', 'lobby'); goTo(place); askHome();
   const hero = 'TONSIARGMELDSUPE'.toLowerCase().split('');
@@ -183,6 +196,11 @@ function home() {
   const got = Quest.known(), step = Quest.worlds.flatMap((_, k) => Quest.ids(k)).find(id => !got[id]), streak = Core.streak(records().filter(r => r.kind === 'daily').map(r => r.day), today());
   const alone = (act, icon, name, say) => `<button data-act="${act}">${icon}<b>${name}</b><small>${say}</small></button>`;
   const perch = `<div class="perch"><div class="onboard">${Art.cat(0, 'idle')}${Art.cat(8, 'sleep')}</div>${board(hero, 4, [0, 5, 2, 7, 10, 15])}<svg class="heroball" viewBox="-9 -8.5 117 117" aria-hidden="true">${Art.ball()}</svg></div>`;
+  if (Net.tv) {
+    app.innerHTML = `<div class="home den"><h1 class="logo" aria-label="Tangle">${Art.logo()}</h1><p class="say">${T('Phones out! Everyone plays on their own.')}</p><div class="fam">${den()}</div>
+      <div class="go">${Store.saves ? `<button class="btn line" data-act="family">${T('The household')}</button>` : ''}${hostB('hot huge')}<button class="btn line" data-go="stats">${T('Statistics')}</button>${resume ? `<button class="btn line" data-act="resume">${T('Resume party {0}', hosting.code.toUpperCase())}</button>` : ''}</div><div class="version" id="version">${window.Remote?.version() || ''}</div></div>`;
+    clearInterval(demo); return denFresh();
+  }
   app.innerHTML = `<div class="home ${fresh ? 'fresh' : ''}"><div class="stack intro"><div class="hero"><h1 class="logo" aria-label="Tangle">${Art.logo()}</h1>${Net.tv ? '' : small ? '' : `<div class="bigcat">${Art.cat(me.cat, 'happy', 0, me.look)}</div>`}</div>
     <p class="lead">${Net.tv ? T('Swipe the yarn through touching letters to make words. Start a party, then everyone scans the code with their phone.') : small ? T('Join touching letters to make words.') : T('Swipe the yarn through touching letters to make words. Put the board on the TV and everyone plays from their phone.')}</p>
     ${Net.tv ? `<div class="row">${hostB('hot huge')}${Store.saves ? `<button class="btn huge" data-act="family">${T('The household')}</button>` : ''}<button class="btn huge line" data-go="stats">${T('Statistics')}</button>${resume ? `<button class="btn line" data-act="resume">${T('Resume party {0}', hosting.code.toUpperCase())}</button>` : ''}</div><div class="version" id="version">${window.Remote?.version() || ''}</div>`
@@ -225,7 +243,7 @@ function daily() {
   if (done) return results(done, true);
   view = 'daily'; scene('day', 'lobby');
   const s = Core.streak(records().filter(r => r.kind === 'daily').map(r => r.day), today());
-  app.innerHTML = `<div class="stack center" style="max-width:560px;margin:auto"><div class="bigcat">${Art.cat(me.cat, 'happy', 0, me.look)}</div><h1>${T('Today’s puzzle')}</h1><p>${T('The same board for everyone on {0}. Three minutes, one try.', new Date().toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' }))}</p>${s ? `<p><b>${T('{0} in a row so far.', plural(s, 'day'))}</b></p>` : ''}<button class="btn hot" data-act="daily-go">${T('Start the clock')}</button></div>`;
+  app.innerHTML = `<div class="stack center" style="max-width:560px;margin:auto"><div class="bigcat">${Art.cat(me.cat, 'happy', 0, me.look)}</div><h1>${T('Today’s puzzle')}</h1><p>${T('The same board for everyone on {0}. Three minutes, one try.', new Date().toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' }))}</p>${s ? `<p><b>${T('{0} in a row so far.', plural(s, 'day'))}</b></p>` : ''}${dayPrize()}<button class="btn hot" data-act="daily-go">${T('Start the clock')}</button></div>`;
 }
 
 /* ---------- A round on this device ---------- */
@@ -772,7 +790,8 @@ function startShow(players, log, l, done, { kind = 'plain', title, maps } = {}) 
   const height = pid => secret ? (stopped[pid]?.h ?? lift).toFixed(3) : (Math.max(0, sums[pid]) / top).toFixed(3), tower = pid => app.querySelector(`.tower[data-pid="${pid}"]`);
   const pts = x => Math.max(0, ...x[1].map(pid => gain(x, pid))); // what the word gave. In a secret round only the totals are hidden
   const chip = x => `<li class="${x[2] ? tone(x[0]) : 'dead'} ${gilt(x).length ? 'gilt' : ''}"><span>${word(x[0], l)}</span><b class="pt">${pts(x)}</b></li>`;
-  const got = x => { const n = pts(x), m = Math.round(n / Core.points(x[0])), au = gilt(x).length, one = players.length > 1 && x[1].length === 1; return `<p class="got"><b>${n ? '+' : ''}${n}</b>${m > 1 ? `<span>${m === 2 && au ? T('Golden letter: ×2') : m === 3 && au && one ? T('Golden letter, unique word: ×3') : m === 2 && one ? T('Found by one player: ×2') : '×' + m}</span>` : ''}</p>`; };
+  const heads = x => players.length > 1 && !players[0].cats ? `<span class="finders">${x[1].map(pid => players.find(p => p.pid === pid)).filter(Boolean).slice(0, 8).map(p => Art.head(p.cat, 'happy', p.look)).join('')}</span>` : '';
+  const got = x => { const n = pts(x), m = Math.round(n / Core.points(x[0])), au = gilt(x).length, one = players.length > 1 && x[1].length === 1; return `<p class="got">${heads(x)}<b>${n ? '+' : ''}${n}</b>${m > 1 ? `<span>${m === 2 && au ? T('Golden letter: ×2') : m === 3 && au && one ? T('Golden letter, unique word: ×3') : m === 2 && one ? T('Found by one player: ×2') : '×' + m}</span>` : ''}</p>`; };
   // The board the word comes from, beside it, with the thread on its way through the letters. Words of several rounds each have theirs.
   const rounds = [...new Set(list.map(x => x[3]))].filter(n => maps?.[n]), pathOf = x => { const m = maps?.[x[3]]; return m && (m.gold >= 0 && Core.pathFor(m.letters, m.size, x[0], m.gold) || Core.pathFor(m.letters, m.size, x[0])); };
   // Which letters of a word as it is written lie on the golden tile. A Qu tile gives two, and œ stands for two.
@@ -1258,7 +1277,7 @@ function reacted(pid, rx) {
 // Someone who won the last party they played wears a crown. It gets finer with each win in a row.
 const tables = () => Store.all().filter(r => r.kind === 'table');
 const crownsOf = pid => Core.winsInARow(tables(), party.h.names[pid] || '', pid);
-const seat = (pid, extra = '') => { const { h } = party; return `<div class="seat ${h.teams ? 'side' + sideOf(h, pid) : ''}" data-pid="${pid}" style="--c:${h.teams ? teams[sideOf(h, pid)].color : Art.at(h.cats[pid]).scarf}"><div class="cushion"></div>${Art.cat(h.cats[pid], 'idle', crownsOf(pid), h.looks?.[pid])}<b ${[...h.names[pid]].length > 10 ? 'class="longname"' : ''}>${esc(h.names[pid])}</b><span class="n">${extra}</span></div>`; };
+const seat = (pid, extra = '') => { const { h } = party; return `<div class="seat ${h.teams ? 'side' + sideOf(h, pid) : ''}" data-pid="${pid}" style="--c:${h.teams ? teams[sideOf(h, pid)].color : Art.at(h.cats[pid]).scarf}"><div class="cushion"></div>${Art.cat(h.cats[pid], 'idle', crownsOf(pid), h.looks?.[pid])}<b ${[...h.names[pid]].length > (h.seats.length > 6 ? 8 : 10) ? 'class="longname"' : ''}>${esc(h.names[pid])}</b><span class="n">${extra}</span></div>`; };
 function podium(r) {
   const s = [...r].sort((a, b) => b.total - a.total), totals = s.map(x => x.total), top = s.slice(0, 3), rest = s.slice(3);
   const step = x => { const n = Core.place(totals, x.total); return `<div class="step s${n} ${spoolOf(x.look)}" data-pid="${x.pid}">${Art.cat(x.cat, n === 1 ? 'happy' : 'idle', n === 1 && x.total ? Math.max(1, winsOf(x)) : 0, x.look)}<div class="block"><span class="medal">${n}</span><div class="plate"><b style="--l:${[...x.name].length}">${esc(x.name)}</b><span class="pts">${plural(x.total, 'point').replace(/^\S+/, '<span class="sum">$&</span>')}</span><span class="wordn">${plural(x.n, 'word')}</span>${sceptres(x.got)}</div></div></div>`; };
@@ -1306,7 +1325,7 @@ function hostPaint() {
       collect: () => `<div class="stack center"><h1 class="slam huge1">${h.coop && h.have >= h.goal ? T('Goal reached!') : T('Time’s up!')}</h1><p>${T('Untangling everyone’s words')}</p></div>${couch}`,
       results: () => `<div class="wrapup ${h.coop ? '' : 'page'} ${(h.awards || []).length ? '' : 'bare'}"><div class="missedbox">${board(h.letters, h.size, [], '', h.gold)}<div class="missedword"></div></div><div class="stack">${h.coop ? '' : `<p>${roundLine(h)}</p>`}${h.coop ? coopResults(h) : `<h1 class="slam">${h.round >= h.rounds ? T('That was the last round') : T('{0} found around the table', plural(words().length, 'word'))}</h1>`}${(h.awards || []).length ? `<ul class="awards">${h.awards.map((a, i) => `<li style="--i:${i};--c:${Art.at(h.cats[a.pid]).scarf}">${Art.head(h.cats[a.pid], 'happy', h.looks?.[a.pid])}<span><b>${T(a.title)}</b>${esc(h.names[a.pid])}, ${T(a.text, a.n)}</span></li>`).join('')}</ul>` : ''}${h.coop ? '' : `<p class="soft hint">${T(h.seats.length < 2 ? 'Scores stay secret until the big reveal.' : h.round >= h.rounds ? h.rounds > 1 ? 'Who wins the party? Drum roll, please!' : 'This round’s points stay secret until the end.' : 'Who is ahead? That stays secret until the end.')}</p>`}<div class="row"><button class="btn hot huge" data-act="next">${h.coop ? goWord(h) : h.round >= h.rounds ? T(h.rounds > 1 && h.seats.length > 1 ? 'The big reveal' : 'Reveal the scores') : T('Next round')}</button>${h.coop && h.lives ? `<button class="btn line" data-act="co-stop">${T('Stop here')}</button>` : ''}<button class="btn line" data-act="leave">${T('End party')}</button></div></div></div>${couch}`,
       tally: () => show ? show.html() : '', reveal: () => show ? show.html() : '',
-      final: () => { const r = rows(); return `<div class="stack center">${h.coop ? coopFinal(h) : duel(h) ? teamFinal() : winner(r) + podium(r)}<div class="row"><button class="btn hot huge" data-act="next">${T('Play again')}</button><button class="btn line" data-go="stats">${T('Statistics')}</button><button class="btn line" data-act="leave">${T('End party')}</button></div></div>`; },
+      final: () => { const r = rows(); return `<div class="stack center ${h.coop ? '' : 'finale'}">${h.coop ? coopFinal(h) : duel(h) ? teamFinal() : winner(r) + podium(r)}<div class="row"><button class="btn hot huge" data-act="next">${T('Play again')}</button><button class="btn line" data-go="stats">${T('Statistics')}</button><button class="btn line" data-act="leave">${T('End party')}</button></div></div>`; },
     }[h.phase]()}</div>`;
     if (news && h.phase === 'play') h.letters.forEach((_, i) => setTimeout(() => Sound.play('deal', i), i * 38));
     if (news && h.phase === 'collect') app.querySelectorAll('.cat').forEach(c => mood(c, 'shock', 1800));
@@ -1451,9 +1470,9 @@ function phoneView() {
   const mine = g.res.find(r => r[0] === me.pid) || [0, 0, 0], totals = g.res.map(r => num(r[2], 0, 1e5, 0)), my = num(mine[2], 0, 1e5, 0), rank = Core.place(totals, my);
   const bar = `<p class="reactname">${T('React on the TV')}</p><div class="react" role="group" aria-label="${T('React on the big screen')}">${myRx().map(m => `<button data-rx="${m}" aria-label="${T(Emote.all[m].name)}">${Emote.icon(m, myCat(), me.look)}</button>`).join('')}</div>`, crowns = num(g.crowns[g.seats.indexOf(me.pid)], 0, 999, 0), wore = num(mine[4], 0, 999, 0), mine1 = m => `<div class="bigcat">${Art.cat(myCat(), m, crowns || (g.phase === 'final' ? m === 'love' && !g.coop ? 1 : wore : 0), me.look)}</div>`;
   // The buttons tell how many words there were, so they wait for the count, as on the TV. The end of the party shows them all.
-  const counted = g.coop || (g.rounds > 1 && g.seats.length > 1), all = g.phase === 'final' ? coins(Store.all().filter(r => r.id?.startsWith(`p-${party.code}-${g.t0}-`)).reduce((s, r) => s + Shop.of(r, me.pid), 0)) : '';
+  const counted = g.coop || (g.rounds > 1 && g.seats.length > 1), earnedNow = g.phase === 'final' ? Store.all().filter(r => r.id?.startsWith(`p-${party.code}-${g.t0}-`)).reduce((s, r) => s + Shop.of(r, me.pid), 0) : 0;
   const side = g.sides[g.seats.indexOf(me.pid)] ? 1 : 0, flag = g.teams ? `<div class="myteam" style="--c:${teams[side].color}"><b>${T(teams[side].name)}</b>${g.phase === 'lobby' ? `<button class="btn line" data-act="team">${T('Change team')}</button>` : ''}</div>` : '';
-  const aside = (act, icon, name) => `<button class="aside" data-act="${act}"><i>${icon}</i>${name}</button>`, tray = `<div class="tray">${bar}</div>`;
+  const aside = (act, icon, name, go) => `<button class="aside" data-${go ? 'go' : 'act'}="${act}"><i>${icon}</i>${name}</button>`, tray = `<div class="tray">${bar}</div>`;
   if (g.phase === 'lobby') app.innerHTML = `<div class="waitroom"><h1>${T('You’re in, {0}', esc(me.name || T('Player')))}</h1><p>${T('{0} around the table', plural(g.seats.length, 'player'))}${g.lang !== lang ? '. ' + T(g.lang === 'fr' ? 'This party plays in French.' : 'This party plays in English.') : ''}</p><div class="perchspot">${aside('closet', Art.icon('hat'), T('Dress up'))}<div class="onrug">${mine1('happy')}</div>${g.big ? aside('brag', Art.icon('star'), T('Show off')) : '<span class="aside"></span>'}</div>${flag}${go(T('Everyone’s here, start'))}${g.big ? tray : ''}<button class="btn line leave" data-act="leave">${T('Leave')}</button></div>`;
   else if (g.phase === 'count' && g.coop && g.rem > 3200) app.innerHTML = `<div class="stack center announce"><h2>${roundLine(g)}</h2><h1 class="slam ${g.special ? 'sp-' + g.special : ''}">${T('{0} together', plural(g.goal, 'point'))}</h1><p>${g.special ? T(specials[g.special].long) : T('Each word counts once, whoever finds it.')}</p>${Coop.balls(g.lives)}</div>`;
   else if (g.phase === 'count' && g.special && g.rem > 3200) app.innerHTML = `<div class="stack center announce"><h2>${roundLine(g)}</h2><h1 class="slam sp-${g.special}">${T(specials[g.special].name)}</h1><p>${T(specials[g.special].long)}</p></div>`;
@@ -1461,8 +1480,15 @@ function phoneView() {
   else if (g.phase === 'results' && party.last) app.innerHTML = `<div class="stack"><div class="bar topline panel">${mine1('happy')}<div class="grow"><h1 class="slam">${plural(party.last.w.length, 'word')}</h1><p>${roundLine(g)}. ${g.coop ? `${g.have} / ${g.goal}` : g.best[g.seats.indexOf(me.pid)] ? `<b>${T(g.duel ? 'Your team won the sceptre!' : 'You won the sceptre!')}</b>` : g.round < g.rounds && g.seats.length > 1 ? '' : T(g.rounds > 1 && g.seats.length > 1 ? 'Who wins the party? Drum roll, please!' : 'Scores stay secret until the big reveal.')}</p>${counted ? coins(Shop.of(party.last, me.pid)) : ''}${g.coop ? Coop.balls(g.lives) : ''}</div>${go(g.coop ? goWord(g) : g.round >= g.rounds ? T(g.rounds > 1 && g.seats.length > 1 ? 'The big reveal' : 'Reveal the scores') : T('Next round'))}</div>${bar}${bragButton()}<div class="two top">${boardAndWords(party.last.letters, party.last.size, party.last.w.map(w => w[0]), null, false, !g.coop, party.last)}</div></div>`;
   else if (g.phase === 'tally') app.innerHTML = `<div class="stack center">${mine1('happy')}<h1>${T('Who takes the sceptre?')}</h1><p>${T('Look at the big screen. Cheer your companion on!')}</p>${bar}</div>`;
   else if (g.phase === 'reveal') app.innerHTML = `<div class="stack center">${mine1('shock')}<h1>${T('The big reveal')}</h1><p>${T('Look at the big screen. Cheer your companion on!')}</p>${bar}</div>`;
-  else if (g.phase === 'final' && g.coop) { app.innerHTML = `<div class="stack center">${mine1('love')}<h1 class="slam">${g.reached.level ? T('{0} done together!', plural(g.reached.level, 'level')) : T('Next time you’ll make it!')}</h1><p>${g.reached.record ? `<b>${T('A new record for the house!')}</b><br>` : ''}${T('You brought {0}.', plural(num(mine[3], 0, 1e4, 0), 'word'))}</p>${all}${go(T('Play again'))}${bragButton()}${bar}<button class="btn line" data-go="stats">${T('Your statistics')}</button></div>`; Fx.confetti(90); }
-  else if (g.phase === 'final') { const won = rank === 1 && my > 0; app.innerHTML = `<div class="stack center"><div class="${won ? 'crowning' : wore ? 'uncrowned' : ''}">${mine1(won ? 'love' : 'happy')}</div><h1 class="slam">${g.duel ? (won ? (new Set(totals).size === 1 ? T('The two teams tie') : T('Your team wins!')) : T('The other team wins')) : won ? (totals.filter(t => t === my).length > 1 ? T('A tie for first') : T('You win')) : T('You came {0}', lang === 'fr' ? rank === 1 ? '1er' : rank + 'e' : rank + (['th', 'st', 'nd', 'rd'][rank] || 'th'))}</h1>${flag}<p>${T('{0} over {1}.', `${plural(my, 'point')}, ${plural(num(mine[3], 0, 1e4, 0), 'word')}`, plural(g.rounds, 'round'))}${won ? `<br><b>${crownText(crowns || 1)}</b>` : wore ? `<br>${T('Your crown has a new owner. Win it back!')}` : ''}</p>${all}${go(T('Play again'))}${bragButton()}${bar}<button class="btn line" data-go="stats">${T('Your statistics')}</button></div>${party.last ? `<h2 class="lastround">${T('Your last round')}</h2><div class="two top">${boardAndWords(party.last.letters, party.last.size, party.last.w.map(w => w[0]), g.seats.length > 1 ? new Set(g.dup) : null, g.strike, false, party.last)}</div>` : ''}`; if (won) { Fx.confetti(90); navigator.vibrate?.([40, 60, 40, 60, 120]); } }
+  else if (g.phase === 'final') {
+    const won = g.coop ? false : rank === 1 && my > 0, n = num(mine[3], 0, 1e4, 0), brag = g.big, fig = (v, name, cls = '') => `<div class="${cls}"><b>${v}</b>${name}</div>`, unit = (v, k) => plural(v, k).replace(/^\S+\s/, '');
+    const title = g.coop ? g.reached.level ? T('{0} done together!', plural(g.reached.level, 'level')) : T('Next time you’ll make it!') : g.duel ? (won ? (new Set(totals).size === 1 ? T('The two teams tie') : T('Your team wins!')) : T('The other team wins')) : won ? (totals.filter(t => t === my).length > 1 ? T('A tie for first') : T('You win')) : T('You came {0}', lang === 'fr' ? rank === 1 ? '1er' : rank + 'e' : rank + (['th', 'st', 'nd', 'rd'][rank] || 'th'));
+    const under = g.coop ? g.reached.record ? T('A new record for the house!') : '' : won ? crownText(crowns || 1) : wore ? T('Your crown has a new owner. Win it back!') : '';
+    app.innerHTML = `<div class="waitroom endpage"><h1 class="slam">${title}</h1>${under ? `<p>${under}</p>` : ''}${flag}
+      <div class="perchspot">${aside('stats', Art.icon('bars'), T('My stats'), true)}<div class="onspool ${won ? 'crowning' : wore && !g.coop ? 'uncrowned' : ''} ${spoolOf(me.look)}" style="--c:${g.coop || rank > 3 || !my ? '#63c5b5' : ['', '#ffc02e', '#b9c4ea', '#f0915a'][rank]};--k:${Math.min(2, rank - 1)}">${mine1(won || g.coop ? 'love' : 'happy')}<div class="spool">${g.coop ? '' : `<span class="medal">${rank}</span>`}<div class="nums">${g.coop ? '' : fig(my, unit(my, 'point'))}${fig(n, unit(n, 'word'))}${earnedNow ? fig('+' + earnedNow, Art.button(), 'coin') : ''}</div></div></div>${brag ? aside('brag', Art.icon('star'), T('Show off')) : '<span></span>'}</div>
+      ${go(T('Play again'))}${tray}</div>${party.last && !g.coop ? `<h2 class="lastround">${T('Your last round')}</h2><div class="two top">${boardAndWords(party.last.letters, party.last.size, party.last.w.map(w => w[0]), g.seats.length > 1 ? new Set(g.dup) : null, g.strike, false, party.last)}</div>` : ''}`;
+    if (won || g.coop) { Fx.confetti(90); if (won) navigator.vibrate?.([40, 60, 40, 60, 120]); }
+  }
   else wait(g.phase === 'collect' || round?.over ? T('Time’s up. Look at the big screen.') : T('You’re in from the next round.'));
 }
 
@@ -1521,11 +1547,27 @@ function putOn(id) {
   const look = wearing(me.look?.[x.slot] === x.n ? { ...x, n: 0 } : x); setLook(look); const at = $('.racks').scrollTop; drawCloset(look[x.slot] ? 'love' : 'idle'); $('.racks').scrollTop = at;
   Sound.play(look[x.slot] ? 'love' : 'tap', me.cat); if (party) publishMine(); Store.sync?.();
 }
+// The buttons that yesterday's puzzle brought, shown once on the front page. The server pays them the day after.
+const nth = n => lang === 'fr' ? n + (n === 1 ? 'er' : 'e') : n + (['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th');
+function paidDay() {
+  if (view !== 'home' || Net.tv || !$('#prize').hidden) return false;
+  const days = Store.balance().days, seen = Local.get('daysSeen', []), fresh = Object.keys(days).filter(d => !seen.includes(d)).sort(); if (!fresh.length) return false;
+  Local.set('daysSeen', [...seen, ...fresh].slice(-40));
+  const box = $('#earned'), last = days[fresh.at(-1)], sum = fresh.reduce((s, d) => s + days[d].n, 0), day = fresh.at(-1).slice(0, 10);
+  const name = fresh.length > 1 ? T('Your last daily puzzles') : day === Core.dayBefore(today()) ? T('Yesterday’s puzzle') : T('Puzzle of {0}', new Date(day + 'T12:00').toLocaleDateString(locale(), { day: 'numeric', month: 'long' }));
+  box.innerHTML = `${Art.button()}<span class="what"><b>+${plural(sum, 'button')}</b>${name}${fresh.length === 1 && last.of > 1 ? T(': {0} out of {1}', nth(last.place), last.of) : ''}</span>`;
+  box.dataset.act = 'spend'; box.classList.add('paid'); box.hidden = false; clearTimeout(box.timer); Sound.play('love', me.cat);
+  if (!Fx.still.matches) setTimeout(() => { const r = box.getBoundingClientRect(); if (r.width) Fx.burst(r.left + 40, r.top + r.height / 2, 14, ['#ffdf5e', '#fff6c4', '#ff8fc0'], ['star', 'pom'], .7); }, 350);
+  box.timer = setTimeout(() => { box.hidden = true; }, 10000); return true;
+}
+// What the household's places will bring tomorrow.
+const dayPrize = () => Store.saves ? `<div class="dayprize"><p>${T('Buttons by place, given tomorrow')}</p><ol>${[...Shop.daily.places, Shop.daily.rest].map((n, i) => `<li class="p${i + 1}"><em>${i < 3 ? nth(i + 1) : T('Others')}</em>${Art.button()}<b>${n}</b></li>`).join('')}</ol></div>` : '';
 // Says so when something new was earned. The first look at an older player's results counts as one piece of news.
 function earned() {
   if (Net.tv || (party?.h && !party.playing)) return;
+  if (paidDay()) return;
   const got = things().filter(x => x.got), seen = Local.get('wearSeen', []), fresh = got.filter(x => !seen.includes(x.id)); if (!fresh.length) return;
-  Local.set('wearSeen', got.map(x => x.id)); const box = $('#earned');
+  Local.set('wearSeen', got.map(x => x.id)); const box = $('#earned'); box.dataset.act = 'closet'; box.classList.remove('paid');
   if (fresh.length < 4) return showPrizes(fresh); // more than that is an older player's results on a new device
   box.innerHTML = `${fresh.slice(0, 3).map(x => `<span class="unlock">${Art.wearIcon(x.id)}${Art.lock(x.tier)}</span>`).join('')}<span class="what"><b>${fresh.length > 1 ? T('{0} new accessories!', fresh.length) : T('New: {0}!', T(fresh[0].name))}</b>${T('Touch to dress up')}</span>`;
   box.hidden = false; Sound.play('tap', me.cat); clearTimeout(box.timer);
@@ -1567,7 +1609,7 @@ function use(x, on = !inUse(x)) {
 let shopDot = false;
 const within = () => { const b = Store.balance(); return Shop.items.filter(x => !Object.hasOwn(b.bought, x.id) && x.price <= b.left).map(x => x.id); };
 function lookAtPurse() { const seen = Local.get('shopSeen', []); shopDot = within().some(id => !seen.includes(id)); }
-const purseMoved = () => { lookAtPurse(); if (view === 'shop') shop(true); };
+const purseMoved = () => { lookAtPurse(); if (view === 'home') setTimeout(paidDay, 900); if (view === 'shop') shop(true); };
 const toItem = id => $(`[data-item="${id}"]`, app)?.focus({ preventScroll: true });
 function shop(keep) {
   view = 'shop'; if (keep !== true) { scene('day', 'lobby'); if (Store.saves) Store.sync(); }
@@ -1737,6 +1779,7 @@ const soloGo = () => { Core.use(lang); startRound({ kind: 'solo', letters: Core.
 const acts = {
   solo, daily, family, pass: passSetup,
   'solo-go': soloGo,
+  spend: () => { $('#earned').hidden = true; $('#tabs [data-go=shop]')?.click(); },
   'daily-go': () => { Core.use(lang); startRound({ kind: 'daily', day: today(), letters: Core.board(4, Core.random('tangle-' + today() + (lang === 'fr' ? '-fr' : ''))), size: 4, secs: 180 }); },
   'pass-add': () => { addName(); $('#names').lastChild.focus(); }, 'pass-go': passStart,
   'pass-turn': () => startRound({ kind: 'pass', pass: true, lang: langOf(pass), letters: pass.letters, size: pass.size, secs: pass.secs }),

@@ -18,7 +18,7 @@ types['def-licences.txt'] = 'text/plain'; types['shouts-licences.txt'] = 'text/p
 types['icon-192.png'] = types['icon-512.png'] = types['icon-mask.png'] = types['icon-apple.png'] = 'image/png';
 types['pwa.js'] = 'text/javascript';
 types.tv = 'text/html';
-const saves = require('./saves.js')(process.env.DATA_DIR);
+const saves = require('./saves.js')(process.env.DATA_DIR, process.env.TANGLE_DAY ? () => process.env.TANGLE_DAY : undefined);
 const keeps = saves && { saves: true, ...(process.env.TANGLE_SHOP_OPENS && { opens: Number(process.env.TANGLE_SHOP_OPENS) }) }; // TANGLE_SHOP_OPENS moves the opening of the shop, for tests
 const files = {}, marks = {};
 const hash = b => crypto.createHash('sha256').update(b).digest('hex').slice(0, 16);

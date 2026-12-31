@@ -20,6 +20,9 @@ const Shop = (() => {
   // What one saved round earned for the player pid: only their own rounds count (by), and each word once.
   const of = (r, pid) => !r || !['solo', 'daily', 'party'].includes(r.kind) || !Array.isArray(r.w) || !(r.t >= opens) || (r.by && r.by !== pid) ? 0
     : [...new Set(r.w.map(x => String(x?.[0] ?? '')))].reduce((s, w) => s + (/^[a-z]+$/.test(w) ? worth(w.length) : 0), 0);
+  // The daily puzzle, paid the day after by place in the household. Alone there is nobody to beat, so it pays less.
+  const daily = { from: '2026-12-30', places: [300, 200, 100], rest: 50, alone: 100 };
+  const forPlace = (place, of) => of < 2 ? daily.alone : daily.places[place - 1] ?? daily.rest;
   const fresh = () => ({ earned: 0, bought: {} }), left = p => p.earned - Object.values(p.bought).reduce((s, x) => s + x.price, 0);
   // Buys in the purse p. Buying the same thing twice changes nothing. Returns why not, or ''.
   function buy(p, id, price) {
@@ -29,6 +32,6 @@ const Shop = (() => {
     if (left(p) < x.price) return 'poor';
     p.bought[id] = { t: Date.now(), price: x.price }; return '';
   }
-  return { opens, table, worth, items, item, of, fresh, left, buy };
+  return { opens, table, worth, items, item, of, daily, forPlace, fresh, left, buy };
 })();
 if (typeof module !== 'undefined') module.exports = Shop;

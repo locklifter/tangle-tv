@@ -88,11 +88,11 @@ const Store = (() => {
   // there: the server's purse for pid. got: tells whether the server has a round.
   function settle(pid, there, got) {
     const p = purse(); if (!there?.bought || p.pid !== pid) return;
-    const now = { pid, earned: there.earned, bought: there.bought, owed: Object.fromEntries(Object.entries(p.owed).filter(([id]) => !got(id))), known: true };
+    const now = { pid, earned: there.earned, bought: there.bought, days: there.days || {}, owed: Object.fromEntries(Object.entries(p.owed).filter(([id]) => !got(id))), known: true };
     if (JSON.stringify(now) === JSON.stringify(p)) return;
     Local.set('purse', now); paid();
   }
-  const balance = () => { const p = purse(); return { left: Shop.left(p) + Object.values(p.owed).reduce((s, n) => s + n, 0), bought: p.bought, known: p.known, away }; };
+  const balance = () => { const p = purse(); return { left: Shop.left(p) + Object.values(p.owed).reduce((s, n) => s + n, 0), bought: p.bought, days: p.days || {}, known: p.known, away }; };
   // Returns why it could not be bought: 'away' when the home server does not answer, or what shop.js says. '' when it was.
   async function buy(id) {
     const price = Shop.item(id)?.price, p = purse();
