@@ -126,3 +126,7 @@ body[data-scene=day] :is(.f-word .kick,.hush .kick,.gain .big,.announce h1){-web
 body:not([data-scene=day]) .btn.line::before{border-color:#ffffff59}body:not([data-scene=day]) .panel::before{opacity:.75}
 body:not([data-scene=day]) .wearables :disabled .wearicon{filter:grayscale(1) brightness(1.35) opacity(.6)}
 .tabbed #closet{bottom:calc(80px + env(safe-area-inset-bottom))}
+.figs>div{container-type:inline-size}.stats .head .figs.figs.figs b{white-space:nowrap;font-size:min(27px,calc(94cqw/(var(--n)*.57)))}
+@media(max-width:760px){.versus{container-type:inline-size}.versus>.bar{gap:6px}.versus>.bar svg{width:44px;flex:none}.versus>.bar em{font-size:14px}.versus>.bar b{font-size:clamp(11px,calc((100cqw - 165px)/(var(--n)*.56)),22px);white-space:nowrap}}
+/* Who beats whom on a phone: the names share the first line and the score sits under the bar, as on the TV, so that neither pushes the other. */
+@media(min-width:361px){.duels.duels li>span{grid-template-columns:auto auto;justify-content:space-between}.duels.duels li>span b{grid-row:1}.duels.duels li>span>i{grid-row:2}.duels.duels li>span b:nth-child(2){grid-area:3/1/4/-1;justify-self:center}}

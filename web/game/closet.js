@@ -106,7 +106,7 @@ function nextPrize(wear) { const x = prizes.shift(); if (wear && x) { if (x.pric
 
 /* ---------- The shop ----------
    Every word earns wool buttons (see shop.js), whatever the game, and they buy companions, accessories, spools and threads. */
-const owned = id => Object.hasOwn(Store.balance().bought, id), much = n => n.toLocaleString(locale());
+const owned = id => Object.hasOwn(Store.balance().bought, id), much = amount;
 // The five reactions on this phone.
 const myRx = () => Emote.five(me.rx, id => Shop.items.some(x => x.rx === id && owned(x.id)));
 const inUse = x => x.rx ? myRx().includes(x.rx) : x.cat === undefined ? me.look?.[x.slot] === x.n : me.cat === x.cat;

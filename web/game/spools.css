@@ -65,3 +65,6 @@
 .towers.many .tower .block>.sewn.sewn{font-size:min(1.5em,calc(10.4em/var(--n,6)));height:min(1.12em,1.62em)}.towers.many .tower .block>.count-w.count-w{margin-bottom:.45em}
 /* skipping sits at the end of the thread it skips; the corner above the frames stays empty */
 @media(min-width:761px) and (min-height:501px){.tv.tv .reveal.reveal .row.row{top:auto;bottom:.1em;height:2.3em;right:0;display:flex;align-items:center;justify-content:flex-end;opacity:1;z-index:3}.tv.tv .reveal.reveal .row.row .btn{width:auto;min-width:7.6em;padding:.42em 1.3em .5em;font-size:.95em}body:has(.tv:is(.at-tally,.at-reveal)) header .icon{visibility:hidden}}
+/* The week's points and the names stay on the linen label, however long they are (--n: characters). */
+.linen{container-type:inline-size}.steps.steps .linen b{white-space:nowrap;font-size:min(29px,calc(88cqw/(var(--n)*.57)))!important}.steps.steps .p1 .linen b{font-size:min(40px,calc(88cqw/(var(--n)*.57)))!important}.steps.steps .p3 .linen b{font-size:min(25px,calc(88cqw/(var(--n)*.57)))!important}
+.steps.steps .linen small{font-size:min(14px,calc(88cqw/(var(--n)*.66)))!important}.steps.steps .p1 .linen small{font-size:min(16px,calc(88cqw/(var(--n)*.66)))!important}.tpod .linen b{white-space:nowrap;font-size:min(var(--v),calc(88cqw/(var(--n)*.57)))}

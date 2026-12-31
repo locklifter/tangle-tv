@@ -11,7 +11,7 @@ const Feats = ({ word, num }) => {
     return [['longest', long?.[0].length || 0, long?.[0], long?.[1]], ['best', Math.max(0, ...w.map(r => r.score || 0))], ['most', Math.max(0, ...w.map(r => r.w.length))], ['words', w.reduce((n, r) => n + r.w.length, 0)],
       ['wins', records.filter(r => r.kind === 'match' && r.place === 1).length], ['streak', crown], ['daily', days], ['stars', stars], ['wear', wear]].filter(x => x[1] > 0);
   };
-  const value = ([k, n, w, l]) => kinds[k].word ? word(w, l) : kinds[k].of ? `${n} / ${kinds[k].of}` : n.toLocaleString(locale());
+  const value = ([k, n, w, l]) => kinds[k].word ? word(w, l) : kinds[k].of ? `${n} / ${kinds[k].of}` : amount(n);
   // Comes from another device, so every part is checked.
   const check = b => { if (!Array.isArray(b) || !Object.hasOwn(kinds, b[1])) return null; const n = Math.round(num(b[2], 1, 1e6, 0)), w = String(b[3] || ''); if (!n || (kinds[b[1]].word && !/^[a-z]{3,25}$/.test(w))) return null; return kinds[b[1]].word ? [b[1], w.length, w, b[4] === 'fr' ? 'fr' : 'en'] : [b[1], n]; };
   const list = feats => feats.map(f => `<button data-feat="${f[0]}"><b>${value(f)}</b><span>${T(kinds[f[0]].title)}</span></button>`).join('');
