@@ -42,6 +42,8 @@ body.prizing #earned{display:none}
 .tvbox:not(.tabbed) main:not(:has(.reveal)){padding-bottom:10px}
 .tv .seat b.longname{font-size:.94em;padding-inline:.5em}
 .tvbox .tv.at-results{margin-top:-1.3em}.tvbox .tv.at-play{margin-top:-.3em}.tvbox .tv.at-lobby{margin-top:-.3em}.tvbox .home{margin-top:-20px}
+/* The Streamer's page is 1280 by 720: the count stands a little higher there, so that Passer and Continuer stay clear of the edge. */
+@media(min-width:1101px) and (min-height:621px){.tv.tv:is(.at-tally,.at-reveal){margin-top:-2.3vh}.tv.tv:is(.at-tally,.at-reveal):has(>.awarded){margin-top:-3.3vh}}
 /* A real TV app is a page of only 960 by 540: the count takes less height there, so that the spools and the thread on the floor are whole. */
 @media(min-width:761px) and (max-width:1100px) and (max-height:620px){.tvbox .tv:is(.at-tally,.at-reveal){margin-top:-1.45em;padding-bottom:.2em}.tvbox .towers.towers{--r:6.5vh;min-height:calc(16.2em + 6.5vh)}}
 .at-final .podium.podium.small .step.s1 .block{min-height:13.9em}.at-final .podium.podium.small .step.s2 .block{min-height:12.9em}.at-final .podium.podium.small .step.s3 .block{min-height:12.3em}
