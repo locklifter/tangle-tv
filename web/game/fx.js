@@ -49,12 +49,11 @@ const Fx = (() => {
   }
   // From x, y up to a, b, where it opens to a radius of r after wait ms.
   function rocket(x, y, a, b, r, color, color2, wait = 0) {
-    if (still.matches) return;
-    fires.push({ x, y, a, b, r, color, img: ring(color, color2), t: -wait / 1000 }); if (fires.length > 14) fires.shift();
+    if (still.matches || fires.length > 23) return; // a firework that has started is never cut short: when the sky is full, new ones stay home
+    fires.push({ x, y, a, b, r, color, img: ring(color, color2), t: -wait / 1000 });
     if (!sky.isConnected) (document.getElementById('room') || document.body.firstChild).after(sky);
     if (!lit) { lit = true; sky.width = innerWidth * Math.min(dpr, 1.5); sky.height = innerHeight * Math.min(dpr, 1.5); sky.hidden = false; let was = performance.now(); const go = now => { const dt = Math.min(.05, (now - was) / 1000); was = now; blaze(dt); if (fires.length) requestAnimationFrame(go); else { lit = false; sky.hidden = true; } }; requestAnimationFrame(go); }
   }
-  const settle = () => fires.forEach(o => { o.t = o.t < 0 ? 99 : o.t + .3; }); // a new word: the last one's fireworks go sooner
   function blaze(dt) {
     const k = sky.width / innerWidth, UP = .28, OPEN = .9; h.setTransform(1, 0, 0, 1, 0, 0); h.clearRect(0, 0, sky.width, sky.height); h.setTransform(k, 0, 0, k, 0, 0);
     fires = fires.filter(o => {
@@ -92,6 +91,6 @@ const Fx = (() => {
   }
   function anim(el, frames, o) { if (el && !still.matches && el.animate) return el.animate(frames, { easing: 'cubic-bezier(.3,1.6,.5,1)', duration: 300, ...o }); }
   const shake = (el, px = 8) => anim(el, [0, -px, px, -px * .6, px * .5, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 320, easing: 'linear' });
-  const clear = () => { bits = []; balls = []; fires = []; document.querySelectorAll('.float,.flying,.thread').forEach(f => f.remove()); };
-  return { rocket, settle, toss, roll, clear, burst, confetti, cannon, at, float, mid, anim, shake, still };
+  const clear = () => { bits = []; balls = []; document.querySelectorAll('.float,.flying,.thread').forEach(f => f.remove()); };
+  return { rocket, toss, roll, clear, burst, confetti, cannon, at, float, mid, anim, shake, still };
 })();
