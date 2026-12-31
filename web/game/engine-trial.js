@@ -6,7 +6,7 @@
   const box = document.createElement('div'), rule = document.createElement('style'), view = document.createElement('div'), said = document.createElement('p'), had = window.Remote?.key;
   box.id = 'eng'; box.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#24414d;color:#fff;overflow:hidden'; view.style.cssText = 'position:absolute;inset:0';
   said.style.cssText = 'position:absolute;left:14px;bottom:calc(14px + env(safe-area-inset-bottom));margin:0;padding:8px 16px;border-radius:14px;background:#24414d;font:700 18px/1.3 Nunito,sans-serif'; rule.textContent = 'body>*:not(#eng){display:none!important}#eng canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}';
-  const tell = q => Store.saves && fetch('health?fps=eng2-' + encodeURIComponent(q)).catch(() => {}); let over = false, live = null, wake = null;
+  const tell = q => Store.saves && fetch('health?fps=eng3-' + encodeURIComponent(q)).catch(() => {}); let over = false, live = null, wake = null;
   function close() { if (over) return; over = true; if (window.Remote) Remote.key = had; try { live?.end(); } catch {} wake?.release?.().catch(() => {}); removeEventListener('visibilitychange', hidden); box.remove(); rule.remove(); document.querySelector('#mixer [data-act=engines]')?.focus({ preventScroll: true }); }
   const hidden = () => { if (document.hidden) close(); }; // figures taken behind another app would be worth nothing
   if (window.Remote) Remote.key = k => { if (k === 'back' || k === 'ok' && said.dataset.end) close(); return 'closed'; }; box.addEventListener('click', () => { if (said.dataset.end) close(); }); addEventListener('visibilitychange', hidden); navigator.wakeLock?.request('screen').then(w => { wake = w; }).catch(() => {});
@@ -72,7 +72,7 @@
           to: (o, props, ms, ease, { loop, back, each } = {}) => S.tweens.add({ targets: o, ...props, duration: ms, ease: eases[ease], yoyo: !!back, repeat: loop ? -1 : 0, onUpdate: each }), wait: (ms, f) => S.time.delayedCall(ms, f),
           poms(list, ms, pull) { const g = S.add.spriteGPULayer('art', Math.max(1, list.length)); g.gravity = pull; for (const o of list) { const all = { duration: ms, delay: (1 - o.at) * ms, yoyo: false }; g.addMember({ frame: o.name, creationTime: 0, scaleX: o.size, scaleY: o.size, x: { base: o.x, amplitude: o.vx * ms / 1000, ease: 'Linear', ...all }, y: { base: o.y, velocity: o.vy, ease: 'Gravity', ...all }, rotation: { base: o.turn, amplitude: 3, ease: 'Linear', ...all }, alpha: { base: 1, amplitude: -1, ease: 'Quart.easeIn', ...all } }); } },
         }, k, art.spots, count);
-        ok({ name: P.VERSION, end: () => game.destroy(true), hook: (a, b) => { game.events.on('prestep', a); game.events.on('postrender', b); } }); } catch (e) { no(e); } } };
+        let ahead = 0; ok({ name: P.VERSION, gl: this.renderer.gl, draw: () => { ahead += 1000 / 60; game.step(performance.now() + ahead, 1000 / 60); }, end: () => game.destroy(true), hook: (a, b) => { game.events.on('prestep', a); game.events.on('postrender', b); } }); } catch (e) { no(e); } } };
       try { game = new P.Game({ type: P.WEBGL, parent: view, width: art.still.width, height: art.still.height, scale: { mode: P.Scale.NONE }, banner: false, audio: { noAudio: true }, input: { keyboard: false, mouse: false, touch: false, gamepad: false }, render: { antialiasGL: false, stencil: false, powerPreference: 'high-performance' }, scene: build }); } catch (e) { no(e); }
     }),
     // PixiJS: the pom-poms are a ParticleContainer, its fast road. It has no movements of its own, so a short list of them is kept here.
@@ -88,7 +88,7 @@
         poms(list, ms, pull) { const all = list.map(o => new P.Particle({ texture: tex[o.name], anchorX: .5, anchorY: .5, scaleX: o.size, scaleY: o.size })), sec = ms / 1000; stage.addChild(new P.ParticleContainer({ texture: tex.p0, boundsArea: new P.Rectangle(0, 0, W, H), dynamicProperties: { position: true, rotation: true, color: true, vertex: false, uvs: false } })).addParticle(...all); fly = t => { const n = t / ms; for (let i = 0; i < all.length; i++) { const p = all[i], o = list[i], life = (n + o.at) % 1, s = life * sec, f = life * life; p.x = o.x + o.vx * s; p.y = o.y + o.vy * s + pull * s * s / 2; p.rotation = o.turn + life * 3; p.alpha = 1 - f * f; } }; },
       }, k, art.spots, count);
       let first, last, on = true, zero = 0; requestAnimationFrame(function go(t) { if (!on) return; first?.(); tick(t - (zero ||= t)); app.render(); last?.(); requestAnimationFrame(go); });
-      return { name: P.VERSION, end: () => { on = false; app.destroy({ removeView: true }, { children: true }); }, hook: (a, b) => { first = a; last = b; } };
+      return { name: P.VERSION, gl: app.renderer.gl, draw: () => { zero -= 1000 / 60; tick(now + 1000 / 60); app.render(); }, end: () => { on = false; app.destroy({ removeView: true }, { children: true }); }, hook: (a, b) => { first = a; last = b; } };
     },
   };
 
@@ -101,15 +101,21 @@
     async function one(e, [, k, count], ms) {
       const art = paint(k, pics), s0 = performance.now(), gaps = [], work = []; live = await start[e](k, art, count); const ready = Math.round(performance.now() - s0), name = live.name; let from = 0, was = 0, t = 0;
       await new Promise(done => { live.hook(() => { t = performance.now(); }, () => { if (was) work.push(performance.now() - t); }); requestAnimationFrame(function look(now) { if (over) return done(); from ||= now; if (now - from > warm) { if (was) gaps.push(now - was); was = now; } now - from < warm + ms ? requestAnimationFrame(look) : done(); }); }); if (over) { live?.end(); live = null; return null; }
-      const mean = l => l.reduce((x, y) => x + y, 0) / (l.length || 1); gaps.sort((x, y) => x - y); return { name, ready, fps: Math.round(1000 / mean(gaps)), js: mean(work).toFixed(1), slow: Math.round(gaps[Math.floor(gaps.length * .95)]), onTime: Math.round(gaps.filter(g => g < 20).length / gaps.length * 100) };
+      const mean = l => l.reduce((x, y) => x + y, 0) / (l.length || 1); gaps.sort((x, y) => x - y); const said = { name, ready, fps: Math.round(1000 / mean(gaps)), js: mean(work).toFixed(1), slow: Math.round(gaps[Math.floor(gaps.length * .95)]), onTime: Math.round(gaps.filter(g => g < 20).length / gaps.length * 100) };
+      if (ms > 300) said.most = await most(live); return said;
+    }
+    // The screen shows no more than 60: this draws without waiting for it, each image finished before the next, to know how many the engine could make.
+    async function most({ gl, draw }) {
+      const took = [], dot = new Uint8Array(4), end = performance.now() + 1200; while (performance.now() < end && !over) { await new Promise(requestAnimationFrame); if (over) break; draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot); for (const stop = performance.now() + 100; performance.now() < stop;) { const t = performance.now(); draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot); took.push(performance.now() - t); } }
+      return Math.round(1000 * took.length / took.reduce((x, y) => x + y, 0)) || 0;
     }
     for (const [i, [e, load]] of rounds.entries()) {
       if (over) return; if (out[e]) continue; said.textContent = T('Smoothness test: {0} of {1}', i + 1, rounds.length) + ` · ${e === 'phaser' ? 'Phaser' : 'PixiJS'}`; said.dataset.at = i + 1; said.dataset.what = e + '-' + load[0];
-      try { const r = await one(e, load, secs * 1000); if (over || !r) return; live.end(); live = null; results.push([e, load[0], r.fps, r.onTime]); tell(`${e}-${r.name}-${load[0]}_${r.fps}_slow-${r.slow}_ontime-${r.onTime}_js-${r.js}_start-${r.ready}_turn-${i + 1}_${innerWidth}x${innerHeight}x${devicePixelRatio}`); await new Promise(r => setTimeout(r, 250)); }
+      try { const r = await one(e, load, secs * 1000); if (over || !r) return; live.end(); live = null; results.push([e, load[0], r.fps, r.onTime, r.most]); tell(`${e}-${r.name}-${load[0]}_${r.fps}_slow-${r.slow}_ontime-${r.onTime}_most-${r.most}_js-${r.js}_start-${r.ready}_turn-${i + 1}_${innerWidth}x${innerHeight}x${devicePixelRatio}`); await new Promise(r => setTimeout(r, 250)); }
       catch (x) { try { live?.end(); } catch {} live = null; view.replaceChildren(); tell(`${e}-${load[0]}_failed_${x.message}`); results.push([e, load[0], '–', 0]); }
     }
     const nice = { full: T('Full sharpness'), 'full-heavy': T('Full sharpness, many fireworks'), soft: T('Softer picture') }; said.dataset.end = 1; said.style.cssText = 'position:absolute;inset:0;margin:auto;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;height:max-content;padding:22px 28px;border-radius:26px;background:#24414d;font:700 18px/1.5 Nunito,sans-serif;white-space:pre-line';
-    said.textContent = [T('Test finished, thank you!'), ...engines.flatMap(e => ['', e === 'phaser' ? 'Phaser' : 'PixiJS', ...(out[e] ? ['–'] : loads.map(([n]) => { const all = results.filter(r => r[0] === e && r[1] === n); return `${T('{0}: {1} images a second', nice[n], all.map(r => r[2]).join(' / '))} (${all.map(r => r[3] + ' %').join(' / ')})`; }))]), '', T(window.Remote ? 'Press Back to return' : 'Touch the screen to return')].join('\n');
+    said.textContent = [T('Test finished, thank you!'), ...engines.flatMap(e => ['', e === 'phaser' ? 'Phaser' : 'PixiJS', ...(out[e] ? ['–'] : loads.map(([n]) => { const all = results.filter(r => r[0] === e && r[1] === n); return `${T('{0}: {1} images a second', nice[n], all.map(r => r[2]).join(' / '))} (${all.map(r => r[3] + ' %').join(' / ')}), ${T('could make {0}', all.map(r => r[4] ?? '–').join(' / '))}`; }))]), '', T(window.Remote ? 'Press Back to return' : 'Touch the screen to return')].join('\n');
   }
   run().catch(e => { tell('failed_' + e.message); said.dataset.end = 1; said.textContent = T('The test could not run: {0}', e.message) + ' · ' + T(window.Remote ? 'Press Back to return' : 'Touch the screen to return'); });
 })();
