@@ -19,7 +19,7 @@
 .tower .tag{position:relative;grid-area:1/1/4/2;width:81%;z-index:0}.tower .tag::after,.podium .plate::after,.nums::after{content:"";position:absolute;inset:0;background:color-mix(in oklab,var(--c),#33245e 25%);-webkit-mask:var(--seam1);mask:var(--seam1);pointer-events:none}
 .tower .block>.sum.sum{grid-area:1/1;background:none;width:auto;height:1.02em;z-index:1}.tower .block>.sum:before{display:none}.tower .block>.sewn.sewn{grid-area:2/1;background:none;margin-top:-.12em;font-size:min(1.45em,calc(11.3em/var(--n,6)));height:min(1.12em,1.62em)}.tower .block>.count-w.count-w{grid-area:3/1;background:none;height:1.05em;margin:0 0 .3em;font-size:.95em;z-index:1}.tower .block>.scs{grid-row:4}
 .tower.team .tag{width:62%}.reveal.awarded .tower.on:not(.sp3) .block.block:after{background:var(--round1),url(spool-gold.webp) 50% 0/100% auto;background-blend-mode:normal}.reveal.awarded .tower.on .block.block:before{background-image:url(rim-gold.webp)}.reveal.awarded .tower.on::after,.tower.sp4::after{background-image:url(foot-gold.webp)}
-/* A sceptre won before shows only once the spool is high enough to hold it above the foot (the spool turns by itself: whirl in reveal.js) */
+/* A sceptre won before shows only once the spool is high enough to hold it above the foot */
 .tower .scs{opacity:clamp(0,(var(--h) - var(--sc,.45))*30,1);transition:opacity .3s .15s}.reveal.awarded .towers:not(.many) .tower{--sc:-1}@media(max-width:760px){.towers:not(.many) .tower{--sc:.15}}@media(max-height:500px){.towers .tower{--sc:-1}}
 /* the podium: gold, silver and bronze */
 .podium .step.step .block{background:none;padding:2.4em 0 2.5em}.podium .step .block:after{bottom:1.1em}.podium .step{--foot:2.5em;position:relative}

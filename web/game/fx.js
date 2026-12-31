@@ -34,9 +34,15 @@ const Fx = (() => {
       o.done?.(); return false;
     });
   }
-  /* Fireworks of wool: a rocket on a thread, then a ring of knitted rays. They have a canvas of their own behind the page,
-     and each one is drawn once and then only grown, which a TV box can keep up with. */
-  const sky = document.createElement('canvas'), h = sky.getContext('2d'); sky.id = 'sky'; sky.setAttribute('aria-hidden', 'true'); let fires = [], lit = false; const rings = {};
+  /* Fireworks of wool: a rocket on a thread, then a ring of knitted rays, behind the page. Each part is drawn once, and its whole
+     way is given to the browser at the start: nothing is drawn again on the way. A canvas over the whole screen had to be sent
+     again for every picture, which took a third of the smoothness of the count on a TV. */
+  const sky = document.createElement('div'), rings = {}; sky.id = 'sky'; sky.setAttribute('aria-hidden', 'true');
+  // A picture w pixels wide around x, y = 0, for as long as its way lasts.
+  function fly(img, w, frames, duration, delay = 0, layer = sky) {
+    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; c.getContext('2d').drawImage(img, 0, 0); c.style.cssText = `width:${w}px;height:${w * img.height / img.width}px;margin:${-w * img.height / img.width / 2}px 0 0 ${-w / 2}px;opacity:0`;
+    layer.append(c); const a = c.animate(frames, { duration, delay, easing: 'linear' }); a.onfinish = a.oncancel = () => c.remove(); return c;
+  }
   function ring(a, b) {
     const k = a + b; if (rings[k]) return rings[k];
     const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 320; x.translate(160, 160); x.lineCap = 'round';
@@ -48,21 +54,26 @@ const Fx = (() => {
     x.drawImage(sprite('star', '#fffaf0'), -24, -24, 48, 48); return rings[k] = c;
   }
   // From x, y up to a, b, where it opens to a radius of r after wait ms.
-  function rocket(x, y, a, b, r, color, color2, wait = 0) {
-    if (still.matches || fires.length > 23) return; // a firework that has started is never cut short: when the sky is full, new ones stay home
-    fires.push({ x, y, a, b, r, color, img: ring(color, color2), t: -wait / 1000 });
-    if (!sky.isConnected) (document.getElementById('room') || document.body.firstChild).after(sky);
-    if (!lit) { lit = true; sky.width = innerWidth * Math.min(dpr, 1.5); sky.height = innerHeight * Math.min(dpr, 1.5); sky.hidden = false; let was = performance.now(); const go = now => { const dt = Math.min(.05, (now - was) / 1000); was = now; blaze(dt); if (fires.length) requestAnimationFrame(go); else { lit = false; sky.hidden = true; } }; requestAnimationFrame(go); }
+  const trails = {};
+  function trail(color) { // the thread behind a rocket, its pom-pom in front, pointing right
+    if (trails[color]) return trails[color]; const c = trails[color] = document.createElement('canvas'), x = c.getContext('2d'); c.width = 240; c.height = 18;
+    x.strokeStyle = color; x.lineWidth = 5; x.lineCap = 'round'; x.setLineDash([10, 10]); x.beginPath(); x.moveTo(4, 9); x.lineTo(226, 9); x.stroke(); x.drawImage(sprite('pom', color), 222, 0, 18, 18); return c;
   }
-  function blaze(dt) {
-    const k = sky.width / innerWidth, UP = .28, OPEN = .9; h.setTransform(1, 0, 0, 1, 0, 0); h.clearRect(0, 0, sky.width, sky.height); h.setTransform(k, 0, 0, k, 0, 0);
-    fires = fires.filter(o => {
-      o.t += dt; if (o.t < 0) return true;
-      const at = t => { t = 1 - (1 - t) ** 2; return [o.x + (o.a - o.x) * t + Math.sin(t * 3.14) * (o.a - o.x) * .12, o.y + (o.b - o.y) * t]; }, u = Math.min(1, o.t / UP);
-      if (o.t < UP + .15) { h.globalAlpha = 1 - Math.max(0, o.t - UP) / .15; h.strokeStyle = o.color; h.lineWidth = 5; h.lineCap = 'round'; h.setLineDash([10, 10]); h.beginPath(); for (let i = 0; i <= 8; i++) h.lineTo(...at(Math.max(0, u - .6) + (u - Math.max(0, u - .6)) * i / 8)); h.stroke(); h.setLineDash([]); if (u < 1) { const [x, y] = at(u); h.drawImage(sprite('pom', o.color), x - 9, y - 9, 18, 18); } }
-      if (o.t > UP) { const v = Math.min(1, (o.t - UP) / OPEN), g = 1 - (1 - v) ** 4, R = o.r * (.15 + .95 * g) * 1.3; h.globalAlpha = v < .55 ? 1 : 1 - (v - .55) / .45; h.drawImage(o.img, o.a - R, o.b - R + v * v * 26, R * 2, R * 2); }
-      h.globalAlpha = 1; return o.t < UP + OPEN;
-    });
+  function rocket(x, y, a, b, r, color, color2, wait = 0) {
+    if (still.matches || sky.childElementCount > 46) return; // a firework that has started is never cut short: when the sky is full, new ones stay home
+    if (!sky.isConnected) (document.getElementById('room') || document.body.firstChild).after(sky);
+    const UP = 280, OPEN = 900, bend = (a - x) * .12, at = t => { t = 1 - (1 - t) ** 2; return [x + (a - x) * t + Math.sin(t * Math.PI) * bend, y + (b - y) * t]; }, long = Math.hypot(a - x, b - y);
+    const up = Array.from({ length: 9 }, (_, i) => { const t = i / 8, [p, q] = at(t), [m, n] = at(Math.max(0, t - .5)), len = Math.max(1, Math.hypot(p - m, q - n)); return { transform: `translate(${p.toFixed(1)}px,${q.toFixed(1)}px) rotate(${Math.atan2(q - n, p - m).toFixed(3)}rad) scaleX(${(i ? len / 240 : .01).toFixed(3)}) translateX(-120px)`, opacity: 1, offset: t * UP / (UP + 150) }; });
+    if (long > 1) fly(trail(color), 240, [...up, { ...up[8], opacity: 0, offset: 1 }], UP + 150, wait);
+    const open = Array.from({ length: 13 }, (_, i) => { const v = i / 12, g = 1 - (1 - v) ** 4; return { transform: `translate(${a}px,${(b + v * v * 26).toFixed(1)}px) scale(${((.15 + .95 * g) / 1.1).toFixed(3)})`, opacity: v < .55 ? 1 : 1 - (v - .55) / .45 }; });
+    fly(ring(color, color2), r * 2.6 * 1.1, open, OPEN, wait + UP);
+  }
+  // Stars around the golden letter of the count: one picture that opens above the page, where burst would wake the canvas of the whole screen.
+  const near = document.createElement('div'); near.id = 'near'; near.setAttribute('aria-hidden', 'true'); document.body.append(near); let stars;
+  function gleam(x, y) {
+    if (still.matches) return;
+    if (!stars) { stars = document.createElement('canvas'); stars.width = stars.height = 260; const g = stars.getContext('2d'); for (let i = 0; i < 11; i++) { const a = i / 11 * 6.283 + (i % 3) * .12, d = [112, 78, 98][i % 3], w = [22, 30, 18][i % 3]; g.save(); g.translate(130 + Math.cos(a) * d, 130 + Math.sin(a) * d); g.rotate(i * 1.3); g.drawImage(sprite('star', ['#ffdf5e', '#fff6c4', '#ffb800'][i % 3]), -w / 2, -w / 2, w, w); g.restore(); } }
+    fly(stars, 260, Array.from({ length: 9 }, (_, i) => { const t = i / 8, out = 1 - (1 - t) ** 3; return { transform: `translate(${x}px,${(y + t * t * 30).toFixed(1)}px) rotate(${(out * .5).toFixed(3)}rad) scale(${(.2 + .8 * out).toFixed(3)})`, opacity: t < .5 ? 1 : 2 - 2 * t }; }), 850, 0, near);
   }
   function frame(now) {
     const dt = Math.min(.04, (now - last) / 1000); last = now;
@@ -92,5 +103,5 @@ const Fx = (() => {
   function anim(el, frames, o) { if (el && !still.matches && el.animate) return el.animate(frames, { easing: 'cubic-bezier(.3,1.6,.5,1)', duration: 300, ...o }); }
   const shake = (el, px = 8) => anim(el, [0, -px, px, -px * .6, px * .5, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 320, easing: 'linear' });
   const clear = () => { bits = []; balls = []; document.querySelectorAll('.float,.flying,.thread').forEach(f => f.remove()); };
-  return { rocket, toss, roll, clear, burst, confetti, cannon, at, float, mid, anim, shake, still };
+  return { rocket, gleam, toss, roll, clear, burst, confetti, cannon, at, float, mid, anim, shake, still };
 })();

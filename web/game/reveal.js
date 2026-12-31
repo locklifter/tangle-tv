@@ -85,28 +85,6 @@ function startShow(players, log, l, done, { kind = 'plain', title, maps } = {}) 
     el.className = 'spun'; el.style.setProperty('--c', twice ? '#ffc42e' : getComputedStyle(tower(pid)).getPropertyValue('--c')); el.innerHTML = `<svg aria-hidden="true">${`<path pathLength="1" d="${p}"/>`.repeat(3)}</svg>`;
     $('.reveal').append(el); setTimeout(() => el.remove(), 680);
   }
-  // The spool turns once: its label goes round the back and returns with the new number. Everything sewn on it keeps to the
-  // round of the wood: the edge in front stays on the spool's side while the label narrows. Only moved, never drawn again.
-  // The steps of the turn are worked out once: sizes read during a word would mean laying the page out again.
-  const turns = {};
-  const turnOf = (pid, t) => turns[pid + innerWidth] ||= (() => {
-    const R = $('.block', t).offsetWidth * .415, hw = $('.tag', t).offsetWidth / 2, N = 20;
-    return Array.from({ length: N + 1 }, (_, k) => {
-      const u = k / N, e = u < .5 ? 2 * u * u : 1 - 2 * (1 - u) ** 2, a = e * 2 * Math.PI, c = Math.cos(a), side = Math.sign(Math.sin(a)); // slow, fast, slow
-      return { transform: `translateX(${(side * Math.max(0, R - hw * Math.max(0, c)) * Math.min(1, Math.abs(Math.sin(a)) * 1.6)).toFixed(1)}px) scaleX(${Math.max(.06, c).toFixed(3)})`, opacity: c > .06 ? 1 : 0 };
-    });
-  })();
-  // The new numbers are sewn at once, with everything else a word changes, and wait under the old ones until these are behind the spool.
-  function swap(pid, t, half) {
-    const c = t.style.getPropertyValue('--c'), was = ['.sum', '.count-w'].map(q => { const e = $(q, t), all = [...e.querySelectorAll('canvas')]; return [e, all.at(-1)]; }); paint(pid);
-    was.forEach(([e, old]) => { Sew.on(e, c, true); const now = $('canvas', e); if (!old || !now) return; now.style.visibility = 'hidden'; old.style.visibility = ''; e.prepend(old); setTimeout(() => { old.remove(); now.style.visibility = ''; }, half); });
-  }
-  function whirl(pid, sec) {
-    const t = tower(pid), ms = 560, wait = 160; // a word has a second at least: the new number is there to read for a third of it
-    if (!t || sec < .75 || Fx.still.matches || document.body.classList.contains('calm')) return 0;
-    const frames = turnOf(pid, t); for (const e of $('.block', t).children) if (e.matches('.tag,.sum,.sewn,.count-w,.scs')) e.animate(frames, { duration: ms, delay: wait });
-    return wait + ms / 2;
-  }
   function step() {
     const x = list[s.i], last = list.length - s.i; if (!x) return later(900, after);
     const [w, who, worth] = x, only = players.length > 1 && who.length === 1, sec = pace[s.i], big = $('.bigword'), trail = $('.trail');
@@ -116,16 +94,15 @@ function startShow(players, log, l, done, { kind = 'plain', title, maps } = {}) 
     if (both && s.i === shared + 1) { const k = $('.knob'); if (k) { const [a, b] = Fx.mid(k); Fx.anim(k, [{ transform: 'scale(2.2) rotate(180deg)' }, { transform: 'none' }], { duration: 500 }); Fx.burst(a, b, 12, ['#ffdf5e', '#fffaf0'], ['star'], .7); } Sound.play('sparkle'); }
     if (big) big.style.setProperty('--long', w.length), big.innerHTML = `${pop(Core.show(w, l).toUpperCase(), worth ? 'good' : 'lost', gilt(x))}${got(x)}<p class="sr">${names(who)}</p>`;
     app.querySelectorAll('.chart .board').forEach(b => b.classList.remove('struck')); // the golden letter shines in the word and on the board
-    if (gilt(x).length) later2(260, () => { const b = $('.bigword .leaf'); if (!b) return; const [a, c] = Fx.mid(b); Fx.burst(a, c, 10, ['#ffdf5e', '#fff6c4', '#ffb800'], ['star'], .7); $(`[data-round="${x[3]}"] .board`)?.classList.add('struck'); Sound.play('sparkle'); });
+    if (gilt(x).length) later2(260, () => { const b = $('.bigword .leaf'); if (!b) return; const [a, c] = Fx.mid(b); Fx.gleam(a, c); $(`[data-round="${x[3]}"] .board`)?.classList.add('struck'); Sound.play('sparkle'); });
     unlight(); $('.towers')?.classList.toggle('lit', sec > .45); // a quick list would flicker, so there the others stay bright
     Sound.heat(s.i / list.length > .75 ? 2 : s.i / list.length > .35 ? 1 : 0);
     if (!worth) Sound.play('snip'); else if (last <= 6 || sec > .7) Sound.play('word', fuss(w)); else Sound.play('score', Math.floor(s.i / list.length * 12));
     who.forEach(pid => {
-      const t = tower(pid), cat = t && $('.cat', t), half = worth && !secret ? whirl(pid, sec) : 0; if (half) swap(pid, t, half); else paint(pid); if (!cat) return;
+      paint(pid); const t = tower(pid), cat = t && $('.cat', t); if (!cat) return;
       t.classList.add('on'); const by = times(x, pid); $('.lift', t).insertAdjacentHTML('beforeend', `<span class="bub ${worth ? '' : 'none'} ${sec > .45 ? 'after' : ''}">+${gain(x, pid)}${by > 1 && by !== timed(x) ? ` <i class="${by > (only ? 2 : 1) ? 'au' : ''}">×${by}</i>` : ''}</span>`);
-      t.querySelectorAll('.cat').forEach(cat => mood(cat, !worth ? 'sad' : only && worth >= 6 ? 'love' : 'happy', Math.max(500, sec * 900))); if (!secret && !half) Fx.anim($('.sum', t), [{ transform: 'scale(1.5)' }, { transform: 'none' }], { duration: 260 });
+      t.querySelectorAll('.cat').forEach(cat => mood(cat, !worth ? 'sad' : only && worth >= 6 ? 'love' : 'happy', Math.max(500, sec * 900))); if (!secret) Fx.anim($('.sum', t), [{ transform: 'scale(1.5)' }, { transform: 'none' }], { duration: 260 });
       if (sec > .45 && worth && who.length < 5) spin(pid, times(x, pid) > 1);
-      if (sec > .3 && worth) { const r = $('.block', t).getBoundingClientRect(), a = r.left + r.width / 2, b = r.top; Fx.burst(a, b, only ? 8 : 4, [(q => q.color || Art.at(q.cat).scarf)(players.find(p => p.pid === pid)), '#fffaf0'], ['pom', 'scrap'], .6); }
     });
     const from = worth && (sec > .35 || w.length > 6) && tower(who[0]); // a quick list keeps its fireworks for the long words
     if (from) { const [a, b] = Fx.mid($('.cat', from)); fireworks(w.length, a, b, 1, 1, innerWidth > 760); } // on each side of the word, never through it
@@ -161,7 +138,7 @@ function startShow(players, log, l, done, { kind = 'plain', title, maps } = {}) 
     const levels = [...new Set(order.filter(p => sums[p.pid] < goal).map(p => sums[p.pid]))], up = v => .3 + .7 * v / goal; let at = 0, k = 0, note = 0; clearInterval(s.notes);
     s.climb = true; unmap(); stage(); Sound.heat(2); const spot = text => { const b = $('.bigword'); if (b) b.innerHTML = text ? `<p class="crownline"><b>${text}</b></p>` : ''; };
     const el = $('.reveal'); if (el) { $('.kick', el).textContent = kick(); $('.trail', el).innerHTML = ''; } spot('');
-    const rise = (v, ms, then) => { lift = up(v); at = v; players.forEach(p => { const t = tower(p.pid); if (!t || stopped[p.pid]) return; t.classList.add('on'); whirl(p.pid, .95); t.style.setProperty('--rise', ms + 'ms'); t.style.setProperty('--h', height(p.pid)); }); $('.towers')?.classList.add('lit', 'rising');
+    const rise = (v, ms, then) => { lift = up(v); at = v; players.forEach(p => { const t = tower(p.pid); if (!t || stopped[p.pid]) return; t.classList.add('on'); t.style.setProperty('--rise', ms + 'ms'); t.style.setProperty('--h', height(p.pid)); }); $('.towers')?.classList.add('lit', 'rising');
       clearInterval(s.notes); s.notes = setInterval(() => { if (show !== s) return clearInterval(s.notes); Sound.play('score', Math.min(13, note++ % 14)); }, 330); later(ms, () => { clearInterval(s.notes); then(); }); };
     const next = () => {
       const v = levels[k++];
@@ -187,7 +164,6 @@ function startShow(players, log, l, done, { kind = 'plain', title, maps } = {}) 
   }
   s.skip = () => { if (s.hush) return; clearTimeout(s.timer); clearInterval(s.notes); if (kind !== 'round') hush(); else if (won) done(); else award(); };
   setTimeout(() => { // the numbers to come are sewn while the title shows
-    if (show === s && !secret) players.forEach(p => { const t = tower(p.pid); if (t) turnOf(p.pid, t); });
     const jobs = [...app.querySelectorAll('.tower')].flatMap(t => { const c = getComputedStyle(t).getPropertyValue('--c'), sum = $('.sum', t), n = $('.count-w', t); return [...(sum ? Sew.ready(sum, c, '0123456789', true) : []), ...(n ? Sew.ready(n, c, '0123456789' + [...new Set(plural(1, 'word') + plural(2, 'word'))].join('').replace(/\d/g, ''), true) : [])]; });
     const go = () => { const t0 = performance.now(); while (jobs.length && performance.now() - t0 < 7) jobs.shift()(); if (jobs.length && show === s) setTimeout(go, 9); }; go();
   }, 60);
