@@ -258,8 +258,13 @@ function daily() {
   const done = dailyDone();
   if (done) return results(done, true);
   view = 'daily'; scene('day', 'lobby');
-  const s = Core.streak(records().filter(r => r.kind === 'daily').map(r => r.day), today());
-  app.innerHTML = `<div class="stack center" style="max-width:560px;margin:auto"><div class="bigcat">${Art.cat(me.cat, 'happy', 0, me.look)}</div><h1>${T('Today’s puzzle')}</h1><p>${T('The same board for everyone on {0}. Three minutes, one try.', new Date().toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' }))}</p>${s ? `<p><b>${T('{0} in a row so far.', plural(s, 'day'))}</b></p>` : ''}${dayPrize()}<button class="btn hot" data-act="daily-go">${T('Start the clock')}</button></div>`;
+  const s = Core.streak(records().filter(r => r.kind === 'daily').map(r => r.day), today()), now = new Date(), part = o => esc(now.toLocaleDateString(locale(), o)), week = part({ weekday: 'long' });
+  app.innerHTML = `<div class="stack dayin"><h1>${T('Today’s puzzle')}</h1>
+    <div class="dayhero"><div class="daycal" role="img" aria-label="${part({ weekday: 'long', day: 'numeric', month: 'long' })}"><i></i><i></i><div class="sheet"><b>${week[0].toUpperCase() + week.slice(1)}</b><strong>${now.getDate()}</strong><em>${part({ month: 'long' })}</em></div></div>
+      <div class="daypal"><div class="bigcat">${Art.cat(me.cat, 'happy', 0, me.look)}</div>${s > 1 ? `<p class="dayrun"><b>${s}</b> <span>${T('days<br>in a row')}</span></p>` : ''}</div></div>
+    ${dayPrize(Local.get('alone', false))}${Store.saves ? '<div class="panel daywho" hidden></div>' : ''}
+    <div class="daygo"><button class="btn hot" data-act="daily-go">${T('Play my board')}</button><p>${T('3 minutes, one try')}</p></div></div>`;
+  if (Store.saves) house.waiting(alone => { const box = $('.dayin .dayprize'); Local.set('alone', alone); if (box) box.outerHTML = dayPrize(alone); });
 }
 
 /* ---------- A round on this device ---------- */
@@ -275,7 +280,7 @@ const live = () => { const { sel, found, moved, tap, chain, lastAt, mal, tip, sa
 function drawRound(fresh) {
   view = 'round'; scene('night', 'play');
   app.innerHTML = `<div class="play"><div class="field-of-play"><div class="hud"><div class="timer" id="timer">${woolRing()}<div class="big clock" id="clock" role="timer"></div></div><div class="buddy">${Art.cat(myCat(), 'idle', 0, me.look)}</div><div class="big score" id="score"></div></div>
-    <div class="say" id="say" aria-live="polite" data-hint="${T('Swipe letters, tap them, or type')}"></div>${round.special === 'fight' ? '<div class="fbar" id="fbar"></div>' : ''}${board(round.letters, round.size, [], fresh ? 'deal' : '', round.gold)}${round.quest || round.co ? '<div class="aim" id="aim"></div>' : ''}${round.special && round.special !== 'fight' ? `<p class="rule">${T(specials[round.special].short)}</p>` : ''}</div>
+    <div class="say" id="say" aria-live="polite" data-hint="${T('Swipe letters, tap them, or type')}"></div>${round.special === 'fight' ? '<div class="fbar" id="fbar"></div><div class="wane" id="wane" aria-hidden="true"></div>' : ''}${board(round.letters, round.size, [], fresh ? 'deal' : '', round.gold)}${round.quest || round.co ? '<div class="aim" id="aim"></div>' : ''}${round.special && round.special !== 'fight' ? `<p class="rule">${T(specials[round.special].short)}</p>` : ''}</div>
     <div class="stack found"><div class="choose" id="choose" hidden></div><div class="row tools"><button class="btn line" data-act="rotate">${Art.icon('turn')}<span>${T('Rotate board')}</span></button>${round.kind === 'party' ? '' : `<button class="btn line" data-act="finish">${Art.icon('flag')}<span>${T('Finish early')}</span></button>`}</div><ul class="words" id="words"></ul></div></div>`;
   if (fresh) for (let i = 0; i < round.letters.length; i++) setTimeout(() => Sound.play('deal', i), i * 38);
   bindBoard(); paintRound(); paintFight(); tickRound(); fitRound();
@@ -402,7 +407,7 @@ function tell(text, kind, cls = '', ms = 2600) { round.said = { text, kind, cls,
 // Somebody's trick lands here. x: [id, to, from, kind, blocked, name]
 function trickOn([id, , from, kind, blocked, name]) {
   round.hitAt = id; const who = esc(clean(String(name || '')) || T('Player')), n = round.letters.length, cat = Math.round(num(party.g.cats[party.g.seats.indexOf(from)], 0, Art.cats.length - 1, 0)), svg = $('.board'); if (!svg) return;
-  if (blocked) { round.shield = false; tell(T('Your shield stopped {0}!', who), 'shield', 'good', 3000); svg.insertAdjacentHTML('afterend', `<div class="guard">${Art.power('shield')}</div>`); const g = $('.guard'); setTimeout(() => g.remove(), 1300); Sound.play('laugh', myCat()); navigator.vibrate?.(40); return Local.set('live', live()); }
+  if (blocked) { round.shield = false; tell(who, 'shield', 'good', 3000); round.said.cat = cat; paintFight(); svg.insertAdjacentHTML('afterend', `<div class="guard">${Art.power('shield')}</div>`); const g = $('.guard'); setTimeout(() => g.remove(), 1300); Sound.play('laugh', myCat()); navigator.vibrate?.(40); return Local.set('live', live()); }
   round.said = null; round.mal = { kind, who, cat, cells: Fight.cellsFor(kind, n), taps: 0, until: Date.now() + Fight.lasts[kind] * 1000 }; typed = '';
   if (round.sel.length) select([]);
   mood($('.buddy .cat'), 'shock', 1200); if (party.g.big) Sound.play('bonk'); else { Sound.play('shout', langOf(party.g), Math.floor(Math.random() * 60), cat); setTimeout(() => Sound.play('bonk'), 700); } // the TV shouts for everyone navigator.vibrate?.([80, 40, 80]); Fx.shake($('.field-of-play'));
@@ -423,16 +428,26 @@ function fightTick() {
   if (round.offer && !playing()) round.offer = null;
   paintFight();
 }
-const trickSays = { knots: '{0} tied you up!', fog: 'Fog from {0}!', cat: 'Tickle them away!', spin: '{0} spins your board!' };
+// Whose trick it is, with their face. The one who sits on the board can be tickled away.
+const sent = (cls, cat, k, small, large) => `<span class="sent ${cls}" style="--c:${Art.at(cat).scarf}"><i>${Art.head(cat, cls ? 'sad' : 'laugh')}</i><span><em>${small}</em><b>${large}</b></span>${Art.power(k)}</span>`;
+// The patches reach down to the end of the screen, whatever the list of words leaves.
+const roomFor = pick => pick.style.setProperty('--low', Math.round(pick.parentNode.getBoundingClientRect().bottom - innerHeight + 14) + 'px');
+// The time that a trick has left: wool on the top cord of the board, which one animation pulls away.
+function paintWane(m) {
+  const el = $('#wane'), id = String(m?.until || ''), ms = m && Fight.lasts[m.kind] * 1000; if (!el) return;
+  if ((el.dataset.id || '') !== id) { el.dataset.id = id; el.innerHTML = m ? `<div><span style="animation:wane ${ms}ms ${Math.min(0, m.until - ms - Date.now())}ms linear both"><b></b></span></div>` : ''; }
+  const s = m && String(Math.max(1, Math.ceil((m.until - Date.now()) / 1000))), b = $('b', el); if (b && b.textContent !== s) b.textContent = s;
+}
 function paintFight(news) {
   const bar = $('#fbar'); if (!bar || !round || round.special !== 'fight') return;
   const now = Date.now(), m = round.mal; if (round.said?.until <= now) round.said = null;
   const set = (el, html) => { if (el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html; return true; } };
   const hit = (cls, k, text) => `<span class="hit ${cls}">${Art.power(k)}<b>${text}</b></span>`, run = round.run || 0;
   const badges = `${round.shield ? Art.power('shield') : ''}${round.golden ? Art.power('golden') : ''}`;
-  set(bar, m ? hit('', m.kind, `${T(trickSays[m.kind], m.who)} ${Math.max(1, Math.ceil((m.until - now) / 1000))}`) : round.said ? hit(round.said.cls, round.said.kind, round.said.text) : round.offer ? `<span class="hit good"><b>${T('Pick your power!')}</b></span>` : `<span class="beads" role="img" aria-label="${T('{0} of {1} words in a row', run, Fight.NEED)}">${Array.from({ length: Fight.NEED }, (_, i) => `<i class="${i < run ? 'f' : ''}"></i>`).join('')}</span>${badges}`);
+  set(bar, m ? m.kind === 'cat' ? sent('', m.cat, m.kind, T('{0} is napping', m.who), T('Tickle them!')) : sent('', m.cat, m.kind, T('{0} sends you', m.who), T('{0}!', T(Fight.names[m.kind]))) : round.said?.cat !== undefined ? sent('good', round.said.cat, 'shield', T('Your shield stops'), T('{0}!', round.said.text)) : round.said ? hit(round.said.cls, round.said.kind, round.said.text) : round.offer ? `<span class="hit good"><b>${T('Pick your power!')}</b></span>` : `<span class="beads" role="img" aria-label="${T('{0} of {1} words in a row', run, Fight.NEED)}">${Array.from({ length: Fight.NEED }, (_, i) => `<i class="${i < run ? 'f' : ''}"></i>`).join('')}</span>${badges}`);
+  paintWane(m); if (news) Fx.anim($('.sent', bar), [{ transform: 'scale(.6)' }, { transform: 'scale(1.06)', offset: .7 }, { transform: 'none' }], { duration: 360 });
   const pick = $('#choose'); pick.hidden = !round.offer; pick.parentNode.classList.toggle('picking', !!round.offer);
-  if (set(pick, round.offer ? round.offer.map(k => `<button class="${Fight.tricks.includes(k) ? 'trick' : 'help'}" data-act="power" data-power="${k}">${Art.power(k)}<b>${T(Fight.names[k])}</b><span>${T(Fight.does[k])}</span></button>`).join('') : '') && round.offer) Fx.anim(pick, [{ transform: 'scale(.7)' }, { transform: 'scale(1.04)', offset: .7 }, { transform: 'none' }], { duration: 320 });
+  if (set(pick, round.offer ? round.offer.map(k => `<button class="${Fight.tricks.includes(k) ? 'trick' : 'help'}" data-act="power" data-power="${k}">${Art.power(k)}<b>${T(Fight.names[k])}</b><span>${T(Fight.does[k])}</span><i>${T(Fight.tricks.includes(k) ? 'Attack' : 'Help')}</i></button>`).join('') : '') && round.offer) { roomFor(pick); Fx.anim(pick, [{ transform: 'scale(.7)' }, { transform: 'scale(1.04)', offset: .7 }, { transform: 'none' }], { duration: 320 }); }
   const svg = $('.board'), old = $('.mal:not(.gone)', svg), at = i => [i % round.size, Math.floor(i / round.size)], NS = 'http://www.w3.org/2000/svg';
   if (m && !old && m.kind !== 'spin') {
     const g = document.createElementNS(NS, 'g'), s = round.size; g.setAttribute('class', `mal m-${m.kind} ${news ? 'new' : ''}`);
@@ -447,9 +462,10 @@ function paintFight(news) {
 const hold = (el, ...types) => types.forEach(t => el.addEventListener(t, e => { if (e.cancelable) e.preventDefault(); }, { passive: false }));
 // On a phone held upright the round fits the screen exactly: the board gives up what is missing.
 function fitRound() {
-  const f = $('.play .field-of-play'); if (view !== 'round' || !f) return; f.style.maxWidth = '';
+  const f = $('.play .field-of-play'), pick = $('#choose'); if (view !== 'round' || !f) return; f.style.maxWidth = '';
   if (innerWidth > 760 || innerWidth > innerHeight || document.body.classList.contains('tvbox')) return;
   for (let k = 0; k < 2; k++) { const over = document.documentElement.scrollHeight - innerHeight; if (over > 0) f.style.maxWidth = Math.max(230, f.offsetWidth - over) + 'px'; }
+  if (pick && !pick.hidden) roomFor(pick);
 }
 addEventListener('resize', fitRound);
 function bindBoard() {
@@ -630,9 +646,9 @@ function results(r, again) {
   const card = (title, w, cls) => w ? `<button class="pick ${cls}" data-word="${esc(w)}" aria-pressed="false"><span>${title}</span><b class="tiles n${Math.min(7, w.length)}" style="--n:${w.length}">${[...word(w).replace(/<[^>]+>/g, '')].map(c => `<u>${c}</u>`).join('')}</b></button>` : '', fig = (v, name, cls = '') => `<div class="${cls}"><b>${v}</b>${name}</div>`, unit = (v, k) => plural(v, k).replace(/^\S+\s/, ''), won = Shop.of(r, me.pid);
   const news = s ? T('{0} in a row. Next puzzle tomorrow.', plural(s, 'day')) : best === null ? '' : record1 ? `<i>${T('New record!')}</i> ${T('Before: {0}', best)}` : T('Your best is {0}.', best);
   if (!again) setTimeout(() => { if (shown === r && view === 'results') mood($('.bigcat .cat'), !r.score ? 'sad' : record1 ? 'love' : 'happy', 4000); }, 300);
-  app.innerHTML = `<div class="stack"><div class="waitroom endpage soloend topline"><div class="stars" role="img" aria-label="${T('{0} of 3 stars', got)}">${[1, 2, 3].map(n => star(n <= got)).join('')}</div>
+  app.innerHTML = `<div class="stack"><div class="waitroom endpage soloend topline ${r.kind === 'daily' ? 'dayend' : ''}"><div class="stars" role="img" aria-label="${T('{0} of 3 stars', got)}">${[1, 2, 3].map(n => star(n <= got)).join('')}</div>
       <div class="onspool ${spoolOf(me.look)}" style="--c:${Art.at(me.cat).scarf}"><div class="bigcat">${Art.cat(me.cat, 'idle', 0, me.look)}</div><div class="spool"><div class="nums">${fig(r.score, unit(r.score, 'point'))}${fig(mine.length, unit(mine.length, 'word'))}${won ? fig('+' + won, Art.button(), 'coin') : ''}</div></div></div>
-      ${news ? `<p class="verdict">${news}</p>` : ''}${top || missed ? `<div class="panel picks">${card(T('Your finest word'), top, 'best')}${card(T('The one that got away'), missed, 'lost')}</div>` : ''}
+      ${news ? `<p class="verdict">${news}</p>` : ''}${r.kind === 'daily' && Store.saves ? '<div id="daystand"></div>' : ''}${top || missed ? `<div class="panel picks">${card(T('Your finest word'), top, 'best')}${card(T('The one that got away'), missed, 'lost')}</div>` : ''}
       <div class="again ${r.kind === 'daily' ? 'day' : ''}">${r.kind === 'daily' ? `<button class="btn line" data-act="copy">${T('Copy result')}</button><button class="btn hot" data-act="solo">${T('Play solo')}</button>` : `<button class="btn line" data-act="solo" aria-label="${T('Settings')}">${Art.icon('list')}</button><button class="btn hot" data-act="solo-go">${T('Play again')}</button>`}<button class="btn line" data-act="to-board" aria-label="${T('See the board')}">${Art.icon('grid')}</button></div></div>
     <p class="boardsum">${T('{0}, including {1} of {2} everyday words on the board.', plural(mine.length, 'word'), r.common[0], r.common[1])}</p>
     ${r.kind === 'daily' && Store.saves ? '<div id="famday"></div>' : ''}<div class="two top">${boardAndWords(r.letters, r.size, mine, null)}</div></div>`;
@@ -962,7 +978,7 @@ function newRound(h) {
   const letters = Core.board(h.size);
   Object.assign(h, { phase: 'count', round: h.round + 1, deal: (h.deal || 0) + 1, letters, special: kind, gold: kind === 'gold' ? goldenCell(letters, h.size) : -1, until: Date.now() + ((kind || h.coop) && !told ? 9000 : 4000), res: {}, dup: [], awards: [], hits: [], more: {} });
   h.maps = { ...(h.round > 1 ? h.maps : {}), [h.round]: { letters, size: h.size, gold: h.gold } }; // for the count of the words
-  if (h.coop) Object.assign(h, { goal: Coop.goal(h, h.seats.length), have: 0, passed: null, back: false, spare: 0 });
+  if (h.coop) Object.assign(h, { goal: Coop.goal(h, h.seats.length), have: 0, share: [], facts: [], passed: null, back: false, spare: 0 });
 }
 
 /* ---------- Party: shared ----------
@@ -1027,7 +1043,7 @@ async function host(saved, placed) {
 function sendHost() {
   const { h } = party;
   if (h.phase === 'count' || h.phase === 'play') h.rem = Math.max(h.phase === 'play' ? -60000 : 0, h.until - Date.now()); // below zero, only those who won extra time are still playing
-  const { until, names, totals, log, cats = {}, base, past, awards, looks = {}, told, got, best, maps, ...rest } = h; // log stays here: it is long, and it is a secret
+  const { until, names, totals, log, cats = {}, base, past, awards, looks = {}, told, got, best, maps, facts, ...rest } = h; // log stays here: it is long, and it is a secret
   h.crowns = rest.crowns = h.seats.map(crownsOf);
   party.room?.set({ h: { ...rest, v: VERSION, big: !party.playing, letters: h.letters.join(','), cats: h.seats.map(p => cats[p] ?? 0), sides: h.seats.map(p => sideOf(h, p)), more: h.seats.map(p => h.more?.[p] || 0), best: h.seats.map(p => (h.best || []).includes(idOf(h, p)) ? 1 : 0), res: h.seats.map(p => [p, h.res[p]?.score || 0, totalOf(h, p), wordsOf(h, p), h.wore?.[p] || 0]), dup: `${(h.dup || []).join(',')},`.slice(0, party.playing ? 1100 : 2300).replace(/,[^,]*$/, '') } });
   Local.set('host', { saved: Date.now(), code: party.code, playing: party.playing, h, ref: party.ref });
@@ -1111,8 +1127,8 @@ function hostScore() {
 }
 // Everyone together: the words of the whole table, each counted once, against the goal of the level.
 function together() {
-  const { h } = party; if (party.memoOf !== h.round) { party.memoOf = h.round; party.memo = {}; }
-  Core.use(h.lang); h.have = Coop.count(Object.values(party.words), h, party.memo, goldNow());
+  const { h } = party; if (party.memoOf !== h.round) { party.memoOf = h.round; party.memo = {}; party.first = new Map(); }
+  const gold = goldNow(); Core.use(h.lang); h.have = Coop.count(Object.values(party.words), h, party.memo, gold); h.share = Coop.split(h.seats, party.words, party.first, w => Coop.worth(w, h, party.memo, gold));
   if (h.have < h.goal) return;
   // The goal is reached: the level ends here, and a quick table wins a ball of wool back.
   h.spare = Math.max(0, h.until - Date.now()) / 1000 / h.secs; h.phase = 'collect'; h.until = Date.now() + 2500;
@@ -1124,11 +1140,18 @@ function coopScore() {
   goldNow().forEach(w => { if (t.value[w]) t.value[w] += Core.points(w); }); h.have = t.players[0].words.reduce((s, w) => s + t.value[w], 0); h.passed = h.have >= h.goal;
   h.back = h.passed && h.spare > .4 && h.lives < Coop.LIVES; h.lives += h.back ? 1 : h.passed ? 0 : -1;
   h.seats.forEach(p => { const m = mine(p), score = m.reduce((s, w) => s + t.value[w], 0); h.res[p] = { score, n: m.length }; h.totals[p] = (h.totals[p] || 0) + score; });
-  h.awards = cast.awards(h.seats.map(p => ({ pid: p, words: mine(p) })), h.secs).slice(0, 2);
+  if (party.memoOf !== h.round || !party.first) party.first = new Map();
+  const value = w => t.value[w] || 0, gold = goldNow(); h.share = Coop.split(h.seats, party.words, party.first, value); h.facts = Coop.facts(h.seats, party.first, value, h.goal, w => gold.includes(w) || h.special === 'gold' && Core.boosted(h, w));
   (h.log ||= []).push(...logOf({ value: t.value, players: h.seats.map(p => ({ words: mine(p) })) }, h.seats, h.round));
   party.valid = [t.players[0].words]; h.phase = 'results'; sendHost(); hostPaint();
 }
-const coopResults = h => `<h1 class="slam">${h.passed ? T('Level {0} done!', h.level) : h.passed === null ? T('Let’s carry on') : `${roundLine(h)}${lang === 'fr' ? ' ' : ''}: ${h.lives ? T('so close!') : T('no wool left')}`}</h1><div class="colevel">${Coop.balls(h.lives)}${Coop.bar(h.have || 0, h.goal || 1)}</div><p>${h.back ? T('So quick! You win a ball of wool back.') : h.passed ? T('The next level asks for a little more.') : h.lives ? T('One ball of wool less. Try this level again.') : T('That was a good run!')}</p>`;
+const coopResults = h => `<h1 class="slam">${h.passed ? T('Level {0} done!', h.level) : h.passed === null ? T('Let’s carry on') : `${roundLine(h)}${lang === 'fr' ? ' ' : ''}: ${h.lives ? T('so close!') : T('no wool left')}`}</h1><div class="colevel">${Coop.balls(h.lives)}${Coop.tally(h.have || 0, h.goal || 1)}</div>${coopScarf(h, 'wide')}${coopParts(h)}${h.passed && !h.back || h.passed === null ? '' : `<p>${h.back ? T('So quick! You win a ball of wool back.') : h.lives ? T('One ball of wool less. Try this level again.') : T('That was a good run!')}</p>`}`;
+// What each player brought, always in the order of the seats.
+const shareOf = h => (Array.isArray(h.share) ? h.share : []).slice(0, 8).map(x => [num(x?.[0], 0, 1e5, 0), num(x?.[1], 0, 2000, 0)]);
+const ptsOf = n => n > 1 || n < 1 && lang !== 'fr' ? 'pts' : 'pt';
+const coopScarf = (h, way) => { const s = shareOf(h); return Coop.scarf(h.seats.map((p, i) => ({ c: Art.at(h.cats[p]).scarf, p: s[i]?.[0] || 0, head: Art.head(h.cats[p], 'happy', h.looks?.[p]) })), h.goal || 1, way); };
+const coopFacts = { goal: 'The word that makes {0}', long: 'Longest word', first: 'First word', gold: 'Golden word', last: 'Last word', most: 'Most words', find: 'Lovely find', sewn: 'Nicely sewn', eye: 'Sharp eye', paw: 'A helping paw' };
+const coopParts = h => { const s = shareOf(h), n = h.seats.length; return `<ul class="coparts ${n > 4 ? 'many' : ''}" style="--n:${n > 4 ? Math.ceil(n / 2) : n}">${h.seats.map((p, i) => { const [pts, w] = s[i] || [0, 0], [k, word] = h.facts?.[i] || []; return `<li style="--c:${Art.at(h.cats[p]).scarf};--i:${i}"><b>${esc(h.names[p])}</b><div><span><strong>${pts}</strong> ${ptsOf(pts)}</span><span>${plural(w, 'word')}</span></div>${n < 5 && Object.hasOwn(coopFacts, k) ? `<p>${T(coopFacts[k], h.goal)}${word ? `<em>${esc(Core.show(word).toUpperCase())}</em>` : ''}</p>` : ''}</li>`; }).join('')}</ul>`; };
 const coopFinal = h => `<h1 class="slam">${h.reached?.level ? T('{0} done together!', plural(h.reached.level, 'level')) : T('Next time you’ll make it!')}</h1>${h.reached?.record ? `<p class="crownline"><b>${T('A new record for the house!')}</b></p>` : Coop.best() ? `<p>${T('The house record is {0}.', plural(Coop.best().level, 'level'))}</p>` : ''}<div class="crowd allin">${h.seats.map(p => `<div data-pid="${p}">${Art.cat(h.cats[p], 'love', crownsOf(p), h.looks?.[p])}<b>${esc(h.names[p])}</b><br>${plural(wordsOf(h, p), 'word')}</div>`).join('')}</div>`;
 function hostTick() {
   const { h } = party, now = Date.now();
@@ -1157,17 +1180,32 @@ const goldNow = () => [...new Set(party.h.seats.flatMap(goldOf))];
 const overtime = h => Math.max(0, ...Object.values(h.more || {})) * 1000;
 
 /* ---------- Wool fight: on the big screen ---------- */
-const fightSays = { knots: '{0} ties up {1}!', fog: '{0} sends fog to {1}!', cat: '{0} sits on the board! Poor {1}!', spin: '{0} makes {1}’s head spin!', time: '{0} wins 5 seconds!', golden: '{0} has a golden word!', shield: '{0} takes a shield!' };
-function fightSay(text, kind) {
-  const el = $('.fightsay'); if (!el) return;
-  el.innerHTML = `<span class="hit ${Fight.tricks.includes(kind) ? '' : 'good'}">${Art.power(kind)}<b>${text}</b></span>`; Fx.anim(el.firstChild, [{ transform: 'scale(.4)' }, { transform: 'scale(1.08)', offset: .7 }, { transform: 'none' }], { duration: 380 });
-  clearTimeout(fightSay.t); fightSay.t = setTimeout(() => { if (el.isConnected) el.innerHTML = ''; }, 3600);
+// The pennant on the right: who, does what, to whom. A help says what they get.
+const fightSays = { knots: ['ties up'], fog: ['fogs up'], cat: ['naps on'], spin: ['spins'], time: ['wins', '5 seconds'], golden: ['has a', 'golden word'], shield: ['takes a', 'shield'], blocks: ['blocks'] };
+function fightSay(kind, who, whom) {
+  const el = $('.fightsay'), [verb, what] = fightSays[kind], end = T('{0}!', whom || T(what)), line = t => `<b style="--n:${Math.max(6, [...t].length)}">${esc(t)}</b>`; if (!el) return;
+  el.innerHTML = `<div class="pennant ${Fight.tricks.includes(kind) ? '' : 'good'}"><div>${line(who)} <span>${T(verb)}</span> ${line(end)}</div></div>`; Fx.anim(el.firstChild, [{ transform: 'translateY(-60%) rotate(-9deg)', opacity: 0 }, { transform: 'translateY(4%) rotate(4deg)', opacity: 1, offset: .6 }, { transform: 'none' }], { duration: 480, easing: 'ease-out' });
+}
+// One scene at a time: the next one waits until the last has been seen for a moment, and then takes its place.
+const scenes = { list: [], busy: 0 };
+function stageScene(play, least) {
+  scenes.list.push({ play, least, at: Date.now() }); if (Date.now() >= scenes.busy) nextScene();
+}
+function nextScene() {
+  clearTimeout(scenes.next); clearTimeout(scenes.end); clearScene();
+  let s; do s = scenes.list.shift(); while (s && Date.now() - s.at > 6000);
+  if (!s || !$('.fightsay')) { scenes.list = []; scenes.busy = 0; return; }
+  s.play(); scenes.busy = Date.now() + s.least; scenes.next = setTimeout(() => { if (scenes.list.length) nextScene(); }, s.least); scenes.end = setTimeout(clearScene, 3600);
+}
+function clearScene() {
+  app.querySelectorAll('.fightsay>*,.woolway').forEach(e => e.remove());
+  app.querySelectorAll('.seat.from,.seat.to,.seat.aside').forEach(e => e.classList.remove('from', 'to', 'aside'));
 }
 // A player used a power for themselves. True when the other devices should know.
 function helped(pid, kind) {
   const { h, ref } = party; if (kind === 'time') h.more = { ...ref.more };
   const el = !party.playing && app.querySelector(`.seat[data-pid="${pid}"] .cat`);
-  if (el && fightSays[kind]) { const [x, y] = Fx.mid(el); fightSay(T(fightSays[kind], esc(h.names[pid])), kind); Fx.float(x, y - 40, Art.power(kind), 'face'); Fx.burst(x, y - 20, 12, ['#ffdf5e', '#fffaf0'], ['star'], .7); mood(el, 'love', 1300); Sound.play('join', h.cats[pid]); }
+  if (el && fightSays[kind]) { const [x, y] = Fx.mid(el); const trick = Fight.tricks.includes(kind), show = () => { if (!trick) fightSay(kind, h.names[pid] || T('Player')); Fx.float(x, y - 40, Art.power(kind), 'face'); Fx.burst(x, y - 20, 12, ['#ffdf5e', '#fffaf0'], ['star'], .7); if (!trick) mood(el, 'love', 1300); Sound.play('join', h.cats[pid]); }; if (trick) show(); else stageScene(show, 1300); }
   return kind === 'time';
 }
 // The tricks that are waiting land on someone. True when there were any.
@@ -1179,20 +1217,42 @@ function tricksLand(here) {
   if (!party.playing) news.forEach(throwWool);
   return true;
 }
-// A ball of wool flies from one companion to the other, and lands on their head or bounces off their shield.
-function throwWool({ to, from, kind, blocked }) {
+// The way of the wool, in points: through the gap between two rows of letters to the other side of the board, or over the heads to somebody on the same side.
+function woolWay(p0, p1, size, over) {
+  const b = $('.board').getBoundingClientRect(), n = party.h.size, unit = b.width / (n + .36), mix = (a, b, u) => a + (b - a) * u, out = [], d = Math.sign(p1[0] - p0[0]) || 1;
+  const curve = (a, b, c, e, k = 14) => { for (let i = out.length ? 1 : 0; i <= k; i++) { const u = i / k, v = 1 - u; out.push([0, 1].map(j => v ** 3 * a[j] + 3 * v * v * u * b[j] + 3 * v * u * u * c[j] + u ** 3 * e[j])); } };
+  if (over) {
+    const high = Math.min(p0[1], p1[1]) - size * .5, row = Math.max(1, Math.min(n - 1, Math.round((high - b.top) / unit - .18))), y = b.top + (row + .18) * unit, x0 = d > 0 ? b.left : b.right, x1 = d > 0 ? b.right : b.left;
+    curve(p0, [mix(p0[0], x0, .5), p0[1]], [mix(p0[0], x0, .6), y], [x0, y]); curve([x0, y], [x0, y], [x1, y], [x1, y]); curve([x1, y], [mix(x1, p1[0], .4), y], [mix(x1, p1[0], .5), p1[1]], p1);
+  } else if (Math.abs(p1[0] - p0[0]) > size * .7) { const y = Math.min(p0[1], p1[1]) - size * 1.1; curve(p0, [mix(p0[0], p1[0], .15), y], [mix(p0[0], p1[0], .8), y], p1, 28); }
+  else { const x = p0[0] + size * 1.5; curve(p0, [x, mix(p0[1], p1[1], .2)], [x, mix(p0[1], p1[1], .8)], p1, 28); } // one above the other
+  // equal steps, so that the ball keeps its speed
+  const far = [0]; out.slice(1).forEach((p, i) => far.push(far[i] + Math.hypot(p[0] - out[i][0], p[1] - out[i][1])));
+  return Array.from({ length: 25 }, (_, i) => { const t = far.at(-1) * i / 24, k = Math.max(1, far.findIndex(f => f >= t - 1e-6)), u = (t - far[k - 1]) / (far[k] - far[k - 1] || 1); return [0, 1].map(j => mix(out[k - 1][j], out[k][j], u)); });
+}
+// A trick lands: its badge comes when the ball does, even if the scene has to wait for another one.
+function throwWool(hit) {
+  const { to, kind, blocked } = hit, until = Date.now() + 800 + Fight.lasts[kind] * 1000;
+  if (!blocked) setTimeout(() => { if (party?.h) { (party.under ||= {})[to] = { kind, until }; paintBadges(); } }, Fx.still.matches ? 0 : 800);
+  stageScene(() => playThrow(hit), 1900);
+}
+// A ball of wool runs from one companion to the other, and lands on their head or bounces off their shield.
+function playThrow({ to, from, kind, blocked }) {
   const { h } = party, cat = p => app.querySelector(`.seat[data-pid="${p}"] .cat`), a = cat(from), b = cat(to); if (!a || !b) return;
-  const p0 = Fx.mid(a), p1 = Fx.mid(b), top = Math.min(p0[1], p1[1]) - innerHeight * .2, ms = Fx.still.matches ? 0 : 800, size = b.getBoundingClientRect().width * .6, at = u => [p0[0] + (p1[0] - p0[0]) * u, (1 - u) ** 2 * p0[1] + 2 * u * (1 - u) * top + u * u * (p1[1] - size * .4)];
-  mood(a, 'laugh', 2200); Sound.play('shout', langOf(h), Math.floor(Math.random() * 60), h.cats[from]); fightSay(T(blocked ? '{1}’s shield stops {0}!' : fightSays[kind], esc(h.names[from]), esc(h.names[to])), blocked ? 'shield' : kind);
-  const ball = document.createElement('div'); ball.className = 'thrown'; ball.innerHTML = Art.power(kind); ball.style.width = size + 'px'; document.body.append(ball);
-  const steps = Array.from({ length: 17 }, (_, i) => { const [x, y] = at(i / 16); return { transform: `translate(${x - size / 2}px,${y - size / 2}px) rotate(${(kind === 'fog' ? 0 : i * 45) * (p1[0] > p0[0] ? 1 : -1)}deg)` }; });
-  const thread = document.createElement('div'); thread.className = 'thread'; thread.innerHTML = `<svg><path pathLength="1" d="M${Array.from({ length: 25 }, (_, i) => at(i / 24).map(v => v.toFixed(1)).join(' ')).join('L')}"/></svg>`; thread.style.setProperty('--ms', ms + 'ms'); if (ms) ball.before(thread); setTimeout(() => thread.remove(), ms + 600);
-  if (ms) ball.animate(steps, { duration: ms, easing: 'linear', fill: 'forwards' });
+  const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(), size = Math.min(rb.width * .62, innerHeight * .15), over = a.closest('.wing') !== b.closest('.wing'), d = Math.sign(rb.left - ra.left) || 1, ms = Fx.still.matches ? 0 : 800;
+  const way = woolWay([ra.left + ra.width * (over ? .5 + d * .42 : .5), ra.top + ra.height * (over ? .62 : .2)], [rb.left + rb.width / 2, rb.top - size * .08], size, over), [x, y] = way.at(-1), names = [h.names[from], h.names[to]].map(n => n || T('Player'));
+  app.querySelectorAll('.wings .seat').forEach(e => { const p = e.dataset.pid; e.classList.add(p === from ? 'from' : p === to ? 'to' : 'aside'); e.style.setProperty('--d', d); });
+  mood(a, 'laugh', 3000); Sound.play('shout', langOf(h), Math.floor(Math.random() * 60), h.cats[from]); if (blocked) fightSay('blocks', names[1], names[0]); else fightSay(kind, ...names);
+  // The thread is drawn once; a window slides over it with the ball, so nothing is painted again.
+  const box = document.createElement('div'), line = `d="M${way.map(p => p.map(v => v.toFixed(1)).join(' ')).join('L')}"`, burst = [-52, -20, 14].map(r => `<path d="M0-58v-17" transform="rotate(${r - d * 14})"/>`).join('');
+  box.className = 'woolway'; box.setAttribute('aria-hidden', 'true'); box.innerHTML = `<div class="pane"><svg><path ${line}/><path ${line}/><path ${line}/></svg></div><div class="ball" style="width:${size}px;height:${size}px"><svg viewBox="-50 -50 100 100">${burst}</svg><i></i></div>`; $('.tv').append(box);
+  const pane = $('.pane', box), svg = $('svg', pane), ball = $('.ball', box), flat = Math.abs(x - way[0][0]) > size * .7, k = flat ? 0 : 1, full = flat ? innerWidth : innerHeight, fore = way.at(-1)[k] > way[0][k], move = v => `translate${flat ? 'X' : 'Y'}(${v.toFixed(1)}px)`, spots = way.map(p => `translate(${(p[0] - size / 2).toFixed(1)}px,${(p[1] - size / 2).toFixed(1)}px)`), go = (el, list, o) => ms && el.animate(list.map(transform => ({ transform })), { duration: ms, easing: 'linear', fill: 'backwards', ...o });
+  ball.style.transform = spots.at(-1); go(ball, spots); go($('i', ball), ['none', `rotate(${d * 540}deg)`]);
+  go(pane, way.map(p => move(fore ? p[k] - full : p[k]))); go(svg, way.map(p => move(fore ? full - p[k] : -p[k])));
   setTimeout(() => {
-    const c = cat(to), [x, y] = p1;
-    if (blocked) { if (ms) ball.animate([steps.at(-1), { transform: `translate(${x + (p0[0] < p1[0] ? -1 : 1) * innerWidth * .15}px,${-size * 2}px) rotate(720deg)` }], { duration: 700, easing: 'ease-out', fill: 'forwards' }); setTimeout(() => ball.remove(), ms ? 700 : 0); setTimeout(() => Sound.play('shout', langOf(h), Math.floor(Math.random() * 60), h.cats[to], true), 250); Sound.play('pounce', h.cats[to], 2); if (c) mood(c, 'laugh', 1800); return Fx.burst(x, y - 20, 22, ['#6f83ee', '#ffd24a', '#ffffff'], ['star'], 1); }
-    ball.remove(); (party.under ||= {})[to] = { kind, until: Date.now() + Fight.lasts[kind] * 1000 }; paintBadges();
-    if (c) { mood(c, 'shock', 1600); Fx.shake(c); } Sound.play('bonk'); setTimeout(() => Sound.play('shock', h.cats[to]), 180); Fx.burst(x, y - 20, 14, ['#e8745e', '#ffc9b8', '#fffaf0'], ['pom', 'scrap'], .8);
+    if (!box.isConnected) return; const c = cat(to);
+    if (blocked) { go(ball, [[0, 0], [.6, -.9], [1.3, -.9], [2, 0], [2.6, 2], [3, 5], [3.4, 9]].map(([i, j]) => `translate(${x - size / 2 - (over ? d : Math.sign(x - innerWidth / 2)) * i * size}px,${y - size / 2 + j * size}px)`), { duration: 900, fill: 'forwards' }); if (!ms) ball.remove(); setTimeout(() => Sound.play('shout', langOf(h), Math.floor(Math.random() * 60), h.cats[to], true), 250); Sound.play('pounce', h.cats[to], 2); if (c) mood(c, 'laugh', 1800); return Fx.burst(x, y - 20, 22, ['#6f83ee', '#ffd24a', '#ffffff'], ['star'], 1); }
+    box.classList.add('landed'); if (c) { mood(c, 'shock', 2300); Fx.shake(c); } Sound.play('bonk'); setTimeout(() => Sound.play('shock', h.cats[to]), 180); Fx.burst(x, y - 20, 14, ['#e8745e', '#ffc9b8', '#fffaf0'], ['pom', 'scrap'], .8);
   }, ms);
 }
 // Beside each companion: the trick they are under, and their shield.
@@ -1286,9 +1346,9 @@ function hostPaint() {
         <div class="panel plan"><h3>${T('This party')}</h3><ul>${plan(h).map(x => `<li>${x}</li>`).join('')}</ul><button class="btn line" data-act="tune">${T('Change')}</button></div></div>
         <div class="bar call"><button class="btn hot huge" data-act="next" ${h.seats.length ? '' : 'disabled'}>${!h.seats.length ? T('Waiting for players') : T('Start with {0}', plural(h.seats.length, 'player'))}</button><div class="row"><button class="btn line" data-act="full">${T('Full screen')}</button>${Net.site && window.Remote?.direct ? `<button class="btn line" data-act="direct">${T('A phone can’t connect?')}</button>` : ''}<button class="btn line" data-act="leave">${T('End party')}</button></div></div>${couch}`,
       count: () => h.coop && left > 4 ? `<div class="stack center announce"><h2>${roundLine(h)}</h2><h1 class="slam huge1 ${h.special ? 'sp-' + h.special : ''}">${T('{0} together', plural(h.goal, 'point'))}</h1><p>${h.special ? T(specials[h.special].long) : T('Each word counts once, whoever finds it.')}</p>${Coop.balls(h.lives)}</div>${couch}` : h.special && left > 4 ? `<div class="stack center announce"><h2>${roundLine(h)}</h2><h1 class="slam huge1 sp-${h.special}">${T(specials[h.special].name)}</h1><p>${T(specials[h.special].long)}</p></div>${couch}` : `<div class="stack center"><div class="panel banner"><b>${roundLine(h)}</b><small>${T('{0}, words of 3 letters and more', lengths[h.secs] || mmss(h.secs))}</small></div><div class="countball"><svg viewBox="-9 -8.5 117 117" aria-hidden="true">${Art.ball()}</svg><div class="big count" id="tick"></div></div></div>${couch}`,
-      play: () => `<div class="stage">${board(h.letters, h.size, [], news ? 'deal' : '', h.gold)}<div class="stagetime"><p>${h.special ? T(specials[h.special].name) : roundLine(h)}${h.coop || h.rounds < 2 ? '' : `<span class="pips" aria-hidden="true">${Array.from({ length: h.rounds }, (_, i) => `<i class="${i < h.round ? 'on' : ''}"></i>`).join('')}</span>`}</p><div class="timer giant" id="timer">${woolRing()}<div class="big clock" id="tick"></div></div>${h.special === 'fight' && !h.coop ? '<div class="fightsay" aria-live="polite"></div>' : ''}${h.coop ? `<div class="colevel" id="colevel">${Coop.balls(h.lives)}<div class="cowrap">${Coop.bar(h.have, h.goal)}</div></div>` : ''}</div></div>${couch}`,
+      play: () => `<div class="stage">${board(h.letters, h.size, [], news ? 'deal' : '', h.gold)}<div class="stagetime"><p>${h.special ? T(specials[h.special].name) : roundLine(h)}${h.coop || h.rounds < 2 ? '' : `<span class="pips" aria-hidden="true">${Array.from({ length: h.rounds }, (_, i) => `<i class="${i < h.round ? 'on' : ''}"></i>`).join('')}</span>`}</p><div class="timer giant" id="timer">${woolRing()}<div class="big clock" id="tick"></div></div>${h.special === 'fight' && !h.coop ? '<div class="fightsay" aria-live="polite"></div>' : ''}${h.coop ? `<div class="colevel hang ${h.seats.length > 4 ? 'slim' : ''}" id="colevel">${Coop.balls(h.lives)}<div class="cowrap" data-have="${h.have}">${Coop.tally(h.have, h.goal)}${coopScarf(h, 'down')}</div></div>` : ''}</div></div>${couch}`,
       collect: () => `<div class="stack center"><h1 class="slam huge1">${h.coop && h.have >= h.goal ? T('Goal reached!') : T('Time’s up!')}</h1><p>${T('Untangling everyone’s words')}</p></div>${couch}`,
-      results: () => `<div class="wrapup ${h.coop ? '' : 'page'} ${(h.awards || []).length ? '' : 'bare'}"><div class="missedbox">${board(h.letters, h.size, [], '', h.gold)}<div class="missedword"></div></div><div class="stack">${h.coop ? '' : `<p>${roundLine(h)}</p>`}${h.coop ? coopResults(h) : `<h1 class="slam">${h.round >= h.rounds ? T('That was the last round') : T('{0} found around the table', plural(words().length, 'word'))}</h1>`}${(h.awards || []).length ? `<ul class="awards">${h.awards.map((a, i) => `<li style="--i:${i};--c:${Art.at(h.cats[a.pid]).scarf}">${Art.head(h.cats[a.pid], 'happy', h.looks?.[a.pid])}<span><b>${T(a.title)}</b>${esc(h.names[a.pid])}, ${T(a.text, a.n)}</span></li>`).join('')}</ul>` : ''}${h.coop ? '' : `<p class="soft hint">${T(h.seats.length < 2 ? 'Scores stay secret until the big reveal.' : h.round >= h.rounds ? h.rounds > 1 ? 'Who wins the party? Drum roll, please!' : 'This round’s points stay secret until the end.' : 'Who is ahead? That stays secret until the end.')}</p>`}<div class="row"><button class="btn hot huge" data-act="next">${h.coop ? goWord(h) : h.round >= h.rounds ? T(h.rounds > 1 && h.seats.length > 1 ? 'The big reveal' : 'Reveal the scores') : T('Next round')}</button>${h.coop && h.lives ? `<button class="btn line" data-act="co-stop">${T('Stop here')}</button>` : ''}<button class="btn line" data-act="leave">${T('End party')}</button></div></div></div>${couch}`,
+      results: () => `<div class="wrapup ${h.coop ? 'coopend' : 'page'} ${(h.awards || []).length ? '' : 'bare'}"><div class="missedbox">${board(h.letters, h.size, [], '', h.gold)}<div class="missedword"></div></div><div class="stack">${h.coop ? '' : `<p>${roundLine(h)}</p>`}${h.coop ? coopResults(h) : `<h1 class="slam">${h.round >= h.rounds ? T('That was the last round') : T('{0} found around the table', plural(words().length, 'word'))}</h1>`}${(h.awards || []).length ? `<ul class="awards">${h.awards.map((a, i) => `<li style="--i:${i};--c:${Art.at(h.cats[a.pid]).scarf}">${Art.head(h.cats[a.pid], 'happy', h.looks?.[a.pid])}<span><b>${T(a.title)}</b>${esc(h.names[a.pid])}, ${T(a.text, a.n)}</span></li>`).join('')}</ul>` : ''}${h.coop ? '' : `<p class="soft hint">${T(h.seats.length < 2 ? 'Scores stay secret until the big reveal.' : h.round >= h.rounds ? h.rounds > 1 ? 'Who wins the party? Drum roll, please!' : 'This round’s points stay secret until the end.' : 'Who is ahead? That stays secret until the end.')}</p>`}<div class="row"><button class="btn hot huge" data-act="next">${h.coop ? goWord(h) : h.round >= h.rounds ? T(h.rounds > 1 && h.seats.length > 1 ? 'The big reveal' : 'Reveal the scores') : T('Next round')}</button>${h.coop && h.lives ? `<button class="btn line" data-act="co-stop">${T('Stop here')}</button>` : ''}<button class="btn line" data-act="leave">${T('End party')}</button></div></div></div>${couch}`,
       tally: () => show ? show.html() : '', reveal: () => show ? show.html() : '',
       final: () => { const r = rows(); return `<div class="stack center ${h.coop ? '' : 'finale'}">${h.coop ? coopFinal(h) : duel(h) ? teamFinal() : winner(r) + podium(r)}<div class="row"><button class="btn hot huge" data-act="next">${T('Play again')}</button><button class="btn line" data-go="stats">${T('Statistics')}</button><button class="btn line" data-act="leave">${T('End party')}</button></div></div>`; },
     }[h.phase]()}</div>`;
@@ -1296,7 +1356,7 @@ function hostPaint() {
     if (news && h.phase === 'play') h.letters.forEach((_, i) => setTimeout(() => Sound.play('deal', i), i * 38));
     if (news && h.phase === 'collect') app.querySelectorAll('.cat').forEach(c => mood(c, 'shock', 1800));
     if (news && h.phase === 'final') { cheer(); if (h.coop) {} else if (duel(h)) duelCheer(); else passCrown(rows()); }
-    if (h.phase === 'results') { const got = new Set(words()); missedShow($('.missedbox'), Core.suggest(h.letters, h.size).filter(w => !got.has(w)).sort(byValue).slice(0, 5), h.letters, h.size); if (news) h.awards?.forEach((a, i) => setTimeout(() => { if (app.querySelector('.awards')) { Sound.play('join', h.cats[a.pid]); mood($(`.seat[data-pid="${a.pid}"] .cat`), 'love', 1600); } }, 900 + i * 900)); }
+    if (h.phase === 'results') { const got = new Set(words()); missedShow($('.missedbox'), Core.suggest(h.letters, h.size).filter(w => !got.has(w)).sort(byValue).slice(0, 5), h.letters, h.size); if (news && h.coop) h.seats.forEach((p, i) => setTimeout(() => { if (app.querySelector('.coparts')) { Sound.play('join', h.cats[p]); mood($(`.seat[data-pid="${p}"] .cat`), 'love', 1400); } }, 900 + i * 450)); if (news) h.awards?.forEach((a, i) => setTimeout(() => { if (app.querySelector('.awards')) { Sound.play('join', h.cats[a.pid]); mood($(`.seat[data-pid="${a.pid}"] .cat`), 'love', 1600); } }, 900 + i * 900)); }
     if (news && h.phase === 'count' && h.special) { Sound.play('fanfare'); Fx.confetti(50); app.querySelectorAll('.seat .cat').forEach(c => mood(c, 'love', 2500)); }
   }
   const tick = $('#tick');
@@ -1309,13 +1369,15 @@ function hostPaint() {
     }
     if (!count && $('#timer')) { $('#timer').style.setProperty('--left', Math.min(1, ms / 1000 / h.secs).toFixed(3)); $('#timer').classList.toggle('late', left <= 10); document.body.classList.toggle('hurry', left <= 10 && left > 0); Sound.heat(left <= 10 ? 2 : left <= h.secs / 2 ? 1 : 0); if (h.phase === 'play' && !over) Sound.rush(ms / 1000); cast.tick(`${party.code}:${h.t0}:${h.round}`, left); if (over && !$('.stagetime.over')) { $('.stagetime').classList.add('over'); $('.stagetime>p').innerHTML = T('Extra time: {0}', h.seats.filter(p => h.more?.[p]).map(p => esc(h.names[p])).join(', ')); Sound.play('go'); } }
   }
-  if (h.coop && h.phase === 'play' && $('.cowrap') && $('.cowrap').dataset.have !== String(h.have)) { $('.cowrap').dataset.have = h.have; $('.cowrap').innerHTML = Coop.bar(h.have, h.goal); Fx.anim($('.cowrap'), [{ transform: 'scale(1.06)' }, { transform: 'none' }], { duration: 260 }); }
+  if (h.coop && h.phase === 'play' && $('.cowrap') && $('.cowrap').dataset.have !== String(h.have)) { const was = +$('.cowrap').dataset.have || 0; $('.cowrap').dataset.have = h.have; $('.cowrap').innerHTML = Coop.tally(h.have, h.goal) + coopScarf(h, 'down'); Fx.anim($('.cowrap .cotally'), [{ transform: 'scale(1.12)' }, { transform: 'none' }], { duration: 260 }); Fx.anim($('.cowrap .knit'), [{ transform: `scaleY(${Math.min(1, Math.min(was, h.goal) / Math.max(1, Math.min(h.have, h.goal))).toFixed(3)})` }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,1.4,.5,1)' }); }
   if (h.special === 'fight') paintBadges();
   if (!tick && !show) cast.mill(h.phase);
   const counted = h.coop || (h.told || []).includes(h.round); // how many words each player has is a secret until the round has been counted
   app.querySelectorAll('.seat[data-pid]').forEach(el => {
-    const on = here.has(el.dataset.pid), n = (party.words[el.dataset.pid] || []).length, t = !on && h.phase !== 'results' ? T('Away') : h.phase === 'play' ? counted ? plural(n, 'word') : '' : on && VERSION && ['lobby', 'results'].includes(h.phase) && el.dataset.pid !== me.pid && here.get(el.dataset.pid).v !== VERSION ? T('Reopen Tangle!') : h.phase === 'lobby' ? T('Ready') : h.phase === 'results' && counted ? plural(h.res[el.dataset.pid]?.n || 0, 'word') : '';
-    el.classList.toggle('away', !on); el.classList.toggle('ready', on && t === T('Ready')); if ($('.n', el).textContent !== t) $('.n', el).textContent = t;
+    const on = here.has(el.dataset.pid), n = (party.words[el.dataset.pid] || []).length, t = !on && h.phase !== 'results' ? T('Away') : h.phase === 'play' ? counted ? plural(n, 'word') : '' : on && VERSION && ['lobby', 'results'].includes(h.phase) && el.dataset.pid !== me.pid && here.get(el.dataset.pid).v !== VERSION ? T('Reopen Tangle!') : h.phase === 'lobby' ? T('Ready') : h.phase === 'results' && counted && !h.coop ? plural(h.res[el.dataset.pid]?.n || 0, 'word') : '';
+    el.classList.toggle('away', !on); el.classList.toggle('ready', on && t === T('Ready'));
+    if (h.coop && h.phase === 'play' && on) { const [pts, w] = shareOf(h)[h.seats.indexOf(el.dataset.pid)] || [0, 0], c = `${pts} ${ptsOf(pts)}<small>${plural(w, 'word')}</small>`; if (el.dataset.n !== c) { el.dataset.n = c; $('.n', el).innerHTML = c; } return; }
+    delete el.dataset.n; if ($('.n', el).textContent !== t) $('.n', el).textContent = t;
   });
 }
 
@@ -1364,12 +1426,12 @@ function publishMine(done = !!round?.over) {
 }
 // The host's game as this phone sees it. It comes from another device, so every field is checked.
 function hostState() {
-  if (party.h && party.playing) return { ...party.h, cats: party.h.seats.map(p => party.h.cats?.[p]), sides: party.h.seats.map(p => sideOf(party.h, p)), res: party.h.seats.map(p => [p, party.h.res[p]?.score || 0, totalOf(party.h, p), wordsOf(party.h, p), party.h.wore?.[p] || 0]), dup: party.h.dup || [], best: party.h.seats.map(p => (party.h.best || []).includes(idOf(party.h, p)) ? 1 : 0), more: party.h.seats.map(p => party.h.more?.[p] || 0), hits: party.h.hits || [], rem: Math.max(party.h.phase === 'play' ? -60000 : 0, (party.h.until || 0) - Date.now()) };
+  if (party.h && party.playing) return { ...party.h, share: shareOf(party.h), cats: party.h.seats.map(p => party.h.cats?.[p]), sides: party.h.seats.map(p => sideOf(party.h, p)), res: party.h.seats.map(p => [p, party.h.res[p]?.score || 0, totalOf(party.h, p), wordsOf(party.h, p), party.h.wore?.[p] || 0]), dup: party.h.dup || [], best: party.h.seats.map(p => (party.h.best || []).includes(idOf(party.h, p)) ? 1 : 0), more: party.h.seats.map(p => party.h.more?.[p] || 0), hits: party.h.hits || [], rem: Math.max(party.h.phase === 'play' ? -60000 : 0, (party.h.until || 0) - Date.now()) };
   const h = (party.peers || []).map(p => p.data?.h).filter(h => h && Array.isArray(h.seats)).sort((a, b) => num(a.t0, 0, 9e15, 9e15) - num(b.t0, 0, 9e15, 9e15))[0];
   if (!h) return null;
   const size = +h.size === 5 ? 5 : 4, letters = String(h.letters || '').split(',');
   const ok = letters.length === size * size && letters.every(l => /^([a-z]|qu)$/.test(l));
-  return { v: String(h.v || ''), deal: num(h.deal, 0, 1e6, 0), coop: h.coop === true, level: num(h.level, 1, 999, 1), lives: num(h.lives, 0, 3, 0), goal: num(h.goal, 0, 1e5, 0), have: num(h.have, 0, 1e5, 0), passed: h.passed === true, reached: { level: num(h.reached?.level, 0, 999, 0), record: h.reached?.record === true }, crowns: Array.isArray(h.crowns) ? h.crowns : [], best: Array.isArray(h.best) ? h.best.map(x => x ? 1 : 0) : [], strike: h.strike === true, teams: h.teams === true, duel: h.duel === true, sides: Array.isArray(h.sides) ? h.sides.map(x => x ? 1 : 0) : [], special: Object.hasOwn(specials, h.special) ? h.special : '', gold: num(h.gold, -1, size * size - 1, -1), big: h.big === true, lang: langOf(h), phase: String(h.phase), round: num(h.round, 0, 99, 0), rounds: num(h.rounds, 1, 99, 3), secs: num(h.secs, 10, 600, 90), size, letters: ok ? letters : [], rem: num(h.rem, -6e4, 6e5, 0), hits: (Array.isArray(h.hits) ? h.hits : []).filter(x => Array.isArray(x) && Fight.tricks.includes(x[3])).slice(0, 12), t0: num(h.t0, 0, 9e15, 0), seats: h.seats.slice(0, 8), cats: Array.isArray(h.cats) ? h.cats : [], res: Array.isArray(h.res) ? h.res : [], dup: String(h.dup || '').split(',').filter(Boolean) };
+  return { v: String(h.v || ''), deal: num(h.deal, 0, 1e6, 0), coop: h.coop === true, level: num(h.level, 1, 999, 1), lives: num(h.lives, 0, 3, 0), goal: num(h.goal, 0, 1e5, 0), have: num(h.have, 0, 1e5, 0), share: shareOf(h), passed: h.passed === true, reached: { level: num(h.reached?.level, 0, 999, 0), record: h.reached?.record === true }, crowns: Array.isArray(h.crowns) ? h.crowns : [], best: Array.isArray(h.best) ? h.best.map(x => x ? 1 : 0) : [], strike: h.strike === true, teams: h.teams === true, duel: h.duel === true, sides: Array.isArray(h.sides) ? h.sides.map(x => x ? 1 : 0) : [], special: Object.hasOwn(specials, h.special) ? h.special : '', gold: num(h.gold, -1, size * size - 1, -1), big: h.big === true, lang: langOf(h), phase: String(h.phase), round: num(h.round, 0, 99, 0), rounds: num(h.rounds, 1, 99, 3), secs: num(h.secs, 10, 600, 90), size, letters: ok ? letters : [], rem: num(h.rem, -6e4, 6e5, 0), hits: (Array.isArray(h.hits) ? h.hits : []).filter(x => Array.isArray(x) && Fight.tricks.includes(x[3])).slice(0, 12), t0: num(h.t0, 0, 9e15, 0), seats: h.seats.slice(0, 8), cats: Array.isArray(h.cats) ? h.cats : [], res: Array.isArray(h.res) ? h.res : [], dup: String(h.dup || '').split(',').filter(Boolean) };
 }
 function phoneRoom() {
   const g = hostState();
@@ -1453,6 +1515,10 @@ function phoneView() {
     app.innerHTML = `<div class="waitroom endpage between"><h1 class="slam">${won ? T(g.duel ? 'Your team won the sceptre!' : 'You won the sceptre!') : roundLine(g)}</h1>${under ? `<p>${under}</p>` : ''}
       <div class="perchspot">${aside('mywords', Art.icon('list'), T(counted && g.seats.length > 1 ? 'The words' : 'My words'))}<div class="onspool ${spoolOf(me.look)}" style="--c:${Art.at(myCat()).scarf};--k:1">${mine1(won ? 'love' : 'happy')}<div class="spool"><div class="nums">${fig(n, plural(n, 'word').replace(/^\S+\s/, ''))}${got ? fig('+' + got, Art.button(), 'coin') : ''}</div></div></div>${g.big ? aside('brag', Art.icon('star'), T('Show off')) : '<span></span>'}</div>
       ${go(last ? T(several ? 'The big reveal' : 'Reveal the scores') : T('Next round'))}${tray}</div><h2 class="lastround">${T(counted && g.seats.length > 1 ? 'Words of the round' : 'Your round')}</h2><div class="two top">${boardAndWords(party.last.letters, party.last.size, party.last.w.map(w => w[0]), null, false, true, party.last, counted ? othersOf(g) : [])}</div>`;
+  }
+  else if (g.phase === 'results' && g.coop && party.last) {
+    const [pts, n] = g.share[g.seats.indexOf(me.pid)] || [0, 0], who = players(), part = g.seats.map((p, i) => ({ c: Art.at(num(g.cats[i], 0, Art.cats.length - 1, 0)).scarf, p: g.share[i]?.[0] || 0, n: g.share[i]?.[1] || 0, name: p === me.pid ? me.name : clean(who.get(p)?.name), head: Art.head(num(g.cats[i], 0, Art.cats.length - 1, 0), 'happy', lookOf(who.get(p)?.look)) }));
+    app.innerHTML = `<div class="stack"><div class="bar topline panel mypart">${mine1('happy')}<div class="grow"><h1 class="slam">${T('Your share')}</h1><p><span><strong>${pts}</strong> ${ptsOf(pts)}</span><span>${plural(n, 'word')}</span></p>${coins(Shop.of(party.last, me.pid))}${Coop.balls(g.lives)}</div><div class="coall"><div class="cohead"><h3>${T('All together')}</h3>${Coop.tally(g.have, g.goal)}</div>${Coop.scarf(part, g.goal, 'wide')}<ul class="comini" style="--n:${part.length > 4 ? Math.ceil(part.length / 2) : part.length}">${part.map(x => `<li style="--c:${x.c}"><b ${[...x.name].length > 8 ? 'class="longname"' : ''}>${esc(x.name || T('Player'))}</b><span>${x.p} ${ptsOf(x.p)}</span><small>${plural(x.n, 'word')}</small></li>`).join('')}</ul></div>${go(goWord(g))}</div>${bar}${bragButton()}<div class="two top">${boardAndWords(party.last.letters, party.last.size, party.last.w.map(w => w[0]), null, false, false, party.last, othersOf(g))}</div></div>`;
   }
   else if (g.phase === 'results' && party.last) app.innerHTML = `<div class="stack"><div class="bar topline panel">${mine1('happy')}<div class="grow"><h1 class="slam">${plural(party.last.w.length, 'word')}</h1><p>${roundLine(g)}. ${g.coop ? `${g.have} / ${g.goal}` : g.best[g.seats.indexOf(me.pid)] ? `<b>${T(g.duel ? 'Your team won the sceptre!' : 'You won the sceptre!')}</b>` : g.round < g.rounds && g.seats.length > 1 ? '' : T(g.rounds > 1 && g.seats.length > 1 ? 'Who wins the party? Drum roll, please!' : 'Scores stay secret until the big reveal.')}</p>${counted ? coins(Shop.of(party.last, me.pid)) : ''}${g.coop ? Coop.balls(g.lives) : ''}</div>${go(g.coop ? goWord(g) : g.round >= g.rounds ? T(g.rounds > 1 && g.seats.length > 1 ? 'The big reveal' : 'Reveal the scores') : T('Next round'))}</div>${bar}${bragButton()}<div class="two top">${boardAndWords(party.last.letters, party.last.size, party.last.w.map(w => w[0]), null, false, !g.coop, party.last, counted ? othersOf(g) : [])}</div></div>`;
   else if (g.phase === 'tally') app.innerHTML = `<div class="waitroom endpage watching"><h1>${T('Who takes the sceptre?')}</h1><p>${T('Look at the big screen. Cheer your companion on!')}</p><div class="perchspot"><span></span><div class="onspool ${spoolOf(me.look)}" style="--c:${Art.at(myCat()).scarf};--k:1">${mine1('happy')}<div class="spool"></div></div><span></span></div>${tray}</div>`;
@@ -1544,7 +1610,7 @@ function paidDay() {
   box.timer = setTimeout(() => { box.hidden = true; }, 10000); return true;
 }
 // What the household's places will bring tomorrow.
-const dayPrize = () => Store.saves ? `<div class="dayprize"><p>${T('Buttons by place, given tomorrow')}</p><ol>${[...Shop.daily.places, Shop.daily.rest].map((n, i) => `<li class="p${i + 1}"><em>${i < 3 ? nth(i + 1) : T('Others')}</em>${Art.button()}<b>${n}</b></li>`).join('')}</ol></div>` : '';
+const dayPrize = alone => Store.saves ? `<div class="panel dayprize"><h3>${T('To win, given tomorrow')}</h3><ol>${(alone ? [Shop.daily.alone] : Shop.daily.places).map((n, i) => `<li class="p${i + 1}">${alone ? '' : `<em>${nth(i + 1)}</em>`}${Art.button()}<b>${n}</b></li>`).join('')}</ol>${alone ? '' : `<p>${T('And {0} for everyone else', plural(Shop.daily.rest, 'button'))}</p>`}</div>` : '';
 // Says so when something new was earned. The first look at an older player's results counts as one piece of news.
 function earned() {
   if (Net.tv || (party?.h && !party.playing)) return;
@@ -1552,6 +1618,8 @@ function earned() {
   const got = things().filter(x => x.got), seen = Local.get('wearSeen', []), fresh = got.filter(x => !seen.includes(x.id)); if (!fresh.length) return;
   Local.set('wearSeen', got.map(x => x.id)); const box = $('#earned'); box.dataset.act = 'closet'; box.classList.remove('paid');
   if (fresh.length < 4) return showPrizes(fresh); // more than that is an older player's results on a new device
+  const strip = view === 'quest-end' && $('#newwear'); // after a journey board there is a place for it in the page, under the buttons
+  if (strip) { strip.innerHTML = `<button class="panel newwear" data-act="closet">${fresh.slice(0, 3).map(x => Art.wearIcon(x.id)).join('')}<span>${T('{0} new accessories', fresh.length)}</span></button>`; Sound.play('love', me.cat); return; }
   box.innerHTML = `${fresh.slice(0, 3).map(x => `<span class="unlock">${Art.wearIcon(x.id)}${Art.lock(x.tier)}</span>`).join('')}<span class="what"><b>${fresh.length > 1 ? T('{0} new accessories!', fresh.length) : T('New: {0}!', T(fresh[0].name))}</b>${T('Touch to dress up')}</span>`;
   box.hidden = false; Sound.play('tap', me.cat); clearTimeout(box.timer);
   setTimeout(() => { if (box.hidden) return; Sound.play('love', me.cat); box.querySelectorAll('.unlock').forEach(u => { const r = u.getBoundingClientRect(); Fx.burst(r.left + r.width / 2, r.top + r.height / 2, 12, ['#ffdf5e', '#fff6c4', '#ff8fc0'], ['star', 'pom'], .7); }); }, Fx.still.matches ? 0 : 900); box.timer = setTimeout(() => { box.hidden = true; }, 8000);
@@ -1682,13 +1750,21 @@ function journey(w, picked) {
     <div class="panel next">${l ? `<div><h2>${T('Board {0}', at + 1)}</h2><p>${T('{0} in {1}', Quest.goal(l), mmss(l.secs))}</p><p>${l.type === 'cover' ? T('Two stars with a quarter of the time left, three with half.') : T('★★ at {0}, ★★★ at {1}', l.goals[1], l.goals[2])}</p>${at === 7 && !won ? `<p>${T('Finish board 8 and this place becomes yours as a background.')}</p>` : ''}</div><button class="btn hot" data-act="quest-go" data-id="${id}">${got[id] ? T('Play it again') : T('Play')}</button>` : `<p>${T('Finish {0} to open this world.', placeName(Quest.worlds[world - 1].id).toLowerCase())}</p>`}</div>
     ${won ? `<button class="btn line mine" data-act="use-place" data-id="${here.id}">${place === here.id ? T('Go back to the living room') : T('Use this place everywhere')}</button>` : ''}</div>`;
 }
+// The bit of the path around the board just played: this stop, the way to the next one, and the one after it.
+function questPath(r, next) {
+  const no = id => +id[2] + 1, after = next && Quest.next(next), far = after && after[0] === next[0] ? after : '';
+  const stop = (id, cls, stars, say) => `<div class="stop ${cls}"><b>${no(id)}</b>${stars ? `<span>${[1, 2, 3].map(i => star(i <= stars)).join('')}</span>` : ''}${say ? `<small>${say}</small>` : ''}</div>`;
+  const face = `<div class="walks">${Art.head(me.cat, r.stars ? 'love' : 'sad', me.look)}</div>`;
+  if (!next) return `<div class="panel steps1 ${r.stars ? '' : 'missed'}">${face}${stop(r.quest, r.stars ? 'did' : 'now', r.stars, r.stars ? T('The whole journey is done!') : T('Still to win'))}</div>`;
+  return `<div class="panel steps2">${stop(r.quest, 'did', r.stars, T('Board won'))}<div class="between2"><svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">${['edge', 'wool', 'ply'].map(c => `<path class="${c}" d="M-12 14C22 44 72 40 112 8"/>`).join('')}</svg>${face}</div>${stop(next, 'now', 0, next[0] === r.quest[0] ? T('Next stop') : placeName(Quest.worlds[+next[0]].id))}<div class="dots"></div>${far ? stop(far, 'far', 0, '') : ''}</div>`;
+}
 function questEnd(r, played) {
   const l = Quest.level(r.quest), n = r.reached, w = +r.quest[0], last = r.quest.endsWith('-7'), next = r.stars && Quest.next(r.quest);
   const before = Store.all().some(x => x.id !== r.id && x.quest === r.quest && x.stars), prize = last && r.stars && !before;
   view = 'quest-end'; shown = r; scene('party', 'results');
   app.innerHTML = `<div class="stack"><div class="stack center questend"><div class="bigcat">${Art.cat(me.cat, r.stars ? 'love' : 'sad', 0, me.look)}</div><h1 class="slam">${r.stars ? T(['', 'Goal reached!', 'Superb!', 'Purrfection!'][r.stars]) : T('Almost! Try again.')}</h1><div class="stars big3" role="img" aria-label="${T('{0} of 3 stars', r.stars)}">${[1, 2, 3].map(i => star(i <= r.stars)).join('')}</div>
-    <p>${Quest.goal(l)}: <b>${n}/${l.goals[0]}</b></p>${coins(Shop.of(r, me.pid))}${prize ? `<div class="panel prize"><h2>${T('You win {0}!', placeName(Quest.worlds[w].id).toLowerCase())}</h2><p>${T('It is now a background you can choose in the settings.')}</p><button class="btn" data-act="use-place" data-id="${Quest.worlds[w].id}">${T('Use this place everywhere')}</button></div>` : ''}
-    <div class="row">${next ? `<button class="btn hot" data-act="quest-go" data-id="${next}">${T('Next board')}</button>` : ''}<button class="btn ${next ? 'line' : 'hot'}" data-act="quest-go" data-id="${r.quest}">${T('Play it again')}</button><button class="btn line" data-act="journey">${T('Map')}</button></div></div>
+    <div class="reached"><p>${T('{0} out of {1}', plural(n, l.type === 'cover' ? 'letter' : l.type === 'points' ? 'point' : 'word').replace(/^\d+/, '<b>$&</b>'), l.goals[0])}</p>${coins(Shop.of(r, me.pid))}</div>${r.stars && ['points', 'words'].includes(l.type) ? '' : `<p class="aimed">${Quest.goal(l)}</p>`}${questPath(r, next)}${prize ? `<div class="panel prize"><h2>${T('You win {0}!', placeName(Quest.worlds[w].id).toLowerCase())}</h2><p>${T('It is now a background you can choose in the settings.')}</p><button class="btn" data-act="use-place" data-id="${Quest.worlds[w].id}">${T('Use this place everywhere')}</button></div>` : ''}
+    <div class="onward">${next ? `<button class="btn hot" data-act="quest-go" data-id="${next}">${T('Next board')}</button>` : ''}<button class="btn ${next ? 'line' : 'hot'}" data-act="quest-go" data-id="${r.quest}">${T('Play it again')}</button><button class="btn line" data-act="journey">${T('Map')}</button></div><div id="newwear"></div></div>
     <div class="two top">${boardAndWords(r.letters, r.size, r.w.map(x => x[0]), null, false, false, { quest: r.quest })}</div></div>`;
   if (prize) { Sound.play('fanfare'); Fx.confetti(150); Fx.cannon(-1, 50); Fx.cannon(1, 50); } else if (r.stars) { Sound.play(r.stars > 1 ? 'fanfare' : 'go'); Fx.confetti(r.stars * 30); } else Sound.play('sad', me.cat);
   app.querySelectorAll('.big3 .star.on').forEach((s, i) => Fx.anim(s, [{ transform: 'scale(0) rotate(-90deg)' }, { transform: 'scale(1.4)' }, { transform: 'none' }], { duration: 520, delay: 250 + i * 280, fill: 'backwards' }));

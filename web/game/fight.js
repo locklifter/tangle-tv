@@ -5,7 +5,7 @@ const Fight = (() => {
   const lasts = { knots: 7, fog: 7, cat: 8, spin: 4 };
   const tricks = Object.keys(lasts), helps = ['time', 'hint', 'golden', 'shield'], all = [...tricks, ...helps];
   const names = { knots: 'Knots', fog: 'Fog', cat: 'Nap on the board', spin: 'Whirl', time: '+5 seconds', hint: 'Hint', golden: 'Golden word', shield: 'Shield' };
-  const does = { knots: 'Ties up 3 letters', fog: 'Hides 4 letters', cat: 'Your companion sits down there', spin: 'Turns their board', time: 'At the end, just for you', hint: 'Shows where a word starts', golden: 'Your next word counts double', shield: 'Stops the next trick' };
+  const does = { knots: 'Ties up 3 letters', fog: 'Hides 4 letters', cat: 'Naps on their board', spin: 'Spins the board', time: 'For you, at the end', hint: 'The start of a word', golden: 'Next word ×2', shield: 'Stops an attack' };
   const some = (list, rnd) => list[Math.floor(rnd() * list.length)];
   // Two powers to pick from: a trick and a help, or two helps when there is nobody to play tricks on.
   function offer({ rivals, before = [], time = 0, shield, golden }, rnd = Math.random) {
