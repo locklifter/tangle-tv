@@ -30,7 +30,7 @@ function newRound(h) {
   h.base = { secs: h.secs, size: h.size };
   if (kind === 'flash') h.secs = Math.max(Math.min(30, h.secs), Math.round(h.secs / 2)); if (kind === 'big') h.size = 5;
   const letters = Core.board(h.size);
-  Object.assign(h, { phase: 'count', round: h.round + 1, deal: (h.deal || 0) + 1, letters, special: kind, gold: kind === 'gold' ? goldenCell(letters, h.size) : -1, until: Date.now() + ((kind || h.coop) && !told ? 9000 : 4000), res: {}, dup: [], awards: [], hits: [], more: {} });
+  Object.assign(h, { phase: 'count', round: h.round + 1, deal: (h.deal || 0) + 1, letters, special: kind, gold: kind === 'gold' ? goldenCell(letters, h.size) : -1, intro: !!(kind || h.coop) && !told, until: Date.now() + ((kind || h.coop) && !told ? 9000 : 4000), /* the 3 comes when 3 seconds are left: the second before it gives every phone the time to hear of the round */ res: {}, dup: [], awards: [], hits: [], more: {} });
   h.maps = { ...(h.round > 1 ? h.maps : {}), [h.round]: { letters, size: h.size, gold: h.gold } }; // for the count of the words
   if (h.coop) Object.assign(h, { goal: Coop.goal(h, h.seats.length), have: 0, share: [], facts: [], passed: null, back: false, spare: 0 });
 }
