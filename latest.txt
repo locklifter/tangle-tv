@@ -1,7 +1,7 @@
-code=13
-name=1.12
-file=tangle-tv-1.12.apk
-size=25836633
-sha256=730d99c796c3d26259fa3492b49523a85c04859ca7df7502ab20fd9c0dc1a424
-notes.fr=Quand la télé héberge la partie elle-même, elle a maintenant le jeu à jour : les bobines, la lumière du soir et les autres nouveautés.
-notes.en=When the TV hosts the party itself, it now has the current game: the spools, the evening light and the other new things.
+code=14
+name=1.13
+file=tangle-tv-1.13.apk
+size=29168573
+sha256=d543119620adbff4d08d73b2f9fcc956f39cdc567c718bcc253796ffa4197aa0
+notes.fr=Quand la télé héberge la partie elle-même, les téléphones comptent et partent maintenant en même temps qu’elle. Le jeu est aussi à jour : les grilles à thème et la nouvelle Slinky.
+notes.en=When the TV hosts the party itself, the phones now count and start together with it. The game is up to date too: the themed boards and the new Slinky.
