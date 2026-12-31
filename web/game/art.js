@@ -21,8 +21,8 @@ const Art = (() => {
     { name: 'Bubbles', scarf: '#a65cc4', eyes: 'd', mouth: 'd', dog: true },
     { name: 'Maple', scarf: '#b9c840', eyes: 'd', mouth: 'd', dog: true },
     { name: 'Truffle', scarf: '#e0559f', eyes: 'd', mouth: 'l', dog: true },
-    { name: 'Velvet', scarf: '#2fa39a', eyes: 'd', mouth: 'd' },                 // a sphynx
-    { name: 'Sausage', scarf: '#e0484a', eyes: 'l', mouth: 'd', dog: true },  // a dachshund
+    { name: 'Mozart', scarf: '#2fa39a', eyes: 'd', mouth: 'd' },                 // a sphynx, the family's cat
+    { name: 'Slinky', scarf: '#7ea3c4', eyes: 'd', mouth: 'd', dog: true },   // a dachshund, the family's dog
     // The companions of the shop. nose: they have a nose of their own, as the dogs do.
     { name: 'Fox', scarf: '#2fa7a0', eyes: 'd', mouth: 'd', nose: true, shop: true },
     { name: 'Rabbit', scarf: '#5fa3f2', eyes: 'd', mouth: 'd', nose: true, shop: true },
@@ -200,6 +200,10 @@ const Art = (() => {
     play: () => `<circle cx="32" cy="32" r="23" fill="none" stroke="currentColor" stroke-width="6"/><path d="M14 24c14 0 26 8 32 22M22 13c14 2 26 12 32 25" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>`,
     hat: () => `<circle cx="32" cy="11" r="7" fill="currentColor"/><path d="M12 42c0-32 40-32 40 0" fill="none" stroke="currentColor" stroke-width="6"/><rect x="6" y="41" width="52" height="14" rx="7" fill="currentColor"/>`,
     house: () => `<path d="M8 31L32 10l24 21M14 28v25h36V28" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 47c-14-9-5-18 0-11 5-7 14 2 0 11z" fill="currentColor"/>`,
+    tv: () => `<rect x="7" y="9" width="50" height="35" rx="9" fill="none" stroke="currentColor" stroke-width="6"/><path d="M22 55h20" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>`,
+    board: () => `<rect x="8" y="8" width="48" height="48" rx="11" fill="none" stroke="currentColor" stroke-width="6"/><path d="M24 9v46M40 9v46M9 24h46M9 40h46" stroke="currentColor" stroke-width="4"/>`,
+    pass: () => `<rect x="7" y="8" width="25" height="48" rx="8" fill="none" stroke="currentColor" stroke-width="6"/><path d="M41 23h15l-7-8M56 42H41l7 8" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`,
+    star: () => `<path d="M32 9l7 15 16 2-12 11 3 17-14-8-14 8 3-17L9 26l16-2z" fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="round"/>`,
     bars: () => `<path d="M14 54V36M32 54V14M50 54V26" stroke="currentColor" stroke-width="11" stroke-linecap="round"/>`,
     lock: () => `<path d="M20 30v-8a12 12 0 0 1 24 0v8" fill="none" stroke="#fff" stroke-width="6"/><rect x="13" y="29" width="38" height="27" rx="8" fill="#fff"/><circle cx="32" cy="42" r="4.500" fill="#4a3a5c"/>`,
     alone: () => [[14, 34, '#ff9d6e'], [32, 26, '#6fc3f0'], [50, 34, '#ffcb45']].map(([x, y, c]) => mug(x, y, 8.500, c)).join(''),
