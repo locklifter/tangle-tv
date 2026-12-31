@@ -83,6 +83,7 @@ const FR = {
   'Parties': 'Parties',
   'Me': 'Moi',
   'My words': 'Mes mots',
+  'You': 'Toi', 'The words': 'Les mots', 'Words of the round': 'Les mots de la manche', 'Words of {0}': 'Les mots de {0}', '{0} found no words this time': '{0} n’a trouvé aucun mot', 'A check marks the words you found too.': 'Le crochet marque les mots que tu avais aussi.', 'A new version is ready': 'Nouvelle version prête', 'Tangle is up to date': 'Tangle est à jour', 'It installs when this party ends.': 'Elle s’installe à la fin de cette partie.', 'Touch to install it': 'Touche ici pour l’installer', 'You have the newest version.': 'Tu as la dernière version.',
   'My parties': 'Mes parties',
   'No rounds yet': 'Pas encore de manche',
   'You’ll see your progress, your trophies, all the words you have found and who wins your parties.': 'Tu verras tes progrès, tes trophées, tous les mots que tu as trouvés et qui gagne vos parties.',

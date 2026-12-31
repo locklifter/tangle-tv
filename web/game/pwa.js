@@ -16,12 +16,12 @@ const Install = (() => {
     const a = ask; ask = null; a.prompt(); await a.userChoice.catch(() => {}); paint();
   }
   if ('serviceWorker' in navigator && isSecureContext) {
-    const sw = navigator.serviceWorker, before = !!sw.controller;
+    const sw = navigator.serviceWorker; let before = !!sw.controller; // on a first visit, the first one to take over is not an update
     // A new version is used as soon as nothing can be lost: on the home screen, or in a party between two rounds, which the
-    // phone then joins again by itself. When the party runs another version, the phone looks for a new one at once.
-    let fresh = false, looked = 0; const swap = () => { if (fresh && Playing().calm) { fresh = false; location.reload(); } };
-    sw.addEventListener('controllerchange', () => { fresh = before; swap(); });
-    setInterval(() => { swap(); if (Playing().behind && Date.now() - looked > 15000) { looked = Date.now(); sw.getRegistration().then(r => r?.update()).catch(() => {}); } }, 1000);
+    // phone then joins again by itself. When the party runs another version, the phone looks for a new one at once; otherwise every three minutes while it is in view.
+    let fresh = false, looked = Date.now(); const swap = () => { if (!fresh) return; if (Playing().calm) { fresh = false; Fresh.renew(); } else Fresh.note(true); };
+    sw.addEventListener('controllerchange', () => { fresh = before; before = true; swap(); });
+    setInterval(() => { swap(); if (!document.hidden && !fresh && Date.now() - looked > (Playing().behind ? 15000 : 180000)) { looked = Date.now(); sw.getRegistration().then(r => r?.update()).catch(() => {}); } }, 1000);
     sw.register('sw.js').then(r => { document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); }); return sw.ready; }).then(r => r.active.postMessage('fill')).catch(() => {});
   }
   if (document.querySelector('.home')) paint();
