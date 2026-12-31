@@ -91,6 +91,7 @@ const acts = {
   lang: () => setLang(lang === 'fr' ? 'en' : 'fr'),
   sound: () => $('#mixer').hidden ? openMixer() : closeMixer(),
   mixed: () => closeMixer(),
+  gltrial: () => { if (!party && !document.getElementById('gl')) document.head.append(Object.assign(document.createElement('script'), { src: 'gl-trial.js?' + Date.now() })); },
   quieter: b => setVolume(b.dataset.kind, Sound.volume[b.dataset.kind] - 1), louder: b => setVolume(b.dataset.kind, Sound.volume[b.dataset.kind] + 1),
   music: () => { Sound.setMusic(!Sound.musicOn); paintSound(); }, amb: () => { Sound.setAmb(!Sound.ambOn); paintSound(); },
   sfx: () => { Sound.setSfx(!Sound.sfxOn); paintSound(); Sound.play('word', 1); },

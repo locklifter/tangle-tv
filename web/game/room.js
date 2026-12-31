@@ -65,6 +65,8 @@ function scene(name, song) { if (view !== 'host' || name !== 'night') sides(fals
 const paintSound = () => {
   if (Net.tv) { // on a TV, the delay is worth knowing: it tells whether the game or the TV is late
     const row = [...document.querySelectorAll('#mixer .mixrow')].at(-1), el = $('#lag') || row.insertAdjacentElement('afterend', Object.assign(document.createElement('p'), { id: 'lag' }));
+    // The trial of the graphics chip (gl-trial.js), never offered in a party.
+    const test = $('#mixer [data-act=gltrial]') || $('#mixer [data-act=mixed]').insertAdjacentElement('beforebegin', Object.assign(document.createElement('button'), { className: 'btn line' })); test.dataset.act = 'gltrial'; test.textContent = T('Smoothness test'); test.hidden = !!party;
     el.textContent = Sound.lag === null ? '' : T('Sound delay measured by the game: {0} ms', Sound.lag) + (Sound.tried.length ? ` (${Sound.tried.map(t => t.ms).join(' · ')})` : '');
   }
   for (const [kind, on] of [['music', Sound.musicOn], ['sfx', Sound.sfxOn], ['amb', Sound.ambOn]]) {
