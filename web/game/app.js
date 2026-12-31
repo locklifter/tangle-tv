@@ -46,7 +46,7 @@ function speak(l) {
 let view = '', round = null, party = null;
 let opts = { size: 4, secs: 180, ...Local.get('opts', {}) };
 let me = Local.get('me', null) || { pid: Math.random().toString(36).slice(2, 10), name: '' };
-me.cat ??= Math.floor(Math.random() * 16);
+me.cat = me.cat === undefined ? Art.order[Math.floor(Math.random() * Art.order.length)] : Art.awake(me.cat);
 Local.set('me', me);
 
 /* ---------- The room, the music and the cats ---------- */
@@ -134,7 +134,6 @@ function mood(cat, m, ms = 1500, hop = true) {
     : [{ transform: 'none' }, { transform: 'translateY(6%) scale(1.12,.84)' }, { transform: 'translateY(-26%) scale(.92,1.12)' }, { transform: 'translateY(4%) scale(1.08,.92)' }, { transform: 'none' }], { duration: 520, easing: 'ease-out' });
 }
 const cast = Live(app, mood);
-const nextCat = c => { const kin = Art.order.filter(i => !Art.at(i).dog === !Art.at(c).dog); return kin[(kin.indexOf(c) + 1) % kin.length]; };
 const pickCat = () => `<div class="field">${T('Your companion')}<div class="catpick">${[...Art.order, ...Art.extra.filter(i => owned('c' + i))].map(i => [Art.cats[i], i]).map(([c, i]) => `<button type="button" data-cat="${i}" aria-label="${T(c.name)}" aria-pressed="${i === me.cat}" style="--c:${c.scarf}">${Art.head(i, 'idle')}</button>`).join('')}</div></div>`;
 const pop = (html, cls = '', gold = []) => `<span class="chip ${cls} ${cls === 'lost' ? '' : tone([...html].length)}">${[...html].map((l, i) => `<b ${gold.includes(i) ? 'class="leaf"' : ''} style="--i:${i}">${esc(l)}</b>`).join('')}</span>`;
 
@@ -260,7 +259,7 @@ function drawRound(fresh) {
   view = 'round'; scene('night', 'play');
   app.innerHTML = `<div class="play"><div class="field-of-play"><div class="hud"><div class="timer" id="timer"><svg viewBox="-9 -8.5 117 117" aria-hidden="true">${Art.ball()}</svg><div class="big clock" id="clock" role="timer"></div></div><div class="buddy">${Art.cat(myCat(), 'idle', 0, me.look)}</div><div class="big score" id="score"></div></div>
     <div class="say" id="say" aria-live="polite" data-hint="${T('Swipe letters, tap them, or type')}"></div>${round.special === 'fight' ? '<div class="fbar" id="fbar"></div>' : ''}${board(round.letters, round.size, [], fresh ? 'deal' : '', round.gold)}${round.quest || round.co ? '<div class="aim" id="aim"></div>' : ''}${round.special && round.special !== 'fight' ? `<p class="rule">${T(specials[round.special].short)}</p>` : ''}</div>
-    <div class="stack found"><div class="choose" id="choose" hidden></div><div class="row"><button class="btn line" data-act="rotate">${T('Rotate board')}</button>${round.kind === 'party' ? '' : `<button class="btn line" data-act="finish">${round.pass ? T('I’m done') : T('Finish early')}</button>`}</div><ul class="words" id="words"></ul></div></div>`;
+    <div class="stack found"><div class="choose" id="choose" hidden></div><div class="row tools"><button class="btn line" data-act="rotate">${Art.icon('turn')}<span>${T('Rotate board')}</span></button>${round.kind === 'party' ? '' : `<button class="btn line" data-act="finish">${Art.icon('flag')}<span>${round.pass ? T('I’m done') : T('Finish early')}</span></button>`}</div><ul class="words" id="words"></ul></div></div>`;
   if (fresh) for (let i = 0; i < round.letters.length; i++) setTimeout(() => Sound.play('deal', i), i * 38);
   bindBoard(); paintRound(); paintFight(); tickRound(); fitRound();
 }
@@ -271,13 +270,13 @@ function paintRound() {
   if (round.quest) paintAim();
   $('#words').innerHTML = [...round.words].reverse().map(([w], i) => `<li class="${tone(w)} ${i ? '' : 'new'}">${word(w)}</li>`).join('');
 }
-function say(text, cls = '') { const el = $('#say'); if (el) el.innerHTML = !text ? '' : cls === 'bad' || cls.startsWith('dupe') ? `<span class="${cls}">${esc(text)}</span>` : pop(text, cls); }
+function say(text, cls = '') { const el = $('#say'); if (el) el.style.setProperty('--w', Math.max(6, text?.length || 0)); if (el) el.innerHTML = !text ? '' : cls === 'bad' || cls.startsWith('dupe') ? `<span class="${cls}">${esc(text)}</span>` : pop(text, cls); }
 const spell = sel => sel.map(i => round.letters[i]).join('');
 function select(sel) {
   const was = round.sel.length;
   round.sel = sel;
   trace($('.board'), sel, round.size);
-  const el = $('#say'), text = spell(sel).toUpperCase(), chip = $('.chip.live', el);
+  const el = $('#say'), text = spell(sel).toUpperCase(), chip = $('.chip.live', el); el.style.setProperty('--w', Math.max(6, text.length));
   if (!text) el.innerHTML = '';
   else if (chip && sel.length > was) chip.insertAdjacentHTML('beforeend', `<b>${esc(round.letters[sel.at(-1)].toUpperCase())}</b>`);
   else el.innerHTML = pop(text, 'live');
@@ -1089,7 +1088,7 @@ function hostRoom() {
   h.cats ||= {};
   for (const [pid, p] of here) {
     if (!h.seats.includes(pid) && h.seats.length < 8) { h.seats.push(pid); h.totals[pid] = 0; { const n = h.seats.filter(x => x !== pid).reduce((s, x) => s + sideOf(h, x), 0); (h.sides ||= {})[pid] = n * 2 < h.seats.length - 1 ? 1 : 0; } changed = true; setTimeout(() => { if (!party?.h) return; Sound.play('join', party.h.cats[pid]); const seat = app.querySelector(`[data-pid="${pid}"]`); if (seat) { Fx.at(seat, 24); const all = [...app.querySelectorAll('.seat[data-pid]')]; all.forEach((s, i) => setTimeout(() => mood($('.cat', s), s === seat ? 'love' : 'happy', 1400), Math.abs(i - all.indexOf(seat)) * 90)); if (!party.playing) { const [x, y] = Fx.mid($('.cat', seat)); Fx.float(x, y - 50, T('Hi, {0}!', esc(party.h.names[pid])), 'streak'); } } }, 60); }
-    if (h.seats.includes(pid)) { h.names[pid] = clean(p.name) || T('Player'); { const want = Math.round(num(p.cat, 0, Art.cats.length - 1, 0)), taken = h.seats.filter(x => x !== pid).map(x => h.cats[x]); let c = want; while (taken.includes(c)) c = nextCat(c); /* the next free one, cat for cat and dog for dog */ if (h.cats[pid] === undefined || (h.phase === 'lobby' && h.cats[pid] !== c)) { h.cats[pid] = c; changed = true; } } { const look = lookOf(p.look); if (JSON.stringify(h.looks?.[pid]) !== JSON.stringify(look)) { (h.looks ||= {})[pid] = look; party.painted = h.phase === 'lobby' ? '' : party.painted; if (look.some(Boolean)) setTimeout(() => cast.admire(pid), 700); } } if (h.phase === 'lobby' && (p.tm === 0 || p.tm === 1) && p.tm !== sideOf(h, pid)) { h.sides[pid] = p.tm; changed = true; } reacted(pid, p.rx); bragged(pid, p.bg); }
+    if (h.seats.includes(pid)) { h.names[pid] = clean(p.name) || T('Player'); { const want = Math.round(num(p.cat, 0, Art.cats.length - 1, 0)), taken = h.seats.filter(x => x !== pid).map(x => h.cats[x]); const c = Art.free(want, taken); if (h.cats[pid] === undefined || (h.phase === 'lobby' && h.cats[pid] !== c)) { h.cats[pid] = c; changed = true; } } { const look = lookOf(p.look); if (JSON.stringify(h.looks?.[pid]) !== JSON.stringify(look)) { (h.looks ||= {})[pid] = look; party.painted = h.phase === 'lobby' ? '' : party.painted; if (look.some(Boolean)) setTimeout(() => cast.admire(pid), 700); } } if (h.phase === 'lobby' && (p.tm === 0 || p.tm === 1) && p.tm !== sideOf(h, pid)) { h.sides[pid] = p.tm; changed = true; } reacted(pid, p.rx); bragged(pid, p.bg); }
     if (p.r === h.round && typeof p.words === 'string') {
       (party.au ||= {})[pid] = String(p.au || '').slice(0, 600).split(',').filter(Boolean);
       if (h.special === 'fight' && h.phase === 'play' && Date.now() < h.until && Array.isArray(p.pw)) for (const k of Fight.take(party.ref, pid, p.pw.slice(0, 40))) changed = helped(pid, k) || changed;
@@ -1522,16 +1521,22 @@ function setLook(look) { me.look = look; Local.set('me', me); dyed(); }
 const closetThings = () => [...things(), ...Shop.items.filter(x => x.slot !== undefined && owned(x.id)).map(x => ({ ...x, tier: 0, got: true, need: 1, how: 'From the shop' }))];
 const iconOf = x => x.rx ? Emote.icon(x.rx, me.cat, me.look) : x.slot === 3 ? Art.spoolIcon(x.n, Art.at(me.cat).scarf) : x.slot === 4 ? Art.threadIcon(x.n) : Art.wearIcon(x.id);
 const closetButton = () => { if (Net.tv) return ''; const all = things(); return `<button class="btn line closetbtn" data-act="closet">${T('Dress up {0}', T(Art.at(party?.g ? myCat() : me.cat).name))} <small>${all.filter(x => x.got).length}/${all.length}</small></button>`; };
+// The wardrobe has a tab for each kind of thing. Spools and threads share one.
+let rack = 0;
+const racks = () => [['Hats', [0], () => Art.wearIcon('h1')], ['Glasses', [1], () => Art.wearIcon('g2')], ['Neck', [2], () => Art.wearIcon('n3')], ['Spools', [3, 4], () => Art.spoolIcon(1, Art.at(me.cat).scarf)], ['Reactions', null, () => Art.head(party?.g ? myCat() : me.cat, 'happy')]];
 function drawCloset(m = 'idle') {
-  const all = closetThings(), cat = party?.g ? myCat() : me.cat, tiers = ['', 'Rare', 'Legendary'];
-  $('#closet').innerHTML = `<div class="bar"><h2 class="grow">${T('Wardrobe')}</h2><button class="btn line" data-act="closetdone">${T('Done')}</button></div><div class="mirror">${Art.cat(cat, m, 0, me.look)}</div><div class="racks">${party?.g?.crowns?.[party.g.seats.indexOf(me.pid)] > 0 ? `<p class="soft">${T('Your crown takes the place of the hat for now.')}</p>` : ''}
-    ${['Hats', 'Glasses', 'Around the neck', 'Spools', 'Thread'].map((title, slot) => !all.some(x => x.slot === slot) ? '' : `<h3>${T(title)}</h3><div class="wearables">${all.filter(x => x.slot === slot).map(x => `<button class="tier${x.tier} ${x.got ? 'won' : ''}" data-wear="${x.id}" ${x.got ? `aria-pressed="${me.look?.[slot] === x.n}"` : 'disabled'} aria-label="${x.got ? T(x.name) : T('A surprise')}. ${T(x.how)}${!x.got && x.need > 1 ? `, ${x.now}/${x.need}` : ''}">${x.got ? `${iconOf(x)}<b>${T(x.name)}</b>` : Art.lock(x.tier)}${x.tier ? `<em>${T(tiers[x.tier])}</em>` : ''}<small>${T(x.how)}</small>${x.got || x.need < 2 ? '' : `<i style="--p:${(x.now / x.need).toFixed(2)}"></i><small>${x.now}/${x.need}</small>`}</button>`).join('')}</div>`).join('')}${rxRack()}</div>`;
+  const all = closetThings(), cat = party?.g ? myCat() : me.cat, tiers = ['', 'Rare', 'Legendary'], tabs = racks().map((r, i) => [...r, i]).filter(r => !r[1] || all.some(x => r[1].includes(x.slot)));
+  if (!tabs.some(r => r[3] === rack)) rack = 0;
+  const thing = (x, slot) => `<button class="tier${x.tier} ${x.got ? 'won' : ''}" data-wear="${x.id}" ${x.got ? `aria-pressed="${me.look?.[slot] === x.n}"` : 'disabled'} aria-label="${x.got ? T(x.name) : T('A surprise')}. ${T(x.how)}${!x.got && x.need > 1 ? `, ${x.now}/${x.need}` : ''}"><span class="onshelf">${iconOf(x)}${x.got ? '' : Art.lock(x.tier)}</span>${x.got ? `<b>${T(x.name)}</b>` : ''}${x.tier ? `<em>${T(tiers[x.tier])}</em>` : ''}<small>${T(x.how)}</small>${x.got || x.need < 2 ? '' : `<i style="--p:${(x.now / x.need).toFixed(2)}"></i><small>${x.now}/${x.need}</small>`}</button>`;
+  $('#closet').innerHTML = `<div class="bar"><h2 class="grow">${T('Wardrobe')}</h2><button class="btn line" data-act="closetdone">${T('Done')}</button></div><div class="mirror">${Art.cat(cat, m, 0, me.look)}</div>
+    <div class="drawer"><div class="racktabs" role="group" aria-label="${T('Wardrobe')}">${tabs.map(([name, , pic, i]) => `<button data-rack="${i}" aria-pressed="${i === rack}">${pic()}<span>${T(name)}</span></button>`).join('')}</div>
+    <div class="racks">${rack === 0 && party?.g?.crowns?.[party.g.seats.indexOf(me.pid)] > 0 ? `<p class="soft">${T('Your crown takes the place of the hat for now.')}</p>` : ''}${rack === 4 ? rxRack() : racks()[rack][1].map(slot => all.some(x => x.slot === slot) ? `${slot === 4 ? `<h3>${T('Thread')}</h3>` : ''}<div class="wearables">${all.filter(x => x.slot === slot).map(x => thing(x, slot)).join('')}</div>` : '').join('')}</div></div>`;
 }
 // Which reactions the phone shows: touch one of the five places, then the reaction that goes there.
 let rxSlot = 0;
 function rxRack() {
   const five = myRx(), all = [...Emote.free, ...Shop.items.filter(x => x.rx && owned(x.id)).map(x => x.rx)], cat = party?.g ? myCat() : me.cat;
-  return `<h3>${T('Reactions')}</h3><p class="soft rxhint">${T(all.length > 5 ? 'Your five for the TV. Touch a place, then the reaction you want there.' : 'Your five for the TV. The shop has more.')}</p><div class="myfive">${five.map((id, i) => `<button data-rxslot="${i}" aria-pressed="${i === rxSlot}" aria-label="${T('Spot {0}', i + 1)}: ${T(Emote.all[id].name)}">${Emote.icon(id, cat, me.look)}</button>`).join('')}</div>
+  return `<p class="soft rxhint">${T(all.length > 5 ? 'Your five for the TV. Touch a place, then the reaction you want there.' : 'Your five for the TV. The shop has more.')}</p><div class="myfive">${five.map((id, i) => `<button data-rxslot="${i}" aria-pressed="${i === rxSlot}" aria-label="${T('Spot {0}', i + 1)}: ${T(Emote.all[id].name)}">${Emote.icon(id, cat, me.look)}</button>`).join('')}</div>
     <div class="allrx">${all.map(id => `<button data-rxpick="${id}">${Emote.icon(id, cat, me.look)}<b>${T(Emote.all[id].name)}</b><span class="rxslot">${five.includes(id) ? T('Spot {0}', five.indexOf(id) + 1) : '&nbsp;'}</span></button>`).join('')}</div>`;
 }
 function closetAgain() { const at = $('.racks').scrollTop; drawCloset(); $('.racks').scrollTop = at; }
@@ -1615,15 +1620,16 @@ function shop(keep) {
   view = 'shop'; if (keep !== true) { scene('day', 'lobby'); if (Store.saves) Store.sync(); }
   const b = Store.balance(), seen = Local.get('shopSeen', []), now = within(), had = document.activeElement?.closest?.('[data-item]')?.dataset.item;
   if (now.some(id => !seen.includes(id))) Local.set('shopSeen', [...new Set([...seen, ...now])]); lookAtPurse();
+  const big = Shop.items.reduce((a, x) => x.price > a.price ? x : a);
   const card = x => {
     const mine = Object.hasOwn(b.bought, x.id), on = mine && inUse(x), can = !mine && x.price <= b.left, art = x.cat !== undefined ? Art.cat(x.cat, 'idle').replace('viewBox="0 0 120 140"', `viewBox="${Art.box(x.cat)}"`) : iconOf(x);
     const low = mine ? `<small>${T(x.rx ? on ? 'one of your five' : 'touch to use' : on ? x.cat !== undefined ? 'your companion' : ['worn now', 'worn now', 'worn now', 'under your companion', 'on your boards'][x.slot] : x.slot < 3 ? 'touch to wear' : 'touch to use')}</small>` : can ? '' : `<i style="--p:${(b.left / x.price).toFixed(3)}"></i><small>${T('{0} to go', much(x.price - b.left))}</small>`;
-    return `<button data-item="${x.id}" class="${mine ? 'mine' : can ? 'can' : 'short'}" ${mine ? `aria-pressed="${on}"` : can ? '' : 'disabled'}>${art}<b>${T(x.name)}</b><span class="price">${mine ? `✓ ${T('Yours')}` : Art.button() + much(x.price)}</span><span class="low">${low}</span></button>`;
+    return `<button data-item="${x.id}" class="${mine ? 'mine' : can ? 'can' : 'short'} ${x === big ? 'big' : ''}" ${mine ? `aria-pressed="${on}"` : can ? '' : 'disabled'}><span class="ware">${art}</span><span class="price">${mine ? `✓ ${T('Yours')}` : Art.button() + much(x.price)}</span>${x === big ? `<small class="kick">${T('The big one')}</small>` : ''}<b>${T(x.name)}</b><span class="low">${low}</span></button>`;
   };
   const rack = (title, list, cls = '') => `<h2>${T(title)}</h2><div class="wares ${cls}">${list.map(card).join('')}</div>`, slot = n => Shop.items.filter(x => x.slot === n);
   const html = `<div class="shop"><h1>${T('The shop')}</h1><div class="purse" role="img" aria-label="${plural(b.left, 'button').replace(/^\S+/, much(b.left))}">${Art.button()}<span>${much(b.left)}</span></div>
-    <div class="panel">${b.away ? `<p class="soft away">${T('The home server does not answer: this is what you had last time.')}</p>` : ''}${rack('Companions', Shop.items.filter(x => x.cat !== undefined))}${rack('Accessories', Shop.items.filter(x => x.slot < 3), 'three')}${rack('Reactions', Shop.items.filter(x => x.rx), 'three')}${rack('Spools', slot(3))}${rack('Thread', slot(4), 'long')}
-    <div class="earns">${Art.button()}<p><b>${T('Every word earns buttons.')}</b> ${T('The longer it is, the more it earns.')}</p><table><tr><th scope="row">${T('Letters')}</th>${Shop.table.map(([n], i) => `<td>${n}${i === Shop.table.length - 1 ? '+' : ''}</td>`).join('')}</tr><tr><th scope="row">${T('Buttons')}</th>${Shop.table.map(x => `<td>${x[1]}</td>`).join('')}</tr></table></div></div></div>`;
+    <div class="awning" aria-hidden="true"></div>${card(big)}<div class="stock">${b.away ? `<p class="soft away">${T('The home server does not answer: this is what you had last time.')}</p>` : ''}${rack('Companions', Shop.items.filter(x => x.cat !== undefined && x !== big), 'three pets')}${rack('Accessories', Shop.items.filter(x => x.slot < 3), 'three')}${rack('Reactions', Shop.items.filter(x => x.rx), 'three')}${rack('Spools', slot(3), 'four')}${rack('Thread', slot(4), 'long')}
+    <div class="earns panel">${Art.button()}<p><b>${T('Every word earns buttons.')}</b> ${T('The longer it is, the more it earns.')}</p><table><tr><th scope="row">${T('Letters')}</th>${Shop.table.map(([n], i) => `<td>${n}${i === Shop.table.length - 1 ? '+' : ''}</td>`).join('')}</tr><tr><th scope="row">${T('Buttons')}</th>${Shop.table.map(x => `<td>${x[1]}</td>`).join('')}</tr></table></div></div></div>`;
   if (keep === true && shop.html === html && $('.shop', app)) return;
   shop.html = html; app.innerHTML = html; if (had && $('#ask').hidden && $('#prize').hidden) toItem(had);
 }
@@ -1652,7 +1658,7 @@ async function findMe() {
   $('.people').innerHTML = !list ? `<p>${T('The home server does not answer. Try again on your Wi-Fi.')}</p>` : !list.length ? `<p>${T('Nobody else has results here yet.')}</p>` : list.map(p => `<button data-pid="${esc(p.pid)}" data-name="${esc(p.name)}" data-look="${esc(JSON.stringify(lookOf(p.look)))}" data-kitty="${num(p.cat, 0, Art.cats.length - 1, 0)}">${Art.head(num(p.cat, 0, Art.cats.length - 1, 0), 'idle', lookOf(p.look))}<span><b>${esc(p.name)}</b>${plural(num(p.rounds, 0, 1e6, 0), 'round')}, ${dateOf(num(p.at, 0, 9e15, 0))}</span></button>`).join('');
 }
 async function becomeMe(b) {
-  me = { ...me, pid: b.dataset.pid, name: clean(b.dataset.name), cat: +b.dataset.kitty, look: lookOf(JSON.parse(b.dataset.look)) }; Local.set('me', me); dyed();
+  me = { ...me, pid: b.dataset.pid, name: clean(b.dataset.name), cat: Art.awake(+b.dataset.kitty), look: lookOf(JSON.parse(b.dataset.look)) }; Local.set('me', me); dyed();
   await Store.sync(); go('stats');
 }
 
@@ -1689,12 +1695,14 @@ function journey(w, picked) {
   const got = Quest.known(), first = Quest.worlds.flatMap((_, k) => Quest.ids(k)).find(id => !got[id]) || '3-7';
   world = w ?? +first[0]; const ids = Quest.ids(world), here = Quest.worlds[world], opened = Quest.open(ids[0], got), id = picked || (first[0] === String(world) ? first : ids[0]), won = Quest.won(got).includes(here.id);
   goTo(here.id);
-  const l = opened && Quest.level(id), spots = [[9, 30], [35, 18], [62, 30], [89, 20], [89, 74], [62, 66], [35, 78], [9, 68]];
-  const line = spots.map(([x, y], i) => `${i ? (i === 4 ? `C102 24 102 70` : 'S' + ((spots[i - 1][0] + x) / 2) + ' ' + y) : 'M'}${i ? ' ' : ''}${x} ${y}`).join('');
-  app.innerHTML = `<div class="journey stack"><div class="bar"><button class="btn line" data-world="${world - 1}" ${world ? '' : 'disabled'} aria-label="${T('Previous world')}">‹</button><div class="stack center"><h1>${T(here.name)}</h1><p><b>${ids.reduce((s, k) => s + (got[k] || 0), 0)} ★ / 24</b></p></div><button class="btn line" data-world="${world + 1}" ${world < Quest.worlds.length - 1 ? '' : 'disabled'} aria-label="${T('Next world')}">›</button></div>
-    <div class="trailmap"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="under" d="${line}"/><path d="${line}"/></svg>${ids.map((k, i) => { const on = Quest.open(k, got), n = got[k] || 0; return `<button class="knot ${n ? 'done' : ''} ${i === 7 ? 'last' : ''}" style="left:${spots[i][0]}%;top:${spots[i][1]}%" data-knot="${k}" aria-pressed="${k === id && opened}" ${on ? '' : 'disabled'} aria-label="${T('Board {0}', i + 1)}, ${n} ★"><b>${i === 7 ? Art.crownIcon(3) : i + 1}</b><span>${[1, 2, 3].map(s => star(s <= n)).join('')}</span></button>`; }).join('')}</div>
-    <div class="panel stack">${l ? `<h2>${Quest.goal(l)}</h2><p>${T('Board {0}', +id[2] + 1)}, ${l.size} × ${l.size}, ${mmss(l.secs)}. ${l.type === 'cover' ? T('Two stars with a quarter of the time left, three with half.') : T('Two stars at {0}, three at {1}.', l.goals[1], l.goals[2])}</p><button class="btn hot huge" data-act="quest-go" data-id="${id}">${got[id] ? T('Play it again') : T('Start')}</button>` : `<p>${T('Finish {0} to open this world.', placeName(Quest.worlds[world - 1].id).toLowerCase())}</p>`}
-      ${won ? `<p>${T('You won this place for your background.')}</p><button class="btn line" data-act="use-place" data-id="${here.id}">${place === here.id ? T('Go back to the living room') : T('Use this place everywhere')}</button>` : `<p class="soft">${T('Finish board 8 and this place becomes yours as a background.')}</p>`}</div></div>`;
+  const l = opened && Quest.level(id), tall = [[14, 91], [44, 78], [84, 65], [60, 47], [18, 41], [16, 22], [52, 11], [87, 9]], wide = [[6, 76], [17, 40], [30, 68], [43, 32], [57, 64], [69, 28], [81, 60], [94, 32]];
+  // The path goes up on a phone held upright and across on a wide screen: same stops, two drawings.
+  const path = (at, cls) => { const d = at.map(([x, y], i) => { if (!i) return `M${x} ${y}`; const [a, b] = at[i - 1], turn = Math.abs(a - x) < 30 && Math.abs(b - y) > 12 && cls === 'up'; return turn ? `C${a + (i === 3 ? 14 : -14)} ${b - (b - y) * .4} ${x + (i === 3 ? 30 : -12)} ${y + (b - y) * .2} ${x} ${y}` : `C${(a + x) / 2} ${b} ${(a + x) / 2} ${y} ${x} ${y}`; }).join(''); return `<svg class="${cls}" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="under" d="${d}"/><path d="${d}"/></svg>`; };
+  const sum = ids.reduce((s, k) => s + (got[k] || 0), 0), at = ids.indexOf(id);
+  app.innerHTML = `<div class="journey stack"><div class="bar"><button class="btn line" data-world="${world - 1}" ${world ? '' : 'disabled'} aria-label="${T('Previous world')}">‹</button><div class="stack center"><h1>${T(here.name)}</h1><p class="sum"><b><i>★</i> ${sum} / 24</b></p></div><button class="btn line" data-world="${world + 1}" ${world < Quest.worlds.length - 1 ? '' : 'disabled'} aria-label="${T('Next world')}">›</button></div>
+    <div class="trailmap">${path(tall, 'up')}${path(wide, 'across')}${ids.map((k, i) => { const on = Quest.open(k, got), n = got[k] || 0; return `<button class="knot ${n ? 'done' : ''} ${i === 7 ? 'last' : ''}" style="--x:${tall[i][0]}%;--y:${tall[i][1]}%;--x2:${wide[i][0]}%;--y2:${wide[i][1]}%" data-knot="${k}" aria-pressed="${k === id && opened}" ${on ? '' : 'disabled'} aria-label="${T('Board {0}', i + 1)}, ${n} ★"><b>${i === 7 ? Art.crownIcon(3) : i + 1}</b>${n ? `<span>${[1, 2, 3].map(s => star(s <= n)).join('')}</span>` : ''}</button>`; }).join('')}${opened ? `<div class="walker ${tall[at][0] > 70 ? 'left' : ''}" style="--x:${tall[at][0]}%;--y:${tall[at][1]}%;--x2:${wide[at][0]}%;--y2:${wide[at][1]}%">${Art.cat(me.cat, 'happy', 0, me.look)}</div>` : ''}</div>
+    <div class="panel next">${l ? `<div><h2>${T('Board {0}', at + 1)}</h2><p>${T('{0} in {1}', Quest.goal(l), mmss(l.secs))}</p><p>${l.type === 'cover' ? T('Two stars with a quarter of the time left, three with half.') : T('★★ at {0}, ★★★ at {1}', l.goals[1], l.goals[2])}</p>${at === 7 && !won ? `<p>${T('Finish board 8 and this place becomes yours as a background.')}</p>` : ''}</div><button class="btn hot" data-act="quest-go" data-id="${id}">${got[id] ? T('Play it again') : T('Play')}</button>` : `<p>${T('Finish {0} to open this world.', placeName(Quest.worlds[world - 1].id).toLowerCase())}</p>`}</div>
+    ${won ? `<button class="btn line mine" data-act="use-place" data-id="${here.id}">${place === here.id ? T('Go back to the living room') : T('Use this place everywhere')}</button>` : ''}</div>`;
 }
 function questEnd(r, played) {
   const l = Quest.level(r.quest), n = r.reached, w = +r.quest[0], last = r.quest.endsWith('-7'), next = r.stars && Quest.next(r.quest);
@@ -1844,6 +1852,7 @@ addEventListener('click', e => {
   if (b.dataset.knot) return journey(world, b.dataset.knot);
   if (b.dataset.place !== undefined) return setPlace(b.dataset.place);
   if (b.dataset.light) return setLight(b.dataset.light);
+  if (b.dataset.rack) { rack = +b.dataset.rack; Sound.play('tap', me.cat); drawCloset(); return $(`[data-rack="${rack}"]`).focus({ preventScroll: true }); }
   if (b.dataset.rxslot) { rxSlot = +b.dataset.rxslot; return closetAgain(); }
   if (b.dataset.rxpick) return rxPut(b.dataset.rxpick);
   if (b.dataset.wear) return putOn(b.dataset.wear);

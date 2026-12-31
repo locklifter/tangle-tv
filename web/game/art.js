@@ -7,20 +7,20 @@ const Art = (() => {
     { name: 'Marmalade', scarf: '#63c5b5', eyes: 'd', mouth: 'd' },
     { name: 'Inky', scarf: '#ff93a8', eyes: 'l', mouth: 'l' },
     { name: 'Cloud', scarf: '#b79af0', eyes: 'd', mouth: 'd' },
-    { name: 'Smoke', scarf: '#ff9d7e', eyes: 'd', mouth: 'd' },
-    { name: 'Patches', scarf: '#7fb0f0', eyes: 'd', mouth: 'd' },
-    { name: 'Mocha', scarf: '#f58fbd', eyes: 'd', mouth: 'l' },
-    { name: 'Domino', scarf: '#ffcf5c', eyes: 'l', mouth: 'd' },
-    { name: 'Biscuit', scarf: '#8fcb86', eyes: 'd', mouth: 'd' },
+    { name: 'Smoke', scarf: '#ff9d7e', eyes: 'd', mouth: 'd', rest: true },
+    { name: 'Patches', scarf: '#7fb0f0', eyes: 'd', mouth: 'd', rest: true },
+    { name: 'Mocha', scarf: '#f58fbd', eyes: 'd', mouth: 'l', rest: true },
+    { name: 'Domino', scarf: '#ffcf5c', eyes: 'l', mouth: 'd', rest: true },
+    { name: 'Biscuit', scarf: '#8fcb86', eyes: 'd', mouth: 'd', rest: true },
     // The dogs. Their pictures have the same parts as the cats', plus a nose and a tongue.
-    { name: 'Honey', scarf: '#e8606b', eyes: 'd', mouth: 'd', dog: true },
-    { name: 'Pretzel', scarf: '#4aa8e0', eyes: 'l', mouth: 'd', dog: true },
+    { name: 'Honey', scarf: '#e8606b', eyes: 'd', mouth: 'd', dog: true, rest: true },
+    { name: 'Pretzel', scarf: '#4aa8e0', eyes: 'l', mouth: 'd', dog: true, rest: true },
     { name: 'Freckles', scarf: '#f08a3c', eyes: 'd', mouth: 'd', dog: true },
-    { name: 'Frost', scarf: '#5b7be0', eyes: 'd', mouth: 'd', dog: true },
+    { name: 'Frost', scarf: '#5b7be0', eyes: 'd', mouth: 'd', dog: true, rest: true },
     { name: 'Toast', scarf: '#3fae7c', eyes: 'd', mouth: 'd', dog: true },
     { name: 'Bubbles', scarf: '#a65cc4', eyes: 'd', mouth: 'd', dog: true },
-    { name: 'Maple', scarf: '#b9c840', eyes: 'd', mouth: 'd', dog: true },
-    { name: 'Truffle', scarf: '#e0559f', eyes: 'd', mouth: 'l', dog: true },
+    { name: 'Maple', scarf: '#b9c840', eyes: 'd', mouth: 'd', dog: true, rest: true },
+    { name: 'Truffle', scarf: '#e0559f', eyes: 'd', mouth: 'l', dog: true, rest: true },
     { name: 'Mozart', scarf: '#2fa39a', eyes: 'd', mouth: 'd' },                 // a sphynx, the family's cat
     { name: 'Slinky', scarf: '#7ea3c4', eyes: 'd', mouth: 'd', dog: true },   // a dachshund, the family's dog
     // The companions of the shop. nose: they have a nose of their own, as the dogs do.
@@ -29,10 +29,14 @@ const Art = (() => {
     { name: 'Panda', scarf: '#ef6a6a', eyes: 'l', mouth: 'd', nose: true, shop: true },
     { name: 'Dragon', scarf: '#7d58d6', eyes: 'd', mouth: 'd', nose: true, shop: true },
   ];
-  // The order they are shown in: first the cats, then the dogs. Their numbers never change, because results remember them.
+  // The order they are shown in: first the cats, then the dogs. Their numbers never change, because results remember them:
+  // those who rest can no longer be chosen, but old results still draw them.
   const extra = [...cats.keys()].filter(i => cats[i].shop);
-  const order = [...cats.keys()].filter(i => !cats[i].shop).sort((a, b) => !!cats[a].dog - !!cats[b].dog || a - b);
+  const order = [...cats.keys()].filter(i => !cats[i].shop && !cats[i].rest).sort((a, b) => !!cats[a].dog - !!cats[b].dog || a - b);
   const index = i => ((i | 0) % cats.length + cats.length) % cats.length, at = i => cats[index(i)];
+  const awake = i => !at(i).rest ? index(i) : at(i).dog ? 12 : 0; // whoever had one that rests gets the corgi or the orange cat
+  // The next free companion: a cat for a cat and a dog for a dog, then the others once those are all taken.
+  const free = (want, taken) => { const c = awake(want), k = order.indexOf(c), line = [c, ...order.slice(k + 1), ...order.slice(0, Math.max(0, k))], kin = i => !at(i).dog === !at(c).dog; return [...line.filter(kin), ...line.filter(i => !kin(i))].find(i => !taken.includes(i)) ?? c; };
   const wools = ['#ffab91', '#ffd985', '#8fd3b6', '#ffa5bd', '#9fd0f3', '#c3b5f2'];
 
   // One part of a sheet, placed where it was drawn, or moved by dx, dy.
@@ -205,6 +209,8 @@ const Art = (() => {
     pass: () => `<rect x="7" y="8" width="25" height="48" rx="8" fill="none" stroke="currentColor" stroke-width="6"/><path d="M41 23h15l-7-8M56 42H41l7 8" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`,
     star: () => `<path d="M32 9l7 15 16 2-12 11 3 17-14-8-14 8 3-17L9 26l16-2z" fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="round"/>`,
     bars: () => `<path d="M14 54V36M32 54V14M50 54V26" stroke="currentColor" stroke-width="11" stroke-linecap="round"/>`,
+    turn: () => `<path d="M53 30A21 21 0 1 0 46 47M54 13v17H37" fill="none" stroke="currentColor" stroke-width="6.500" stroke-linecap="round" stroke-linejoin="round"/>`,
+    flag: () => `<path d="M15 57V8M15 11h35l-9 11 9 11H15" fill="none" stroke="currentColor" stroke-width="6.500" stroke-linecap="round" stroke-linejoin="round"/>`,
     lock: () => `<path d="M20 30v-8a12 12 0 0 1 24 0v8" fill="none" stroke="#fff" stroke-width="6"/><rect x="13" y="29" width="38" height="27" rx="8" fill="#fff"/><circle cx="32" cy="42" r="4.500" fill="#4a3a5c"/>`,
     alone: () => [[14, 34, '#ff9d6e'], [32, 26, '#6fc3f0'], [50, 34, '#ffcb45']].map(([x, y, c]) => mug(x, y, 8.500, c)).join(''),
     duo: () => [[11, 27, '#ffb52e'], [23, 39, '#ffb52e'], [41, 39, '#7f8cff'], [53, 27, '#7f8cff']].map(([x, y, c]) => mug(x, y, 7.500, c)).join('') + `<path d="M32 14v38" stroke="currentColor" stroke-width="3" stroke-dasharray="5 5" stroke-linecap="round"/>`,
@@ -216,5 +222,5 @@ const Art = (() => {
   const lock = tier => { const [c, d] = [['#b9a6e8', '#6d57ab'], ['#7fb6f5', '#33659f'], ['#ffcf4f', '#b57a12']][tier]; return `<svg class="wearicon lock" viewBox="0 0 60 60" aria-hidden="true"><g class="shackle"><path d="M18 28V19a12 12 0 0 1 24 0v9" fill="none" stroke="#2a1c4d44" stroke-width="8" transform="translate(0 2)"/><path d="M18 28V19a12 12 0 0 1 24 0v9" fill="none" stroke="#efe6d8" stroke-width="7"/><path d="M18 28V19a12 12 0 0 1 24 0v9" fill="none" stroke="#a99c8c" stroke-width="1.6" stroke-dasharray="3 3"/></g><rect x="9" y="28" width="42" height="30" rx="9" fill="${d}"/><rect x="9" y="25" width="42" height="30" rx="9" fill="${c}"/><rect x="12.500" y="28.500" width="35" height="23" rx="6" fill="none" stroke="#fffaf0" stroke-width="1.600" stroke-dasharray="3.500 3" stroke-linecap="round"/><path d="M30 46c-9-5.500-6-11.500-2.500-11 1.500.2 2.500 1.800 2.500 1.800s1-1.600 2.500-1.800c3.500-.5 6.500 5.500-2.500 11z" fill="#2a1c4d"/></svg>`; };
   const wearIcon = id => { const s = sheetOf('wear', id), [x, y, w, h] = Sprites[s][2][id]; return `<svg class="wearicon" viewBox="${x} ${y} ${w} ${h}" aria-hidden="true">${part(s, id)}</svg>`; };
   const power = k => `<svg class="power" viewBox="-50 -50 100 100" aria-hidden="true">${part('fight', k)}</svg>`, onCell = (k, x, y, s) => `<g transform="translate(${x + .5} ${y + .48}) scale(${s})">${part('fight', k)}</g>`;
-  return { power, onCell, liveFiles, load, wearIcon, lock, icon, season, cats, order, extra, box, dye, threadIcon, spoolIcon, button, at, cat, head, ball, room, hat, hatSize, crownIcon, sceptre, crownNames, crownLevel, wools, tile, glyph, tray, yarn, logo, ready };
+  return { power, onCell, liveFiles, load, wearIcon, lock, icon, season, cats, order, extra, box, dye, threadIcon, spoolIcon, button, at, awake, free, cat, head, ball, room, hat, hatSize, crownIcon, sceptre, crownNames, crownLevel, wools, tile, glyph, tray, yarn, logo, ready };
 })();

@@ -1,5 +1,7 @@
 // English is written in the code; this holds the French. {0}, {1} are filled in by T().
 const FR = {
+  // Batch 3 of the designer's tour
+  'Neck': 'Cou', 'The big one': 'Le gros lot', '{0} in {1}': '{0} en {1}', '★★ at {0}, ★★★ at {1}': '★★ à {0}, ★★★ à {1}', 'This week, {0} rounds together': 'Cette semaine, {0} manches ensemble',
   // Buttons for the daily puzzle
   'Your last daily puzzles': 'Tes dernières grilles du jour', 'Yesterday’s puzzle': 'Grille d’hier', 'Puzzle of {0}': 'Grille du {0}', ': {0} out of {1}': ' : {0} sur {1}', 'Others': 'Autres',
   'Buttons by place, given tomorrow': 'Des boutons selon ton rang, remis demain', 'The buttons are given tomorrow, by place at the end of the day.': 'Les boutons sont remis demain, selon le rang à la fin de la journée.',
