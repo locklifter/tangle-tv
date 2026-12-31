@@ -352,3 +352,14 @@
 @media(min-width:761px) and (min-height:501px){.mapped .bigword{height:8.450em;min-height:0}}
 @media(min-width:761px) and (max-height:500px){.mapped .got.got{display:none}}
 @media(min-width:900px) and (min-height:501px){main:has(>.tv:is(.at-tally,.at-reveal)){padding-bottom:0}main>.tv:is(.at-tally,.at-reveal)>.reveal{margin-bottom:0}.tvbox:has(.at-tally,.at-reveal){overflow:hidden}}
+/* The crown's ribbon: a band of felt in front, its two ends folded behind it, and air between it and the buttons */
+.spot .wools+.crownline.crownline,.stack .wools+.crownline.crownline{--t:1.9em;--f:.8em;--d:.42em;isolation:isolate;position:relative;background:none;outline:0;box-shadow:none;border-radius:0;color:#fffaf0;padding:.42em 1.5em .5em 1.2em}
+.crownline.crownline.crownline::before,.crownline.crownline.crownline::after{content:'';position:absolute;translate:none;scale:none;width:auto;height:auto}
+.wools+.crownline.crownline.crownline::after{inset:0;z-index:-1;clip-path:none;border-radius:.35em;background:url(felt.webp) 0 0/200px #d9356f;background-blend-mode:multiply;box-shadow:inset 0 .12em 0 #ff8db4,inset 0 -.14em 0 #a5214f,0 .12em .3em #3a0a2055;outline:2px dashed #ffd9e6;outline-offset:-.42em}
+.wools+.crownline.crownline.crownline::before{inset:var(--d) calc(var(--t)*-1) calc(var(--d)*-1);z-index:-2;background:linear-gradient(to top right,#0000 49%,#64102f 51%) var(--t) 100%/var(--f) var(--d) no-repeat,linear-gradient(to top left,#0000 49%,#64102f 51%) calc(100% - var(--t)) 100%/var(--f) var(--d) no-repeat,#b0265a;--in:calc(var(--t) + var(--f));clip-path:polygon(0 0,100% 0,calc(100% - .8em) 50%,100% 100%,calc(100% - var(--in)) 100%,calc(100% - var(--in)) 50%,var(--in) 50%,var(--in) 100%,0 100%,.8em 50%)}
+@media(max-width:760px){.stack .wools+.crownline.crownline{--t:1.1em;max-width:78vw}}
+@media(min-width:761px) and (min-height:501px){.finale>.wools+.crownline.crownline.crownline{position:absolute;bottom:calc(76*var(--u))}.finale>.podium.podium.podium.podium.podium{bottom:calc(98*var(--u))}
+  .tv .mapped>.told>.kick{margin-bottom:.45em}}
+/* The count's two panels let the fireworks behind them through; what is written there keeps a halo */
+@media(min-width:761px) and (min-height:501px){.tv .spot.mapped>.told{background:color-mix(in srgb,var(--cream) 40%,transparent);box-shadow:inset 0 0 0 .22em color-mix(in srgb,var(--rim) 75%,transparent)}.tv .mapped>.trail.trail{background:color-mix(in srgb,var(--cream) 74%,transparent)}
+  .tv .spot.mapped>.told :is(.kick,.got>span:not(.finders)){color:var(--ink)!important;text-shadow:0 0 .18em var(--cream),0 0 .3em var(--cream),0 0 .5em var(--cream),0 0 .7em var(--cream)!important}}
