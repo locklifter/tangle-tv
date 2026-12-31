@@ -24,7 +24,7 @@ const Remote = (() => {
     if (!box && was && app.querySelector('[data-act=tune]')) { moved = true; return choose(app.querySelector('[data-act=tune]')); }
     if (moved && chosen()) return;
     const list = all().filter(b => app.contains(b));
-    choose((moved && list.find(b => name(b) === last)) || list.find(b => b.matches('.stats .faces [aria-pressed=true], .house .pages [aria-pressed=true]')) || list.find(b => b.matches('.btn.hot')) || list.find(b => b.matches('.btn:not([data-act=leave])')) || list[0]);
+    choose((moved && list.find(b => name(b) === last)) || list.find(b => b.matches('.stats .faces [aria-pressed=true], .house .pages [aria-pressed=true]')) || list.find(b => b.matches('.btn.hot')) || list.find(b => b.matches('.btn:not([data-act=leave], [data-act=direct])')) || list[0]);
   }
   function move(dir) {
     const from = chosen(); if (!from) return settle();

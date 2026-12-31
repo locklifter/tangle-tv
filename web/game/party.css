@@ -38,7 +38,7 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th{t
   .catpick{grid-template-columns:repeat(6,minmax(0,1fr))}.catpick .cat{max-width:64px;margin:auto}
   .play{gap:12px;align-items:start}.field-of-play{max-width:min(100%,calc(100dvh - 300px))}.timer{width:88px;height:88px}.clock{font-size:29px}.buddy{width:76px}.score{font-size:44px}.say{height:56px;margin:2px 0 6px}.chip b{font-size:24px}
   .found .words{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;order:-1}.found .words li{flex:none}
-  .ticket{flex-direction:column;text-align:center}.couch{flex-wrap:wrap}.seat{flex-basis:21%}.seat .cat{width:5em}.cushion{top:4.700em}.seat.empty{display:none}.call{flex-wrap:wrap}.stage{grid-template-columns:minmax(0,1fr);gap:1em}.stage .board{width:84vw}.stagetime{order:-1}
+  .ticket{flex-direction:column;text-align:center}.couch{flex-wrap:wrap}.seat{flex-basis:21%}.seat .cat{width:5em}.cushion{top:4.700em}.seat.empty{display:none}.stage{grid-template-columns:minmax(0,1fr);gap:1em}.stage .board{width:84vw}.stagetime{order:-1}
   nav button{padding:8px 9px;font-size:16px}.icon{width:40px;padding:8px}main{padding-inline:14px}
 }
 @media(prefers-reduced-motion:no-preference){
