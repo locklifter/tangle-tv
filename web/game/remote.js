@@ -10,16 +10,16 @@ const Remote = (() => {
   const mixer = document.getElementById('mixer');
   const all = () => [...(!mixer.hidden ? mixer.querySelectorAll('button') : document.querySelectorAll(Playing().party ? 'header nav button, #app button, #app input' : 'header button, #app button, #app input'))].filter(b => !b.disabled && b.offsetParent && getComputedStyle(b).visibility !== 'hidden');
   // Screens are drawn again while people join, so a button is remembered by what it does.
-  const name = b => { const seg = b.closest('[data-seg]')?.dataset.seg || ''; return seg + '|' + ['act', 'go', 'v', 'word', 'mean', 'cat', 'kind', 'light', 'place', 'page', 'num'].map(k => b.dataset[k] ?? '').join('|') + '|' + b.id; };
+  const name = b => { const seg = b.closest('[data-seg]')?.dataset.seg || ''; if (b.dataset.turn) return seg + b.dataset.turn; return seg + '|' + ['act', 'go', 'v', 'word', 'mean', 'cat', 'kind', 'light', 'place', 'page', 'num'].map(k => b.dataset[k] ?? '').join('|') + '|' + b.id; };
   const chosen = () => { const b = document.activeElement; return b && b !== document.body && b.offsetParent && !b.disabled ? b : null; };
   function choose(b) { if (!b) return; b.focus({ preventScroll: true }); last = name(b); b.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
   let rules = false;
   function settle() {
     if (!mixer.hidden) { if (!mixer.contains(chosen())) choose(all()[1]); return; }
-    const now = app.firstElementChild?.className + document.body.dataset.stage;
+    const now = String(app.firstElementChild?.className).replace(' full', '') + document.body.dataset.stage;
     if (now !== scene) { scene = now; moved = false; }
     // The options open on their first choice, and closing them comes back to the button that opened them.
-    const box = app.querySelector('.rules'), was = rules; rules = !!box;
+    const box = app.querySelector('.gamecards'), was = rules; rules = !!box;
     if (box && !was) { moved = true; return choose(box.querySelector('[aria-pressed=true]')); }
     if (!box && was && app.querySelector('[data-act=tune]')) { moved = true; return choose(app.querySelector('[data-act=tune]')); }
     if (moved && chosen()) return;
@@ -57,6 +57,7 @@ const Remote = (() => {
     if (!document.getElementById('meaning').hidden) { document.querySelector('#meaning [data-act=meaningdone]').click(); return 'closed'; }
     if (Playing().view === 'stats' && app.querySelector('[data-num=back]')) { app.querySelector('[data-num=back]').click(); return 'closed'; }
     if (Playing().view === 'home') return 'exit';
+    if (app.querySelector('.gamecards')) { app.querySelector('[data-act=tune]').click(); return 'closed'; }
     if (twice('back', T('Press Back again to leave the party'))) return 'asked';
     document.querySelector('header [data-go=home]').click(); return 'home';
   }

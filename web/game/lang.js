@@ -1,7 +1,7 @@
 // English is written in the code; this holds the French. {0}, {1} are filled in by T().
 const FR = {
   // Batch 3 of the designer's tour
-  'Neck': 'Cou', 'The big one': 'Le gros lot', '{0} in {1}': '{0} en {1}', '★★ at {0}, ★★★ at {1}': '★★ à {0}, ★★★ à {1}', 'This week, {0} rounds together': 'Cette semaine, {0} manches ensemble',
+  'Neck': 'Cou', 'The big one': 'Le gros lot', 'Mozart': 'Mozart', 'Slinky': 'Slinky', 'New record!': 'Nouveau record !', 'Before: {0}': 'Avant : {0}', 'See the board': 'Voir la grille', 'Who’s coming?': 'Qui arrive ?', 'Hop in!': 'J’embarque !', 'Previous companion': 'Compagnon précédent', 'Next companion': 'Compagnon suivant', 'Sound': 'Son', 'They count': 'Comptent', 'What shall we play?': 'À quoi on joue ?', 'Most points wins': 'Le plus de points gagne', 'Teammates add up their points': 'On additionne ses points', 'All against the clock': 'Tous contre le chrono', 'Let’s go!': 'C’est parti !', '{0}, words of 3 letters and more': '{0}, mots de 3 lettres et plus', '{0} in {1}': '{0} en {1}', '★★ at {0}, ★★★ at {1}': '★★ à {0}, ★★★ à {1}', 'This week, {0} rounds together': 'Cette semaine, {0} manches ensemble',
   // Buttons for the daily puzzle
   'Your last daily puzzles': 'Tes dernières grilles du jour', 'Yesterday’s puzzle': 'Grille d’hier', 'Puzzle of {0}': 'Grille du {0}', ': {0} out of {1}': ' : {0} sur {1}', 'Others': 'Autres',
   'Buttons by place, given tomorrow': 'Des boutons selon ton rang, remis demain', 'The buttons are given tomorrow, by place at the end of the day.': 'Les boutons sont remis demain, selon le rang à la fin de la journée.',
@@ -167,8 +167,9 @@ function paintLang() {
   const label = (s, text) => document.querySelectorAll(s).forEach(e => { e.setAttribute('aria-label', T(text)); if (e.title) e.title = T(text); });
   set('claude-share button', 'Share');
   label('.brand', 'Back to start'); label('#music', 'Music'); label('#sfx', 'Sound effects'); label('#amb', 'Background sounds'); label('#sound', 'Settings'); label('#mixer', 'Settings'); label('#mixer [data-act=quieter]', 'Quieter'); label('#mixer [data-act=louder]', 'Louder');
+  set('#mixtitle', 'Settings'); set('#mixsound', 'Sound');
   document.querySelectorAll('#mixer [data-mix]').forEach(e => { const name = { music: 'Music', sfx: 'Sound effects', amb: 'Background sounds' }[e.dataset.mix]; e.textContent = T(name); label(`#mixer input[data-kind=${e.dataset.mix}]`, name); }); document.querySelector('#mixer [data-act=mixed]').textContent = T('Done'); document.querySelector('#lightname').textContent = T('Light');
-  for (const [k, v] of [['day', 'Day'], ['night', 'Night'], ['auto', 'Auto']]) document.querySelector(`#mixer [data-light=${k}]`).textContent = T(v);
+  for (const [k, v] of [['day', 'Day'], ['night', 'Night'], ['auto', 'Auto']]) document.querySelector(`#mixer [data-light=${k}]`).innerHTML = Art.icon({ day: 'sunny', night: 'moon', auto: 'clock' }[k]) + `<span>${T(v)}</span>`;
   const b = document.getElementById('lang'), other = lang === 'fr' ? 'en' : 'fr', name = other === 'fr' ? 'Jouer en français' : 'Play in English';
   b.textContent = other.toUpperCase(); b.lang = other; b.title = name; b.setAttribute('aria-label', name);
 }

@@ -233,7 +233,7 @@ nav .langs{border:2px solid currentColor;border-radius:12px;padding:4px 9px;marg
 
 /* The TV app: only what a remote and a wall of people can use. */
 .tvbox :is(.modes,[data-act=join],[data-act=full],claude-share),.tvbox .field:has(>[data-seg=playing]){display:none!important}
-.tvbox :focus{outline:6px solid #ffd45c;outline-offset:4px;box-shadow:0 0 0 4px var(--out),0 0 30px 8px #ffd45caa}.tvbox .btn:focus{scale:1.06}
+.tvbox :focus{outline:5px solid #ffd45c;outline-offset:-5px}
 .sure{position:fixed;z-index:30;left:50%;bottom:7vh;translate:-50% 0;background:var(--ink);color:var(--cream);border-radius:18px;padding:14px 26px;font:400 26px var(--round);box-shadow:0 8px 24px #3a2a5566}
 @media(max-width:1100px){.tvbox .tv{font-size:min(1.450vw,2.500vh)}.tvbox .tv .btn{min-height:40px;padding-block:7px 9px}.tvbox .rules .seg button{min-height:26px;padding-block:1px}}
 
