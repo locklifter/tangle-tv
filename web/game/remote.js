@@ -25,7 +25,7 @@ const Remote = (() => {
     if (!box && was && app.querySelector('[data-act=tune]')) { moved = true; return choose(app.querySelector('[data-act=tune]')); }
     if (moved && chosen()) return;
     const list = all().filter(b => app.contains(b));
-    choose((moved && list.find(b => name(b) === last)) || list.find(b => b.matches('.tvs .pages [aria-pressed=true], .house .pages [aria-pressed=true]')) || list.find(b => b.matches('.btn.hot')) || list.find(b => b.matches('.btn:not([data-act=leave], [data-act=direct])')) || list[0]);
+    choose((moved && list.find(b => name(b) === last)) || list.find(b => b.matches('.tvs .pages [aria-pressed=true], .house .pages [aria-pressed=true]')) || list.find(b => b.matches('.btn.hot')) || list.find(b => b.matches('.btn:not([data-act=leave], [data-act=direct])')) || list[0] || all()[0]); // a page without buttons: the arrow at the top
   }
   // The statistics are three floors: who, the tabs, the page. Up and down change floor and land on what is open there; left and right never leave the row.
   function floors(from, dir) {

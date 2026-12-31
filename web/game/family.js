@@ -49,11 +49,11 @@ const Family = ({ app, words, word, byValue, tables, today, crowns }) => {
       ${week.length ? `<div class="steps">${[1, 0, 2].filter(i => week[i]).map(i => { const p = week[i]; return `<div class="p${i + 1}">${Art.cat(Math.min(Art.cats.length - 1, Math.max(0, p.cat | 0)), i ? 'happy' : 'love', i ? 0 : 4, (p.look || []).map(x => x | 0))}<div class="pd"><div class="linen"><b style="--n:${wide(p.week)}" aria-label="${plural(p.week, 'point')}">${amount(p.week)}</b><small style="--n:${p.name.length}">${safe(p.name)}</small>${i ? '' : `<i>${plural(p.weekWords, 'word')}</i>`}</div></div></div>`; }).join('')}</div>` : ''}
       ${week.length > 3 ? `<section class="panel league restweek"><ol>${week.slice(3, 10).map((p, i) => `<li><em>${i + 4}</em>${face(p, 'idle')}<span><b>${safe(p.name)}</b><i style="--p:${(p.week / top).toFixed(3)};--c:${Art.at(p.cat).scarf}"></i></span><strong>${amount(p.week)}</strong></li>`).join('')}</ol></section>` : ''}
       <ul class="frames">${records()}</ul><div class="stack">${daily()}${beats()}</div></div>`;
-    if (!d.players.length) return Net.tv ? `<div class="house tvp tvh"><div class="bar"><h1 class="grow">${T('The household')}</h1><button class="btn line quiet" data-go="home">${T('Back')}</button></div><section class="panel tnone">${cat({ cat: 0 }, 'happy')}<p>${T('No results yet. Play a round and it will show here.')}</p></section></div>`
+    if (!d.players.length) return Net.tv ? `<div class="house tvp tvh"><div class="bar"><h1 class="grow">${T('The household')}</h1></div><section class="panel tnone">${cat({ cat: 0 }, 'happy')}<p>${T('No results yet. Play a round and it will show here.')}</p></section></div>`
       : `<div class="house page0"><div class="bar"><h1 class="grow">${T('The household')}</h1><button class="btn hot" data-go="home">${T('Back')}</button></div>
       <div class="panel"><p>${T('No results yet. Play a round and it will show here.')}</p></div></div>`;
     const met = rivals(all).filter(x => x.wins[0] + x.wins[1]).slice(0, 3);
-    return `<div class="house tvp tvh page${page}"><div class="bar"><h1 class="grow">${T('The household')}</h1><div class="seg pages"><button data-page="0" aria-pressed="${!page}">${T('This week')}</button><button data-page="1" aria-pressed="${!!page}">${T('House records')}</button></div><button class="btn line quiet" data-go="home">${T('Back')}</button></div>
+    return `<div class="house tvp tvh page${page}"><div class="bar"><h1 class="grow">${T('The household')}</h1><div class="seg pages"><button data-page="0" aria-pressed="${!page}">${T('This week')}</button><button data-page="1" aria-pressed="${!!page}">${T('House records')}</button></div></div>
       <div class="tside in0"><section class="panel"><h3>${T('This week')}</h3><p class="soft">${T('Points from every round since Monday.')}</p>${week.length ? podium(week) : `<div class="tnone">${cat(d.players[0], 'idle')}<p>${T('Nobody has played yet this week.')}</p></div>`}</section>
         <section class="panel"><h3>${T('Who beats whom')}</h3>${met.length ? tugs(met, d.players) : `<div class="tnone"><svg viewBox="-9 -8.500 117 117">${Art.ball()}</svg><p>${T('Play a party together to fill this in.')}</p></div>`}</section></div>
       <div class="tside in1"><section class="panel"><h3>${T('House records')}</h3><ul class="records">${records()}</ul></section>${daily()}</div></div>`;
@@ -62,7 +62,7 @@ const Family = ({ app, words, word, byValue, tables, today, crowns }) => {
   let timer = null;
   async function show(here) {
     clearTimeout(timer); let html = '';
-    try { await Store.sync(); html = draw(await load()); } catch { html = `<div class="stack center"><h1>${T('The household')}</h1><p>${T('The results at home can’t be reached. Check that you are on the home Wi-Fi.')}</p><div class="row"><button class="btn hot" data-act="family">${T('Try again')}</button><button class="btn line quiet" data-go="home">${T('Back')}</button></div></div>`; }
+    try { await Store.sync(); html = draw(await load()); } catch { html = `<div class="stack center"><h1>${T('The household')}</h1><p>${T('The results at home can’t be reached. Check that you are on the home Wi-Fi.')}</p><div class="row"><button class="btn hot" data-act="family">${T('Try again')}</button></div></div>`; }
     if (!here()) return;
     if (app.dataset.house !== html || !app.querySelector('.house')) { app.dataset.house = html; app.innerHTML = html; }
     timer = setTimeout(() => { if (here()) show(here); }, 45000);
