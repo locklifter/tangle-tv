@@ -40,7 +40,7 @@ function logOf(t, ids, n, golden = () => false) {
 // players: [{ pid, name, cat, total, got }], got being the sceptres they have. done runs when the winner is to be shown.
 function startShow(players, log, l, done, { kind = 'plain', title, maps } = {}) {
   if (kind === 'round') players = players.map(p => ({ ...p, total: log.reduce((s, x) => s + gain(x, p.pid), 0) })); // a round is counted from zero
-  const list = Core.revealOrder(log), pace = Core.revealPace(list.length).map((s, i) => s + [0, .15, .45, .8, 1.2][Math.max(0, Math.min(8, list[i][0].length) - 4)]), // the longer a word, the longer it stays
+  const list = Core.revealOrder(log), pace = Core.revealPace(list),
     secret = kind === 'last', sums = {}, counts = {}, top = Math.max(1, ...players.map(p => p.total));
   players.forEach(p => { counts[p.pid] = 0; sums[p.pid] = p.total - log.reduce((s, x) => s + gain(x, p.pid), 0); });
   const names = who => who.map(id => players.find(p => p.pid === id)?.name).filter(Boolean).map(esc).join(', ');
@@ -58,8 +58,9 @@ function startShow(players, log, l, done, { kind = 'plain', title, maps } = {}) 
   const chart = () => rounds.length && !won && !s.climb && !s.hush ? `<div class="chart" aria-hidden="true">${rounds.map(n => { const x = list[Math.max(0, s.i - 1)], on = x?.[3] === n; return `<div data-round="${n}" ${on ? '' : 'hidden'}>${board(maps[n].letters, maps[n].size, on && s.i ? pathOf(x) || [] : [], x && s.i ? tone(x[0]) : '', maps[n].gold)}</div>`; }).join('')}</div>` : '';
   const follow = (x, sec) => {
     const box = $('.chart'), path = pathOf(x); if (!box) return; box.querySelectorAll('[data-round]').forEach(e => { e.hidden = +e.dataset.round !== x[3]; });
-    const svg = $(`[data-round="${x[3]}"] .board`, box), at = s.i; if (!svg || !path) return; svg.setAttribute('class', 'board ' + tone(x[0]));
-    let n = sec < .5 || Fx.still.matches ? path.length : 1; const gap = Math.min(110, sec * 550 / path.length), go = () => { if (show !== s || s.i !== at || !svg.isConnected) return; trace(svg, path.slice(0, n), maps[x[3]].size); if (n++ < path.length) setTimeout(go, gap); }; go();
+    const svg = $(`[data-round="${x[3]}"] .board`, box), at = s.i; if (!svg || !path) return; { const c = 'board ' + tone(x[0]); if (svg.getAttribute('class') !== c) svg.setAttribute('class', c); }
+    // Three strokes at most: each one draws the whole board again.
+    const by = Math.ceil(path.length / 3); let n = sec < .5 || Fx.still.matches ? path.length : by; const gap = Math.min(170, sec * 200), go = () => { if (show !== s || s.i !== at || !svg.isConnected) return; trace(svg, path.slice(0, n), maps[x[3]].size); if (n < path.length) { n = Math.min(path.length, n + by); setTimeout(go, gap); } }; go();
   };
   // How far the count has come: a ball of yarn rolls and leaves its thread behind. A button marks where the words of one player only begin. No numbers, for the suspense.
   const some = list.length || 1, shared = list.filter(x => x[1].length > 1).length, cut = shared / some, both = shared && shared < list.length;
@@ -97,7 +98,7 @@ function startShow(players, log, l, done, { kind = 'plain', title, maps } = {}) 
     if (gilt(x).length) later2(260, () => { const b = $('.bigword .leaf'); if (!b) return; const [a, c] = Fx.mid(b); Fx.gleam(a, c); $(`[data-round="${x[3]}"] .board`)?.classList.add('struck'); Sound.play('sparkle'); });
     unlight(); $('.towers')?.classList.toggle('lit', sec > .45); // a quick list would flicker, so there the others stay bright
     Sound.heat(s.i / list.length > .75 ? 2 : s.i / list.length > .35 ? 1 : 0);
-    if (!worth) Sound.play('snip'); else if (last <= 6 || sec > .7) Sound.play('word', fuss(w)); else Sound.play('score', Math.floor(s.i / list.length * 12));
+    if (!worth) Sound.play('snip'); else if (last <= 6 || sec > .6) Sound.play('word', fuss(w)); else Sound.play('score', Math.floor(s.i / list.length * 12));
     who.forEach(pid => {
       paint(pid); const t = tower(pid), cat = t && $('.cat', t); if (!cat) return;
       t.classList.add('on'); const by = times(x, pid); $('.lift', t).insertAdjacentHTML('beforeend', `<span class="bub ${worth ? '' : 'none'} ${sec > .45 ? 'after' : ''}">+${gain(x, pid)}${by > 1 && by !== timed(x) ? ` <i class="${by > (only ? 2 : 1) ? 'au' : ''}">×${by}</i>` : ''}</span>`);

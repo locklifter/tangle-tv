@@ -34,7 +34,7 @@ body:not(.tvbox) .cloud{animation-timing-function:steps(70)}body:not(.tvbox) .tw
 [data-scene=day] #room .lay.night *,[data-scene=night] #room .lay.day *,[data-scene=day] .alive .night *,[data-scene=night] .alive .day *{animation-play-state:paused}
 /* The count: the board on the left, the word in the middle, and the words so far on the right, in a frame of the board's size */
 .told{display:grid;justify-items:center;align-content:center;gap:.5em;width:100%;min-width:0}
-.chart{will-change:transform;contain:layout style;width:var(--bw)}.chart .tile *,.chart .glyph *,.chart .glyph>svg{transition:none!important}.chart .board{display:block;width:100%;cursor:default;touch-action:auto}.chart [hidden]{display:none}
+.chart{will-change:transform;contain:layout style;width:var(--bw)}.chart .tile *,.chart .glyph *,.chart .glyph>svg{transition:none!important}.chart .board{display:block;width:100%;cursor:default;touch-action:auto}.chart [hidden]{display:none}.chart .spark{animation:none!important} /* a twinkle inside the drawing draws the whole board again at every picture */
 .trail li{flex:none}.trail .pt{margin-left:.45em;font-weight:900;opacity:.7}.got{margin:0;gap:.6em;color:var(--ink);font-weight:800;min-height:1.6em}.got b{font:400 2.5em/1 var(--round)}.got :is(b,span){text-shadow:0 0 4px var(--halo),0 0 8px var(--halo)}
 .spot.mapped{--bw:min(31vh,20vw);grid-template-columns:var(--bw) minmax(0,1fr) var(--bw);width:min(100%,70em);align-items:center;gap:0 1.8em}
 .mapped .told{gap:.3em;container-type:inline-size}.mapped .bigword{min-height:7.4em;gap:.45em}.mapped .bigword .chip b{min-width:0;width:1.12em;font-size:min(5.5vw,9vh,70px,calc((100cqi/var(--long,6) - 4px)/1.12))}
