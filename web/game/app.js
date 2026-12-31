@@ -35,12 +35,8 @@ function speak(l) {
   if (view === 'round') return drawRound();
   if (view === 'results' || view === 'finale') return endShow(), results(shown.kind === 'daily' && langOf(shown) !== l ? dailyDone() || shown : shown, true);
   if (view === 'join') return joinForm($('#joincode').value, $('#joinname').value);
-  if (view === 'pass-setup') { const names = [...$('#names').children].map(i => i.value); Local.set('passNames', names); return passSetup(); }
-  if (view === 'pass-round') return passRound();
-  if (view === 'pass-reveal') { app.innerHTML = show.html(); return; }
-  if (view === 'pass-final') return passFinal(true);
   if (party) return party.h && !party.playing ? hostPaint() : party.room && phoneRoom();
-  ({ home, stats, shop, solo, daily, 'pass-turn': passTurn }[view] || home)(); nav();
+  ({ home, stats, shop, solo, daily }[view] || home)(); nav();
 }
 
 let view = '', round = null, party = null;
@@ -91,7 +87,7 @@ function paintLight() {
 setInterval(() => { if (light === 'auto' && document.body.dataset.scene !== lightOf(document.body.dataset.stage)) paintLight(); }, 60000);
 // A wool curtain closes and opens between two big moments. The new screen is drawn at once, behind it: what was there
 // stays in sight as a copy until the two halves meet. Turning the pages of a menu needs no curtain.
-const pages = ['', 'home', 'solo', 'daily', 'join', 'find', 'family', 'stats', 'shop', 'journey', 'pass-setup', 'lost'];
+const pages = ['', 'home', 'solo', 'daily', 'join', 'find', 'family', 'stats', 'shop', 'journey', 'lost'];
 let sceneOf = '', drapes = null;
 function curtain() {
   drapes?.end(); if (Fx.still.matches || document.hidden || document.body.classList.contains('calm') || !app.firstElementChild) return;
@@ -148,7 +144,7 @@ function showMe(d = 0) {
   if (d) Fx.anim($('.bigcat', box), [{ transform: `translateX(${d * 45}%) scale(.7)`, opacity: .2 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.2,1.4,.5,1)' });
 }
 function nextMe(d) { const list = myChoice(); chooseMe(list[(Math.max(0, list.indexOf(me.cat)) + d + list.length) % list.length], d); }
-function chooseMe(i, d = 0) { me.cat = i; Local.set('me', me); app.querySelectorAll('[data-cat]').forEach(x => x.setAttribute('aria-pressed', +x.dataset.cat === i)); showMe(d); Sound.play('join', i); }
+function chooseMe(i, d = 0) { me.cat = i; Local.set('me', me); app.querySelectorAll('[data-cat]').forEach(x => x.setAttribute('aria-pressed', +x.dataset.cat === i)); if ($('.scat')) $('.scat').innerHTML = Art.cat(i, 'happy', 0, me.look); showMe(d); Sound.play('join', i); }
 const pickCat = () => `<div class="field">${T('Your companion')}<div class="catpick">${myChoice().map(i => [Art.cats[i], i]).map(([c, i]) => `<button type="button" data-cat="${i}" aria-label="${T(c.name)}" aria-pressed="${i === me.cat}" style="--c:${c.scarf}">${Art.head(i, 'idle')}</button>`).join('')}</div></div>`;
 const pop = (html, cls = '', gold = []) => `<span class="chip ${cls} ${cls === 'lost' ? '' : tone([...html].length)}">${[...html].map((l, i) => `<b ${gold.includes(i) ? 'class="leaf"' : ''} style="--i:${i}">${esc(l)}</b>`).join('')}</span>`;
 
@@ -219,7 +215,7 @@ function home() {
     <p class="lead">${Net.tv ? T('Swipe the yarn through touching letters to make words. Start a party, then everyone scans the code with their phone.') : small ? T('Join touching letters to make words.') : T('Swipe the yarn through touching letters to make words. Put the board on the TV and everyone plays from their phone.')}</p>
     ${Net.tv ? `<div class="row">${hostB('hot huge')}${Store.saves ? `<button class="btn huge" data-act="family">${T('The household')}</button>` : ''}<button class="btn huge line" data-go="stats">${T('Statistics')}</button>${resume ? `<button class="btn line" data-act="resume">${T('Resume party {0}', hosting.code.toUpperCase())}</button>` : ''}</div><div class="version" id="version">${window.Remote?.version() || ''}</div>`
     : `${resume ? `<button class="btn banner" data-act="resume">${T('Resume party {0}', hosting.code.toUpperCase())}</button>` : back ? `<button class="btn banner" data-act="rejoin">${T('Go back to party {0}', esc(last.code.toUpperCase()))}</button>` : ''}
-    ${small ? `<div class="bigcat welcome">${Art.cat(me.cat, 'happy', 0, me.look)}</div>` : '<section class="panel" id="open" hidden></section>'}<section class="panel together">${small ? '<div id="open" hidden></div>' : ''}<h2>${T('Play together')}</h2>${small ? joinB('hot huge') : `<div class="row">${hostB('hot huge')}${joinB('huge')}</div>`}<div class="row more">${small ? `<button class="way" data-act="host">${Art.icon('board')}<span>${T('Use this screen')}</span></button><button class="way" data-act="pass">${Art.icon('pass')}<span>${T('Pass the phone')}</span></button>` : `<button class="btn line" data-act="pass">${T('Pass the phone')}</button>`}</div></section>
+    ${small ? `<div class="bigcat welcome">${Art.cat(me.cat, 'happy', 0, me.look)}</div>` : '<section class="panel" id="open" hidden></section>'}<section class="panel together">${small ? '<div id="open" hidden></div>' : ''}<h2>${T('Play together')}</h2>${small ? joinB('hot huge') : `<div class="row">${hostB('hot huge')}${joinB('huge')}</div>`}${small ? `<div class="row more"><button class="way" data-act="host">${Art.icon('board')}<span>${T('Use this screen')}</span></button></div>` : ''}</section>
     <section class="alone"><h2>${T('Play alone')}</h2><div class="modes">
       ${alone('daily', Art.icon('day', new Date().getDate()), T('Today’s puzzle'), done ? T('Done, {0}', plural(done.score, 'point')) : streak > 1 ? T('{0} in a row', plural(streak, 'day')) : T('One board, one try'))}
       ${alone('journey', Art.icon('path'), T('The journey'), step ? `${T('Board {0}', +step[2] + 1 + 8 * +step[0])}, ${Quest.total(got)} ★` : `${Quest.total(got)} ★ / 96`)}
@@ -242,15 +238,21 @@ function home() {
 }
 
 /* ---------- Settings pieces ---------- */
+// The clock: a ring of wool that winds up as the time goes by, its ball at the end.
+const woolRing = () => `<svg class="ring" viewBox="0 0 200 200" aria-hidden="true">${['wool', 'ply', 'hi', 'gone'].map(c => `<circle class="${c}" cx="100" cy="100" r="84" ${c === 'gone' ? 'pathLength="100"' : ''} transform="rotate(-90 100 100)"/>`).join('')}<g class="end"><svg x="78" y="-6" width="44" height="44" viewBox="-9 -8.5 117 117" overflow="visible">${Art.ball()}</svg></g></svg>`;
+const clockText = left => left > 0 && left <= 10 ? String(left) : mmss(left);
 const seg = (key, value, list) => `<div class="seg" data-seg="${key}">${list.map(([v, l]) => `<button data-v="${v}" aria-pressed="${String(v) === String(value)}">${l}</button>`).join('')}</div>`;
-const sizeField = o => `<div class="field">${T('Board')}${seg('size', o.size, [[4, '4 × 4'], [5, '5 × 5']])}</div>`;
-const timeField = o => `<div class="field">${T('Time')}${seg('secs', o.secs, [[60, '1 min'], [90, '1½ min'], [120, '2 min'], [180, '3 min']])}</div>`;
+// The size and the time are chosen by their picture: a small board, a ball of wool that grows with the minutes.
+const miniBoard = (n, on) => `<span class="mini" style="--s:${n}">${Array.from({ length: n * n }, (_, i) => `<u${on.includes(i) ? ' class="on"' : ''}></u>`).join('')}</span>`;
+const pics = (n, html) => html.replace('class="seg"', `class="seg pics" style="--n:${n}"`);
+const sizeField = o => `<div class="field">${T('Board')}${pics(2, seg('size', o.size, [[4, miniBoard(4, [0, 1, 6, 7, 11]) + '4 × 4'], [5, miniBoard(5, [1, 2, 8, 12, 13, 19]) + '5 × 5']]))}</div>`;
+const timeField = o => `<div class="field">${T('Time')}${pics(4, seg('secs', o.secs, [[60, '1 min'], [90, '1½ min'], [120, '2 min'], [180, '3 min']].map(([v, l]) => [v, `<span class="yb" style="--d:${Math.round(48 * Math.sqrt(v / 180))}px"><svg viewBox="-9 -8.5 117 117">${Art.ball()}</svg></span>${l}`])))}</div>`;
 
-const langField = () => `<div class="field">${T('Language')}${seg('lang', lang, [['en', 'English'], ['fr', 'Français']])}</div>`;
+const langField = () => `<div class="field langs">${T('Language')}${seg('lang', lang, [['en', 'English'], ['fr', 'Français']])}</div>`;
 
 function solo() {
   view = 'solo'; scene('day', 'lobby');
-  app.innerHTML = `<div class="stack" style="max-width:560px;margin:auto"><h1>${T('Solo')}</h1><div class="panel stack">${pickCat()}${langField()}${sizeField(opts)}${timeField(opts)}</div><button class="btn hot" data-act="solo-go">${T('Start')}</button></div>`;
+  app.innerHTML = `<div class="stack solox" style="max-width:560px;margin:auto"><h1>${T('Solo')}</h1><div class="scat" aria-hidden="true">${Art.cat(me.cat, 'happy', 0, me.look)}</div><div class="panel stack">${pickCat()}${langField()}${sizeField(opts)}${timeField(opts)}</div><button class="btn hot" data-act="solo-go">${T('Start')}</button></div>`;
 }
 function daily() {
   const done = dailyDone();
@@ -261,7 +263,7 @@ function daily() {
 }
 
 /* ---------- A round on this device ---------- */
-// round: { kind, letters, size, secs, endAt, words: [[word, second, cells]], day?, pass?, tag? }
+// round: { kind, letters, size, secs, endAt, words: [[word, second, cells]], day?, tag? }
 function startRound(r) {
   round = { words: [], endAt: Date.now() + r.secs * 1000, lang, ...r }; Core.use(round.lang);
   round.sel = []; round.found = new Set(round.words.map(w => w[0]));
@@ -272,9 +274,9 @@ const live = () => { const { sel, found, moved, tap, chain, lastAt, mal, tip, sa
 // In a game with others nobody sees points until the big reveal at the end.
 function drawRound(fresh) {
   view = 'round'; scene('night', 'play');
-  app.innerHTML = `<div class="play"><div class="field-of-play"><div class="hud"><div class="timer" id="timer"><svg viewBox="-9 -8.5 117 117" aria-hidden="true">${Art.ball()}</svg><div class="big clock" id="clock" role="timer"></div></div><div class="buddy">${Art.cat(myCat(), 'idle', 0, me.look)}</div><div class="big score" id="score"></div></div>
+  app.innerHTML = `<div class="play"><div class="field-of-play"><div class="hud"><div class="timer" id="timer">${woolRing()}<div class="big clock" id="clock" role="timer"></div></div><div class="buddy">${Art.cat(myCat(), 'idle', 0, me.look)}</div><div class="big score" id="score"></div></div>
     <div class="say" id="say" aria-live="polite" data-hint="${T('Swipe letters, tap them, or type')}"></div>${round.special === 'fight' ? '<div class="fbar" id="fbar"></div>' : ''}${board(round.letters, round.size, [], fresh ? 'deal' : '', round.gold)}${round.quest || round.co ? '<div class="aim" id="aim"></div>' : ''}${round.special && round.special !== 'fight' ? `<p class="rule">${T(specials[round.special].short)}</p>` : ''}</div>
-    <div class="stack found"><div class="choose" id="choose" hidden></div><div class="row tools"><button class="btn line" data-act="rotate">${Art.icon('turn')}<span>${T('Rotate board')}</span></button>${round.kind === 'party' ? '' : `<button class="btn line" data-act="finish">${Art.icon('flag')}<span>${round.pass ? T('I’m done') : T('Finish early')}</span></button>`}</div><ul class="words" id="words"></ul></div></div>`;
+    <div class="stack found"><div class="choose" id="choose" hidden></div><div class="row tools"><button class="btn line" data-act="rotate">${Art.icon('turn')}<span>${T('Rotate board')}</span></button>${round.kind === 'party' ? '' : `<button class="btn line" data-act="finish">${Art.icon('flag')}<span>${T('Finish early')}</span></button>`}</div><ul class="words" id="words"></ul></div></div>`;
   if (fresh) for (let i = 0; i < round.letters.length; i++) setTimeout(() => Sound.play('deal', i), i * 38);
   bindBoard(); paintRound(); paintFight(); tickRound(); fitRound();
 }
@@ -285,13 +287,13 @@ function paintRound() {
   if (round.quest) paintAim();
   $('#words').innerHTML = [...round.words].reverse().map(([w], i) => `<li class="${tone(w)} ${i ? '' : 'new'}">${word(w)}</li>`).join('');
 }
-function say(text, cls = '') { const el = $('#say'); if (el) el.style.setProperty('--w', Math.max(6, text?.length || 0)); if (el) el.innerHTML = !text ? '' : cls === 'bad' || cls.startsWith('dupe') ? `<span class="${cls}">${esc(text)}</span>` : pop(text, cls); }
+function say(text, cls = '') { const el = $('#say'); if (el) el.style.setProperty('--long', Math.max(6, text?.length || 0)); if (el) el.innerHTML = !text ? '' : cls === 'bad' || cls.startsWith('dupe') ? `<span class="${cls}">${esc(text)}</span>` : pop(text, cls); }
 const spell = sel => sel.map(i => round.letters[i]).join('');
 function select(sel) {
   const was = round.sel.length;
   round.sel = sel;
   trace($('.board'), sel, round.size);
-  const el = $('#say'), text = spell(sel).toUpperCase(), chip = $('.chip.live', el); el.style.setProperty('--w', Math.max(6, text.length));
+  const el = $('#say'), text = spell(sel).toUpperCase(), chip = $('.chip.live', el); el.style.setProperty('--long', Math.max(6, text.length));
   if (!text) el.innerHTML = '';
   else if (chip && sel.length > was) chip.insertAdjacentHTML('beforeend', `<b>${esc(round.letters[sel.at(-1)].toUpperCase())}</b>`);
   else el.innerHTML = pop(text, 'live');
@@ -515,7 +517,7 @@ addEventListener('keydown', e => {
 function tickRound() {
   if (!round || view !== 'round' || !$('#timer')) return;
   const ms = Math.max(0, round.endAt - Date.now()), left = Math.ceil(ms / 1000), c = $('#clock');
-  if (c.textContent !== mmss(left)) { c.textContent = mmss(left); $('#timer').style.setProperty('--left', Math.min(1, ms / 1000 / round.secs).toFixed(3)); // the ball turns a notch each second
+  if (c.textContent !== clockText(left)) { c.textContent = clockText(left); $('#timer').style.setProperty('--left', Math.min(1, ms / 1000 / round.secs).toFixed(3)); // the ball turns a notch each second
     if (left && left <= 10) { Sound.play('tick', left); Fx.anim($('#timer'), [{ transform: 'scale(1.14)' }, { transform: 'none' }]); } }
   $('#timer').classList.toggle('late', left <= 10); document.body.classList.toggle('hurry', left <= 10 && left > 0);
   Sound.heat(left <= 10 ? 2 : left <= round.secs / 2 ? 1 : 0); Sound.rush(ms / 1000);
@@ -556,9 +558,8 @@ function endRound(timeUp = true) {
     if (late) setTimeout(() => { if (party === mine && view === 'over') phoneView(); }, LATE);
     return phoneView();
   }
-  const kept = r.pass ? null : Store.add(record(r, r.quest ? questExtra(r) : dailyExtra(r)));
-  // A round of "pass the phone" stays saved until its words are handed over, in case the page closes meanwhile.
-  const next = () => { hush(); Local.del('live'); if (r.pass) passNext(r); else if (r.quest) questEnd(kept, r); else finale(kept); };
+  const kept = Store.add(record(r, r.quest ? questExtra(r) : dailyExtra(r)));
+  const next = () => { hush(); Local.del('live'); if (r.quest) questEnd(kept, r); else finale(kept); };
   round = null; if (kept) Local.del('live');
   if (!late) return next();
   view = 'late'; setTimeout(() => { if (view === 'late') next(); }, LATE);
@@ -691,82 +692,11 @@ function finale(r) {
   later(900, step);
 }
 
-/* ---------- Pass the phone ---------- */
-let pass = null;
-function passSetup() {
-  view = 'pass-setup'; scene('day', 'lobby');
-  const names = Local.get('passNames', ['', '']);
-  app.innerHTML = `<div class="stack" style="max-width:560px;margin:auto"><h1>${T('Pass the phone')}</h1><p>${T('Everyone gets the same board in turn. A word that only one person finds counts double.')}</p>
-    <div class="panel stack"><div class="field">${T('Players')}<div class="stack" id="names" style="gap:8px"></div></div><button class="btn line" data-act="pass-add">${T('Add a player')}</button>${langField()}${sizeField(opts)}${timeField(opts)}</div>
-    <button class="btn hot" data-act="pass-go">${T('Start')}</button></div>`;
-  names.forEach(addName);
-}
-function addName(value = '') {
-  const n = $('#names').children.length;
-  if (n >= 8) return;
-  const i = document.createElement('input');
-  Object.assign(i, { type: 'text', id: 'pass-' + n, maxLength: 14, value, placeholder: T('Player {0}', n + 1), autocomplete: 'off' });
-  i.setAttribute('aria-label', T('Player {0}', n + 1));
-  $('#names').append(i);
-}
-function passStart() {
-  const names = [...$('#names').children].map(i => clean(i.value));
-  Local.set('passNames', names);
-  const players = names.map((n, i) => n || T('Player {0}', i + 1));
-  const at = Art.order.indexOf(me.cat), line = [me.cat, ...Art.order.slice(at + 1), ...Art.order.slice(0, Math.max(0, at))]; // the others take the companions that follow mine
-  newPass(players.map((name, i) => ({ name, total: 0, cat: line[i] })), 1, [], 'pass-' + Date.now().toString(36));
-}
-function newPass(players, n, log, id) {
-  Core.use(lang);
-  const maps = n > 1 && pass?.maps || {};
-  pass = { id, log, lang, players: players.map(p => ({ ...p, words: null })), n, size: opts.size, secs: opts.secs, letters: Core.board(opts.size) }; pass.maps = { ...maps, [n]: { letters: pass.letters, size: pass.size } };
-  passTurn();
-}
-function passTurn() {
-  view = 'pass-turn'; scene('day', 'lobby'); Local.set('pass', pass);
-  const p = pass.players.find(x => !x.words);
-  if (!p) return passRound();
-  app.innerHTML = `<div class="stack center"><div class="bigcat">${Art.cat(p.cat, 'happy')}</div><p>${T('Pass the phone to')}</p><div class="big crown">${esc(p.name)}</div><p>${T('{0} on the clock. No peeking, everyone else.', mmss(pass.secs))}</p><button class="btn hot" data-act="pass-turn">${T('I’m ready')}</button></div>`;
-}
-function passNext(r) {
-  pass ||= Local.get('pass', null);
-  if (!pass) return home();
-  pass.players.find(x => !x.words).words = r.words.map(w => w[0]);
-  passTurn();
-}
-// Between rounds: the round goes into the log for the reveal, and nobody's points are shown.
-function passRound() {
-  Core.use(langOf(pass)); view = 'pass-round'; scene('party', 'lobby');
-  if (!pass.scored) {
-    const t = Core.tally(pass.players.map(p => p.words), pass.letters, pass.size, false);
-    pass.players.forEach((p, i) => { p.total += t.players[i].score; });
-    (pass.log ||= []).push(...logOf(t, pass.players.map((_, i) => 'p' + i), pass.n)); pass.scored = true; Local.set('pass', pass);
-  }
-  app.innerHTML = `<div class="stack center"><h1 class="slam">${T('Round over')}</h1><p>${T('Scores stay secret until the big reveal.')}</p>${between([...new Set(pass.players.flatMap(p => p.words))], pass.letters, pass.size)}
-    <div class="crowd">${pass.players.map(p => `<div>${Art.cat(p.cat, 'idle', Core.winsInARow(tables(), p.name))}<b>${esc(p.name)}</b></div>`).join('')}</div><div class="row"><button class="btn hot" data-act="pass-again">${T('Next round')}</button><button class="btn" data-act="pass-end">${T('Reveal the scores')}</button></div></div>`;
-}
-const passRows = () => pass.players.map((p, i) => ({ pid: 'p' + i, name: p.name, total: p.total, cat: p.cat, n: countWords(pass.log, 'p' + i), wore: pass.wore?.[i] ?? Core.winsInARow(tables(), p.name) }));
-function passReveal() {
-  view = 'pass-reveal'; scene('night', 'play'); endShow();
-  startShow(passRows(), pass.log, langOf(pass), () => { endShow(); pass.wore = passRows().map(r => r.wore); saveTable('table', passRows().map(({ pid, ...r }) => r), pass.id); Local.del('pass'); passFinal(); }, { maps: pass.maps, kind: 'last', title: () => T('The scores stay secret') });
-  app.innerHTML = show.html(); scrollTo(0, 0);
-}
-function passFinal(again) {
-  view = 'pass-final'; scene('party', 'results');
-  const r = passRows();
-  app.innerHTML = `<div class="stack center">${winner(r)}${podium(r)}<div class="row"><button class="btn hot" data-act="pass">${T('Play again')}</button><button class="btn line" data-go="stats">${T('Statistics')}</button></div></div>`;
-  if (!again) { cheer(); passCrown(r); }
-}
+/* ---------- The table of a party ---------- */
 function saveTable(kind, rows, id) {
   if (rows.length < 2) return;
   Store.add({ id, kind, players: rows.map(r => ({ name: r.name, ...(r.pid ? { pid: r.pid } : {}), total: r.total, place: Core.place(rows.map(x => x.total), r.total) })) });
 }
-// The words nobody found, and how many everyone found together. It gives nothing away about who leads.
-function between(found, letters, size) {
-  const missed = Core.suggest(letters, size).filter(w => !found.includes(w)).sort(byValue).slice(0, 6);
-  return `<div class="panel between"><h3>${T('{0} found around the table', plural(found.length, 'word'))}</h3>${missed.length ? `<p>${T('Longest words')}</p><ul class="words">${missed.map(w => `<li><button class="${tone(w)}" data-mean="${esc(w)}">${word(w)}</button></li>`).join('')}</ul>` : ''}</div>`;
-}
-
 // Fireworks of wool, more and bigger with every letter. They start at x, y and open behind everything else.
 const wools = { 4: '#4fc78f', 5: '#43b4ea', 6: '#a17cf2' };
 function fireworks(n, x, y, ease = 1, loud = ease) {
@@ -916,19 +846,15 @@ function startShow(players, log, l, done, { kind = 'plain', title, maps } = {}) 
   later(1500, step);
 }
 /* ---------- The crowning ----------
-   The room goes dark. Two spotlights look for the winner, the crown flies there, the winner's own air is played and the
+   The room goes dark. A lamp lights up above the winner, the crown flies there, the winner's own air is played and the
    others clap their paws. */
 function lights(mode) { if ((document.body.dataset.lights || '') === mode) return; if (mode) document.body.dataset.lights = mode; else { delete document.body.dataset.lights; clearTimeout(lights.t); } if (mode !== 'show') $('#beams')?.remove(); }
 function spotlights(cats) {
   if (Fx.still.matches || !cats.length) return;
   lights('show'); $('#beams')?.remove();
-  const box = document.createElement('div'); box.id = 'beams'; box.setAttribute('aria-hidden', 'true'); box.innerHTML = '<i class="beam"></i><i class="beam"></i><b class="pool"></b>'; bg.after(box);
-  const aim = (x0, [x, y]) => Math.atan2(x0 - x, y + 40) * 180 / Math.PI, to = cats.map(Fx.mid), y = to[0][1], wide = innerWidth;
-  box.querySelectorAll('.beam').forEach((b, i) => {
-    const x0 = wide * (i ? .9 : .1), goal = to[i % to.length], stops = (i ? [.2, .75, .4] : [.8, .3, .65]).map(k => aim(x0, [wide * k, y])); b.style.left = x0 + 'px';
-    b.animate([...stops, aim(x0, goal)].map(a => ({ transform: `translateX(-50%) rotate(${a}deg)`, easing: 'ease-in-out' })), { duration: 2100, fill: 'both' });
-  });
-  const pool = box.querySelector('.pool'), low = cats[0].getBoundingClientRect(); Object.assign(pool.style, { left: to[0][0] + 'px', top: low.top + low.height / 2 + 'px', width: low.width * 2.6 + 'px' });
+  // One lamp above each winner; companions of one podium share theirs.
+  const xs = cats.map(c => Fx.mid(c)[0]).sort((a, b) => a - b).reduce((l, x) => { const g = l.at(-1); if (g && x - g.at(-1) < innerWidth * .11) g.push(x); else l.push([x]); return l; }, []).map(g => g.reduce((a, b) => a + b) / g.length);
+  const box = document.createElement('div'); box.id = 'beams'; box.setAttribute('aria-hidden', 'true'); box.className = xs.length > 1 ? 'many' : ''; box.innerHTML = xs.map(x => `<b class="glow" style="left:${x}px"></b><i class="lamp" style="left:${x}px"></i>`).join(''); bg.after(box);
   clearTimeout(lights.t); lights.t = setTimeout(() => lights(''), 12500);
 }
 // The winner's air, and paws clapping all around.
@@ -1065,7 +991,7 @@ const forget = () => { if (Local.get('live', null)?.kind !== 'party') Local.del(
 function lost() { endShow(); party = null; round = null; view = 'lost'; scene('day', 'lobby'); app.innerHTML = `<div class="stack center"><h1>${T('Connection lost')}</h1><p>${T('Open the party again to carry on. Your score is kept on the party screen.')}</p><button class="btn hot" data-go="home">${T('Back to start')}</button></div>`; }
 function noRoom() {
   party = null; view = 'lost'; scene('day', 'lobby');
-  app.innerHTML = `<div class="stack center" style="max-width:600px;margin:auto"><h1>${T('This device can’t join')}</h1><p>${Net.needsAccount ? T('Party screens connect only for people signed in to Claude who have been invited to this page. Sign in and reload, or use Pass the phone, which needs no connection.') : T('The game server did not answer. Check that this device is on the same Wi-Fi.')}</p><div class="row"><button class="btn hot" data-act="pass">${T('Pass the phone')}</button><button class="btn line" data-go="home">${T('Back to start')}</button></div></div>`;
+  app.innerHTML = `<div class="stack center" style="max-width:600px;margin:auto"><h1>${T('This device can’t join')}</h1><p>${Net.needsAccount ? T('Party screens connect only for people signed in to Claude who have been invited to this page. Sign in and reload.') : T('The game server did not answer. Check that this device is on the same Wi-Fi.')}</p><div class="row"><button class="btn hot" data-act="solo">${T('Play solo')}</button><button class="btn line" data-go="home">${T('Back to start')}</button></div></div>`;
 }
 const wait = text => { app.innerHTML = `<div class="stack center"><div class="bigcat">${Art.cat(me.cat, 'sleep', 0, me.look)}</div><p style="font-size:22px">${text}</p><button class="btn line" data-act="leave">${T('Leave')}</button></div>`; };
 function onRoom() { if (party.h) hostRoom(); if (party && (!party.h || party.playing)) phoneRoom(); }
@@ -1303,7 +1229,6 @@ function podium(r) {
   return `<div class="podium ${rest.length ? 'small' : ''}">${[top[1], top[0], top[2]].filter(Boolean).map(step).join('')}</div>${rest.length ? `<div class="crowd rest">${rest.map(x => `<div data-pid="${x.pid}">${Art.cat(x.cat, 'idle', 0, x.look)}<div><b>${esc(x.name)}</b><br><span class="nw">${plural(x.total, 'point')}</span><br><small class="nw">${plural(x.n, 'word')}</small>${sceptres(x.got)}</div></div>`).join('')}</div>` : ''}`;
 }
 // The wool that comes off the ball as the time goes lies in loops under it.
-const unwound = () => { let d = 'M50 84C50 100 20 92 -2 103'; for (let i = 0; i <= 160; i++) { const t = i / 160, a = t * Math.PI * 14 - Math.PI / 2; d += `L${(2 + t * 98 + Math.cos(a) * 9.5).toFixed(1)} ${(111 + Math.sin(a) * 7.5).toFixed(1)}`; } return `<svg class="loose" viewBox="0 0 100 100" aria-hidden="true">${['under', 'thread', 'shine'].map(c => `<path class="${c}" pathLength="1" d="${d}"/>`).join('')}</svg>`; };
 // What will be played, in one line.
 // What to play: three cards, then one line of choices that turn like a wheel, so that a TV remote has few stops.
 const lengths = { 60: '1 min', 90: '1 min 30', 120: '2 min', 180: '3 min' };
@@ -1350,7 +1275,7 @@ function hostPaint() {
         <div class="panel plan"><h3>${T('This party')}</h3><ul>${plan(h).map(x => `<li>${x}</li>`).join('')}</ul><button class="btn line" data-act="tune">${T('Change')}</button></div></div>
         <div class="bar call"><button class="btn hot huge" data-act="next" ${h.seats.length ? '' : 'disabled'}>${!h.seats.length ? T('Waiting for players') : T('Start with {0}', plural(h.seats.length, 'player'))}</button><div class="row"><button class="btn line" data-act="full">${T('Full screen')}</button>${Net.site && window.Remote?.direct ? `<button class="btn line" data-act="direct">${T('A phone can’t connect?')}</button>` : ''}<button class="btn line" data-act="leave">${T('End party')}</button></div></div>${couch}`,
       count: () => h.coop && left > 4 ? `<div class="stack center announce"><h2>${roundLine(h)}</h2><h1 class="slam huge1 ${h.special ? 'sp-' + h.special : ''}">${T('{0} together', plural(h.goal, 'point'))}</h1><p>${h.special ? T(specials[h.special].long) : T('Each word counts once, whoever finds it.')}</p>${Coop.balls(h.lives)}</div>${couch}` : h.special && left > 4 ? `<div class="stack center announce"><h2>${roundLine(h)}</h2><h1 class="slam huge1 sp-${h.special}">${T(specials[h.special].name)}</h1><p>${T(specials[h.special].long)}</p></div>${couch}` : `<div class="stack center"><div class="panel banner"><b>${roundLine(h)}</b><small>${T('{0}, words of 3 letters and more', lengths[h.secs] || mmss(h.secs))}</small></div><div class="countball"><svg viewBox="-9 -8.5 117 117" aria-hidden="true">${Art.ball()}</svg><div class="big count" id="tick"></div></div></div>${couch}`,
-      play: () => `<div class="stage">${board(h.letters, h.size, [], news ? 'deal' : '', h.gold)}<div class="stagetime"><p>${h.special ? T(specials[h.special].name) : roundLine(h)}${h.coop || h.rounds < 2 ? '' : `<span class="pips" aria-hidden="true">${Array.from({ length: h.rounds }, (_, i) => `<i class="${i < h.round ? 'on' : ''}"></i>`).join('')}</span>`}</p><div class="timer giant" id="timer">${unwound()}<svg class="spool" viewBox="-9 -8.5 117 117" aria-hidden="true">${Art.ball()}</svg><div class="big clock" id="tick"></div></div>${h.special === 'fight' && !h.coop ? '<div class="fightsay" aria-live="polite"></div>' : ''}${h.coop ? `<div class="colevel" id="colevel">${Coop.balls(h.lives)}<div class="cowrap">${Coop.bar(h.have, h.goal)}</div></div>` : ''}</div></div>${couch}`,
+      play: () => `<div class="stage">${board(h.letters, h.size, [], news ? 'deal' : '', h.gold)}<div class="stagetime"><p>${h.special ? T(specials[h.special].name) : roundLine(h)}${h.coop || h.rounds < 2 ? '' : `<span class="pips" aria-hidden="true">${Array.from({ length: h.rounds }, (_, i) => `<i class="${i < h.round ? 'on' : ''}"></i>`).join('')}</span>`}</p><div class="timer giant" id="timer">${woolRing()}<div class="big clock" id="tick"></div></div>${h.special === 'fight' && !h.coop ? '<div class="fightsay" aria-live="polite"></div>' : ''}${h.coop ? `<div class="colevel" id="colevel">${Coop.balls(h.lives)}<div class="cowrap">${Coop.bar(h.have, h.goal)}</div></div>` : ''}</div></div>${couch}`,
       collect: () => `<div class="stack center"><h1 class="slam huge1">${h.coop && h.have >= h.goal ? T('Goal reached!') : T('Time’s up!')}</h1><p>${T('Untangling everyone’s words')}</p></div>${couch}`,
       results: () => `<div class="wrapup ${h.coop ? '' : 'page'} ${(h.awards || []).length ? '' : 'bare'}"><div class="missedbox">${board(h.letters, h.size, [], '', h.gold)}<div class="missedword"></div></div><div class="stack">${h.coop ? '' : `<p>${roundLine(h)}</p>`}${h.coop ? coopResults(h) : `<h1 class="slam">${h.round >= h.rounds ? T('That was the last round') : T('{0} found around the table', plural(words().length, 'word'))}</h1>`}${(h.awards || []).length ? `<ul class="awards">${h.awards.map((a, i) => `<li style="--i:${i};--c:${Art.at(h.cats[a.pid]).scarf}">${Art.head(h.cats[a.pid], 'happy', h.looks?.[a.pid])}<span><b>${T(a.title)}</b>${esc(h.names[a.pid])}, ${T(a.text, a.n)}</span></li>`).join('')}</ul>` : ''}${h.coop ? '' : `<p class="soft hint">${T(h.seats.length < 2 ? 'Scores stay secret until the big reveal.' : h.round >= h.rounds ? h.rounds > 1 ? 'Who wins the party? Drum roll, please!' : 'This round’s points stay secret until the end.' : 'Who is ahead? That stays secret until the end.')}</p>`}<div class="row"><button class="btn hot huge" data-act="next">${h.coop ? goWord(h) : h.round >= h.rounds ? T(h.rounds > 1 && h.seats.length > 1 ? 'The big reveal' : 'Reveal the scores') : T('Next round')}</button>${h.coop && h.lives ? `<button class="btn line" data-act="co-stop">${T('Stop here')}</button>` : ''}<button class="btn line" data-act="leave">${T('End party')}</button></div></div></div>${couch}`,
       tally: () => show ? show.html() : '', reveal: () => show ? show.html() : '',
@@ -1365,7 +1290,7 @@ function hostPaint() {
   }
   const tick = $('#tick');
   if (tick) {
-    const count = h.phase === 'count', t = count ? String(Math.min(3, left) || T('Go')) : mmss(left);
+    const count = h.phase === 'count', t = count ? String(Math.min(3, left) || T('Go')) : clockText(left);
     if (tick.textContent !== t) {
       tick.textContent = t;
       if (count) { Sound.play('count'); Fx.anim($('.countball'), [{ transform: 'scale(.5) rotate(-25deg)' }, { transform: 'none' }], { duration: 480 }); }
@@ -1768,7 +1693,7 @@ async function askHome(now) {
 /* ---------- Clicks and routes ---------- */
 const routes = { home, shop, stats: () => stats(true) };
 // While a round or a party runs there is no way out by accident: no page links, and leaving asks first.
-const busyNow = () => !!round && !round.over || ['pass-turn', 'pass-round', 'pass-reveal', 'late', 'over'].includes(view) || !!party && (party.h?.phase || party.g?.phase) !== 'final';
+const busyNow = () => !!round && !round.over || ['late', 'over'].includes(view) || !!party && (party.h?.phase || party.g?.phase) !== 'final';
 let onYes = null;
 function ask(yes) {
   onYes = yes; const [title, text] = party?.h ? [T('End the party?'), T('It ends for everyone.')] : party ? [T('Leave the party?'), T('The others carry on without you.')] : round?.day ? [T('Leave today’s puzzle?'), T('It is one try a day: this will count as your result.')] : [T('Leave this round?'), T('Its words will be lost.')];
@@ -1788,7 +1713,7 @@ function paintTabs() {
 }
 function go(name, sure) {
   if (!sure && !Net.tv && busyNow()) return ask(() => go(name, true));
-  Fx.clear(); endShow(); shutCloset(); Local.del('pass');
+  Fx.clear(); endShow(); shutCloset();
   if (name === 'home') leaveParty(); else if (party) leaveParty();
   if (round?.day) Store.add(record(round, dailyExtra(round))); // the daily puzzle is one try
   round = null; forget();
@@ -1828,20 +1753,17 @@ const Back = (() => {
 })();
 const soloGo = () => { Core.use(lang); startRound({ kind: 'solo', letters: Core.board(opts.size), size: opts.size, secs: opts.secs }); };
 const acts = {
-  solo, daily, family, pass: passSetup,
+  solo, daily, family,
   'solo-go': soloGo, 'to-board': () => $('.boardsum').scrollIntoView({ behavior: 'smooth', block: 'start' }), 'cat-next': b => nextMe(+b.dataset.d),
   spend: () => { $('#earned').hidden = true; $('#tabs [data-go=shop]')?.click(); },
   'daily-go': () => { Core.use(lang); startRound({ kind: 'daily', day: today(), letters: Core.board(4, Core.random('tangle-' + today() + (lang === 'fr' ? '-fr' : ''))), size: 4, secs: 180 }); },
-  'pass-add': () => { addName(); $('#names').lastChild.focus(); }, 'pass-go': passStart,
-  'pass-turn': () => startRound({ kind: 'pass', pass: true, lang: langOf(pass), letters: pass.letters, size: pass.size, secs: pass.secs }),
-  'pass-again': () => newPass(pass.players, pass.n + 1, pass.log, pass.id),
   brag: () => openBrag(), mywords: () => $('.lastround')?.scrollIntoView({ behavior: Fx.still.matches ? 'auto' : 'smooth', block: 'start' }), bragdone: () => { $('#brag').hidden = true; }, 'co-stop': () => { if (party?.h?.coop) { party.h.lives = 0; if (party.h.passed) party.h.level++; hostNext(); } },
   journey: () => journey(), 'quest-go': b => questGo(b.dataset.id), 'use-place': b => { setPlace(b.dataset.id === place ? '' : b.dataset.id); journey(world); },
   meaningdone: () => closeMeaning(), wordbefore: () => nextWord(-1), wordafter: () => nextWord(1),
   closet: () => openCloset(), closetdone: () => closeCloset(), prizeon: () => nextPrize(true), prizenext: () => nextPrize(), 'shop-buy': b => { buyIt(b); },
   install: () => Install.go(), find: () => findMe(),
   'app-look': () => Remote.look(), 'app-update': () => Remote.update(), direct: () => Remote.direct(),
-  'pass-end': passReveal, skip: () => show?.skip(),
+  skip: () => show?.skip(),
   finish: () => endRound(false), power: b => usePower(b.dataset.power),
   rotate: () => {
     const n = round.size, turn = i => (i % n) * n + (n - 1 - Math.floor(i / n)); // where cell i lands
@@ -1954,7 +1876,7 @@ async function start() {
   paintSound();
   paintLang(); $('.loading').textContent = T('Untangling the letters…');
   // A game that was cut off by a reload goes on in the language it started in.
-  try { await Promise.all([...new Set([lang, langOf(Local.get('live', null) || { lang }), langOf(Local.get('pass', null) || { lang })])].map(need)); } catch { return noWords(); }
+  try { await Promise.all([...new Set([lang, langOf(Local.get('live', null) || { lang })])].map(need)); } catch { return noWords(); }
   await Promise.race([Art.ready, new Promise(done => setTimeout(done, 5000))]);
   Core.use(lang);
   Store.connect(() => { if (view === 'stats') stats(); else if (view === 'home') home(); }, purseMoved);
@@ -1963,9 +1885,8 @@ async function start() {
   const rejoin = joined && me.name && Date.now() - joined.at < 7200e3, link = location.hash.slice(6).toLowerCase();
   if (rejoin && (!location.hash.startsWith('#join-') || link === joined.code)) return join(joined.code);
   if (route()) return nav();
-  if (l && l.kind !== 'party') { pass = Local.get('pass', null); return startRound(l); }
-  const p = Local.get('pass', null);
-  if (p) { pass = p; return passTurn(); }
+  if (l && l.kind !== 'party' && l.kind !== 'pass') return startRound(l);
+  Local.del('pass'); Local.del('passNames'); // left by a way to play that is gone
   home(); nav();
 }
 start();

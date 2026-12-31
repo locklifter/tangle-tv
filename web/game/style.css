@@ -595,7 +595,7 @@ body:not(.tvbox) .play .field-of-play{max-width:none;margin:0;width:auto;display
 body:not(.tvbox) .play .board{grid-column:1;grid-row:1/span 5;width:100%;height:auto}
 body:not(.tvbox) .play :is(.hud,.say,.aim,.rule){grid-column:2}
 body:not(.tvbox) .play .hud{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px}body:not(.tvbox) .play .score{font-size:38px;text-align:right}body:not(.tvbox) .play .buddy{order:3;margin:0 auto}
-body:not(.tvbox) .play .say{height:54px;margin:4px 0}body:not(.tvbox) .play .say .chip b{font-size:min(24px,calc(150px/var(--w,6)));min-width:0;width:1.05em}
+body:not(.tvbox) .play .say{height:54px;margin:4px 0}body:not(.tvbox) .play .say .chip b{font-size:min(24px,calc(150px/var(--long,6)));min-width:0;width:1.05em}
 body:not(.tvbox) .play .found{padding-top:58px;max-height:calc(100dvh - 12px);align-content:start}body:not(.tvbox) .play .found .words{flex-wrap:wrap;overflow:auto;max-height:calc(100dvh - 206px);order:0}
 #closet .mirror .cat{width:120px}#closet{display:grid;grid-template:auto minmax(0,1fr)/190px minmax(0,1fr);column-gap:14px}#closet .bar{grid-column:1}#closet .mirror{grid-column:1;padding:20px 0 6px;align-content:center}#closet .racks{grid-column:2;grid-row:1/span 2}
 }

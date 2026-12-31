@@ -208,7 +208,6 @@ const Art = (() => {
     house: () => `<path d="M8 31L32 10l24 21M14 28v25h36V28" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M32 47c-14-9-5-18 0-11 5-7 14 2 0 11z" fill="currentColor"/>`,
     tv: () => `<rect x="7" y="9" width="50" height="35" rx="9" fill="none" stroke="currentColor" stroke-width="6"/><path d="M22 55h20" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>`,
     board: () => `<rect x="8" y="8" width="48" height="48" rx="11" fill="none" stroke="currentColor" stroke-width="6"/><path d="M24 9v46M40 9v46M9 24h46M9 40h46" stroke="currentColor" stroke-width="4"/>`,
-    pass: () => `<rect x="7" y="8" width="25" height="48" rx="8" fill="none" stroke="currentColor" stroke-width="6"/><path d="M41 23h15l-7-8M56 42H41l7 8" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`,
     star: () => `<path d="M32 9l7 15 16 2-12 11 3 17-14-8-14 8 3-17L9 26l16-2z" fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="round"/>`,
     list: () => `<path d="M12 17H52M12 32H52M12 47H38" stroke="currentColor" stroke-width="7.500" stroke-linecap="round"/>`,
     bars: () => `<path d="M14 54V36M32 54V14M50 54V26" stroke="currentColor" stroke-width="11" stroke-linecap="round"/>`,
@@ -248,8 +247,7 @@ star:cut('M32 8l7.400 15 16.600 2.400-12 11.700 2.800 16.500L32 45.800 17.200 53
 list:line('M12 14H52','coral',9)+line('M12 31H52','gold',9)+line('M12 48H38','teal',9),
 grid:cut('M10 9H26V25H10z','coral')+cut('M38 9H54V25H38z','gold')+cut('M10 37H26V53H10z','teal')+cut('M38 37H54V53H38z','blue'),
 tv:cut('M8 12H56V44H8z','cream',7)+`<path d="M13 16H51V40H13z" fill="#62b2ec" stroke="#2f74ad" stroke-width="2.500" stroke-linejoin="round"/><path d="M18 21h9M18 27h5" stroke="#fff" stroke-width="3.500" stroke-linecap="round" opacity=".8"/>`+cut('M23 53H41V55H23z','gold',5),
-board:cut('M9 9H55V55H9z','blue',6)+[[14,14],[34,14],[14,34],[34,34]].map(([x,y])=>`<rect x="${x}" y="${y}" width="16" height="16" rx="5" fill="#fff4df" stroke="#c39f6c" stroke-width="1.500"/>`).join(''),
-pass:cut('M9 9H31V53H9z','lilac',6)+`<rect x="12" y="14" width="16" height="30" rx="3" fill="#fff4df"/><circle cx="20" cy="50" r="2.200" fill="#fff"/>`+line('M41 22H54L47 14','gold',7)+line('M55 42H42L49 50','gold',7)};
+board:cut('M9 9H55V55H9z','blue',6)+[[14,14],[34,14],[14,34],[34,34]].map(([x,y])=>`<rect x="${x}" y="${y}" width="16" height="16" rx="5" fill="#fff4df" stroke="#c39f6c" stroke-width="1.500"/>`).join('')};
   const mug = (x, y, r, c) => `<path d="M${x - r} ${y}l1-${r * 1.4} ${r * .8} ${r * .6}h${r * .4}l${r * .8}-${r * .6} 1 ${r * 1.4}z" fill="${c}"/><circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/><circle cx="${x - r * .35}" cy="${y}" r="${r * .14}" fill="#3b2c3f"/><circle cx="${x + r * .35}" cy="${y}" r="${r * .14}" fill="#3b2c3f"/>`;
   const icon = (id, n) => `<svg class="modeicon${FELT[id] ? ' feltic' : ''}" viewBox="0 0 64 64" aria-hidden="true">${FELT[id] || ICONS[id](n)}</svg>`;
   // What is still to be won stays a surprise: a felt padlock, in the colour of how rare the thing is.
