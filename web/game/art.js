@@ -226,8 +226,32 @@ const Art = (() => {
     duo: () => [[11, 27, '#ffb52e'], [23, 39, '#ffb52e'], [41, 39, '#7f8cff'], [53, 27, '#7f8cff']].map(([x, y, c]) => mug(x, y, 7.500, c)).join('') + `<path d="M32 14v38" stroke="currentColor" stroke-width="3" stroke-dasharray="5 5" stroke-linecap="round"/>`,
     all: () => `<circle cx="32" cy="35" r="19" fill="none" stroke="#ff9db4" stroke-width="5" stroke-dasharray="8 4"/>` + [[32, 14, '#ff9d6e'], [13, 42, '#6fc3f0'], [51, 42, '#ffcb45']].map(([x, y, c]) => mug(x, y, 8.500, c)).join(''),
   };
+  // The same drawings cut out of felt: a thick lower edge, the body, and a seam.
+  const DYE={coral:['#f0705a','#b8412f'],gold:['#ffcb4d','#c98a17'],teal:['#3fb48f','#1f7a5e'],blue:['#62b2ec','#2f74ad'],lilac:['#a58bee','#6b50bb'],cream:['#fbe6c4','#c39f6c'],pink:['#ff94b4','#c4527a']};
+// one felt cut-out: thick lower edge, body, lit top edge
+  const cut=(d,c,w=4)=>`<path d="${d}" transform="translate(0 4)" fill="${DYE[c][1]}" stroke="${DYE[c][1]}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/><path d="${d}" fill="${DYE[c][0]}" stroke="${DYE[c][0]}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
+  const sew=(d,o='#fff',w=2.6)=>`<path d="${d}" fill="none" stroke="${o}" stroke-width="${w}" stroke-dasharray="5 3.6" stroke-linecap="round" opacity=".9"/>`;
+  const line=(d,c,w=11)=>`<path d="${d}" transform="translate(0 4)" fill="none" stroke="${DYE[c][1]}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${DYE[c][0]}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`+sew(d,'#fff',2.2);
+  const circ=(x,y,r)=>`M${x-r} ${y}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0z`;
+  const teeth=Array.from({length:8},(_,i)=>{const a=i*Math.PI/4,x=Math.cos(a),y=Math.sin(a);return`M${32+x*16} ${31+y*16}L${32+x*24} ${31+y*24}`}).join('');
+  const FELT = {
+play:cut(circ(32,30,24),'coral',3)+`<path d="M11 25c16-3 32 6 38 21M19 12c17 0 33 10 37 25M9 36c10-1 20 5 26 17" fill="none" stroke="#ffc0ae" stroke-width="4.500" stroke-linecap="round"/><path d="M13 22c4-7 9-11 15-12" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".55"/>`,
+hat:cut('M11 40C10 6 54 6 53 40z','teal')+sew('M22 36C22 24 26 18 32 17M42 36C42 28 41 23 39 20')+cut('M9 41H55V51H9z','cream',7)+`<path d="M15 41v10M24 41v10M33 41v10M42 41v10M50 41v10" stroke="#cdb48f" stroke-width="2.600" stroke-linecap="round"/>`+cut(circ(32,9,7),'pink',2),
+shop:cut('M13 27H51V54H13z','cream')+`<path d="M27 56V40a5 5 0 0 1 10 0V56z" fill="#b8412f"/>`+cut('M10 9H54L59 25a7 7 0 0 1-13.500 3a7 7 0 0 1-13.500 0a7 7 0 0 1-13.500 0a7 7 0 0 1-13.500-3z','gold',3)+`<path d="M22 9l-3.500 19M42 9l3.500 19M32 9v19" stroke="#fff4df" stroke-width="4.500" stroke-linecap="round"/>`,
+house:cut('M14 28H50V54H14z','cream')+cut('M32 8L58 30H6z','blue',5)+sew('M17 26L32 13.500L47 26')+`<path d="M32 51c-14-8-6-17 0-10 6-7 14 2 0 10z" fill="#f0705a" stroke="#b8412f" stroke-width="1.500"/>`,
+bars:cut('M7 37H20V54H7z','pink')+cut('M26 11H39V54H26z','lilac')+cut('M45 25H58V54H45z','gold')+sew('M13.500 41V52M32.500 16V52M51.500 30V52'),
+gear:cut(teeth+circ(32,31,15),'lilac',9)+sew(circ(32,31,15))+`<circle cx="32" cy="31" r="6.500" fill="#fff4df" stroke="#6b50bb" stroke-width="3"/>`,
+back:line('M40 12L20 31L40 50','coral',14),
+turn:line('M51 34A20 20 0 1 1 44 17','teal',10)+cut('M41 6L55 23L36 26z','teal',5),
+flag:line('M15 56V9','gold',7).replace(/<path[^>]*dasharray[^>]*>/,'')+cut('M17 10H53L43 22L53 34H17z','coral',4)+sew('M22 15H44L38 22L44 29H22'),
+star:cut('M32 8l7.400 15 16.600 2.400-12 11.700 2.800 16.500L32 45.800 17.200 53.600 20 37.100 8 25.400 24.600 23z','gold',7)+sew('M32 15l5 10.500 11.500 1.700-8.300 8 2 11.500L32 41.300 21.800 46.700 23.800 35.200 15.500 27.200 27 25.500z','#a96a08',2.400),
+list:line('M12 14H52','coral',9)+line('M12 31H52','gold',9)+line('M12 48H38','teal',9),
+grid:cut('M10 9H26V25H10z','coral')+cut('M38 9H54V25H38z','gold')+cut('M10 37H26V53H10z','teal')+cut('M38 37H54V53H38z','blue'),
+tv:cut('M8 12H56V44H8z','cream',7)+`<path d="M13 16H51V40H13z" fill="#62b2ec" stroke="#2f74ad" stroke-width="2.500" stroke-linejoin="round"/><path d="M18 21h9M18 27h5" stroke="#fff" stroke-width="3.500" stroke-linecap="round" opacity=".8"/>`+cut('M23 53H41V55H23z','gold',5),
+board:cut('M9 9H55V55H9z','blue',6)+[[14,14],[34,14],[14,34],[34,34]].map(([x,y])=>`<rect x="${x}" y="${y}" width="16" height="16" rx="5" fill="#fff4df" stroke="#c39f6c" stroke-width="1.500"/>`).join(''),
+pass:cut('M9 9H31V53H9z','lilac',6)+`<rect x="12" y="14" width="16" height="30" rx="3" fill="#fff4df"/><circle cx="20" cy="50" r="2.200" fill="#fff"/>`+line('M41 22H54L47 14','gold',7)+line('M55 42H42L49 50','gold',7)};
   const mug = (x, y, r, c) => `<path d="M${x - r} ${y}l1-${r * 1.4} ${r * .8} ${r * .6}h${r * .4}l${r * .8}-${r * .6} 1 ${r * 1.4}z" fill="${c}"/><circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/><circle cx="${x - r * .35}" cy="${y}" r="${r * .14}" fill="#3b2c3f"/><circle cx="${x + r * .35}" cy="${y}" r="${r * .14}" fill="#3b2c3f"/>`;
-  const icon = (id, n) => `<svg class="modeicon" viewBox="0 0 64 64" aria-hidden="true">${ICONS[id](n)}</svg>`;
+  const icon = (id, n) => `<svg class="modeicon${FELT[id] ? ' feltic' : ''}" viewBox="0 0 64 64" aria-hidden="true">${FELT[id] || ICONS[id](n)}</svg>`;
   // What is still to be won stays a surprise: a felt padlock, in the colour of how rare the thing is.
   const lock = tier => { const [c, d] = [['#b9a6e8', '#6d57ab'], ['#7fb6f5', '#33659f'], ['#ffcf4f', '#b57a12']][tier]; return `<svg class="wearicon lock" viewBox="0 0 60 60" aria-hidden="true"><g class="shackle"><path d="M18 28V19a12 12 0 0 1 24 0v9" fill="none" stroke="#2a1c4d44" stroke-width="8" transform="translate(0 2)"/><path d="M18 28V19a12 12 0 0 1 24 0v9" fill="none" stroke="#efe6d8" stroke-width="7"/><path d="M18 28V19a12 12 0 0 1 24 0v9" fill="none" stroke="#a99c8c" stroke-width="1.6" stroke-dasharray="3 3"/></g><rect x="9" y="28" width="42" height="30" rx="9" fill="${d}"/><rect x="9" y="25" width="42" height="30" rx="9" fill="${c}"/><rect x="12.500" y="28.500" width="35" height="23" rx="6" fill="none" stroke="#fffaf0" stroke-width="1.600" stroke-dasharray="3.500 3" stroke-linecap="round"/><path d="M30 46c-9-5.500-6-11.500-2.500-11 1.500.2 2.500 1.800 2.500 1.800s1-1.600 2.500-1.800c3.500-.5 6.500 5.500-2.500 11z" fill="#2a1c4d"/></svg>`; };
   const wearIcon = id => { const s = sheetOf('wear', id), [x, y, w, h] = Sprites[s][2][id]; return `<svg class="wearicon" viewBox="${x} ${y} ${w} ${h}" aria-hidden="true">${part(s, id)}</svg>`; };

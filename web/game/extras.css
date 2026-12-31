@@ -377,3 +377,96 @@ body[data-place=""]:is([data-scene=night],[data-scene=party]):not(.counting):not
 @media(max-height:640px) and (orientation:portrait){.watching .onspool .bigcat{width:min(52vw,27vh)}.watching .spool{height:84px}.between .onspool .bigcat{width:min(40vw,20vh)}.between .spool{height:92px}}
 @media(max-height:500px) and (orientation:landscape){.watching .onspool .bigcat,.between .onspool .bigcat{width:min(22vw,40vh)}.watching .spool{width:min(24vw,46vh)}}
 @media(max-width:760px),(max-height:500px){:is(body[data-scene=night],body[data-scene=party]).dressing.dressing .drawer{background:url(felt.webp) 0 0/256px #30225f;background-blend-mode:multiply;box-shadow:inset 0 3px 0 #9b86e6,0 -6px 20px #0005}}
+
+/* ---------- Graphic pass, batch 2: felt icons, wool stops, plush stars ---------- */
+#tabs#tabs .modeicon.feltic{width:33px;height:33px;margin:-3px 0 -2px;overflow:visible}
+.feltic{overflow:visible!important}
+header nav #sound.icon svg.feltic,header .brand svg.feltic{width:34px!important;height:34px!important}
+.aside i svg.feltic{width:42px!important;height:42px!important}
+.play .tools.tools .btn .modeicon.feltic{padding:8px 9px!important}
+/* EN becomes a sewn cloth label */
+header nav .langs.langs{border:0;border-radius:10px;padding:8px 9px;color:#23465a;text-shadow:none;background:url(felt.webp) 0 0/160px #fff4df;background-blend-mode:multiply;outline:2px dashed #f0705a;outline-offset:-5px;box-shadow:0 4px 0 #cdb48f,0 6px 7px #3a2a5540}
+/* gear and back arrow sit on the same sewn label */
+header nav #sound.icon,header .brand.icon:has(.feltic){border-radius:11px!important;width:42px!important;height:42px!important;min-width:0!important;min-height:0!important;padding:0!important;place-items:center;place-content:center;background:url(felt.webp) 0 0/160px #fff4df!important;background-blend-mode:multiply!important;outline:2px dashed #f0705a;outline-offset:-5px;box-shadow:0 4px 0 #cdb48f,0 6px 7px #3a2a5540!important}
+header nav #sound.icon svg.feltic{width:28px!important;height:28px!important}header .brand svg.feltic{width:25px!important;height:25px!important}
+header nav .langs.langs{height:42px;min-height:0;min-width:42px;box-sizing:border-box}
+
+.together .modeicon.feltic{width:30px;height:30px}.soloend .stars{gap:8px}.soloend .stars .star{width:72px;height:72px}.soloend .stars .star:nth-child(2){width:94px;height:94px;margin-bottom:20px}.goal .star{scale:1.2}
+@media(max-height:500px) and (orientation:landscape){.soloend .stars .star{width:46px;height:46px}.soloend .stars .star:nth-child(2){width:58px;height:58px;margin-bottom:10px}}
+/* stops become fluffy felt pads (disc.webp gives fibre and frayed edge), stitched ring, dyed colour */
+.trailmap .knot.knot b{position:relative;isolation:isolate;background:none!important;box-shadow:none!important;width:66px;height:66px;font-size:27px;color:#fff!important;text-shadow:0 2px 0 #0006,0 0 5px #0006;filter:drop-shadow(0 5px 0 var(--e,#6f63a8)) drop-shadow(0 6px 5px #1c103855)}
+.trailmap .knot.knot b::before{content:'';position:absolute;inset:0;z-index:-1;background:url(disc.webp) center/100% 100% var(--c,#a79bd6);background-blend-mode:multiply;-webkit-mask:url(disc.webp) center/100% 100%;mask:url(disc.webp) center/100% 100%}
+.trailmap .knot.knot b::after{content:'';position:absolute;inset:8px;z-index:-1;border-radius:50%;border:2.5px dashed #fffc}
+.trailmap .knot:nth-of-type(6n+1){--c:#f0705a;--e:#a83c2b}.trailmap .knot:nth-of-type(6n+2){--c:#f5a93c;--e:#a9680f}.trailmap .knot:nth-of-type(6n+3){--c:#4fbd98;--e:#23775b}.trailmap .knot:nth-of-type(6n+4){--c:#5fb0ea;--e:#2b6da3}.trailmap .knot:nth-of-type(6n+5){--c:#a58bee;--e:#6348b0}.trailmap .knot:nth-of-type(6n){--c:#ff8fb2;--e:#b94a72}
+/* not reached yet: same dye, washed out */
+.trailmap .knot:disabled:not(.last) b::before{background-color:color-mix(in oklab,var(--c),#c3b8d6 40%)}
+.trailmap .knot:disabled:not(.last) b{}
+.trailmap .knot.knot[aria-pressed=true] b{width:84px;height:84px;font-size:36px}
+.trailmap .knot.knot[aria-pressed=true] b::before{box-shadow:none}
+.trailmap .knot.knot[aria-pressed=true] b::after{inset:11px;border-color:#ffe27a;border-width:3.5px}
+.trailmap .knot.knot.last b{width:88px;height:88px;border-radius:50%}.trailmap .knot.knot.last{--c:#8b74e6;--e:#4b3799}.trailmap .knot.last b::after{border-color:#ffd75e!important}
+/* the road: twisted woollen cord */
+.trailmap>svg .under{stroke:#a84468!important;stroke-width:19}
+.trailmap>svg path:not(.under){stroke:#ff9db4;stroke-width:14;stroke-dasharray:7 2.5}
+
+.knot .shut{position:absolute;right:-4px;bottom:-4px;width:25px;height:27px;z-index:2}.knot .shut svg{width:100%;height:100%;display:block}
+@media(orientation:landscape) and (max-height:520px){.trailmap .knot.knot b{width:46px;height:46px;font-size:20px}.trailmap .knot.knot[aria-pressed=true] b,.trailmap .knot.knot.last b{width:56px;height:56px;font-size:24px}}
+/* ---------- Batch 3: titles on hanging cloth labels, three ranks of buttons, the TV between rounds ---------- */
+/* every screen title = one cream cloth label, sewn, hung by two threads. Rainbow letters stay reserved for the winner */
+main h1:not(.logo):not(.huge1):not([class*=sp-]),.dressing #closet h2.h2,.page h1.slam.slam{position:relative;z-index:4;width:fit-content!important;max-width:92%;background:url(felt.webp) 0 0/220px #fff4dc!important;background-blend-mode:multiply!important;color:#46308f!important;text-shadow:none!important;-webkit-text-stroke:0;border-radius:.42em!important;padding:.3em .85em .4em!important;line-height:1.05!important;outline:2.5px dashed #e0527f;outline-offset:-7px;box-shadow:0 .14em 0 #c9a876,0 .3em .4em #1b0f4466!important;rotate:-1.2deg}
+body[data-scene=day] main h1:not(.logo):not(.huge1):not([class*=sp-]){color:#1d434d!important}
+main h1:not(.logo):not(.huge1):not([class*=sp-])::before,main h1:not(.logo):not(.huge1):not([class*=sp-])::after{content:"";position:absolute;bottom:calc(100% - .16em);width:3px;height:1.1em;border-radius:3px;background:repeating-linear-gradient(#fff3dc 0 4px,#d9b98a 4px 6px)}
+main h1:not(.logo):not(.huge1):not([class*=sp-])::before{left:16%}main h1:not(.logo):not(.huge1):not([class*=sp-])::after{right:16%}
+.tuning h1:not(.logo):not(.huge1):not([class*=sp-]){font-size:2.7em!important;margin:-.25em auto -.2em!important}
+.at-lobby .invite h1:not(.logo):not(.huge1):not([class*=sp-]){font-size:2em!important;margin:-1.05em auto .3em!important}
+.page h1.slam.slam{font-size:2.2em!important}
+@media(max-width:760px){main .stack>h1:not(.logo):not(.huge1):not([class*=sp-]),.house h1:not(.logo):not(.huge1):not([class*=sp-]),.stats h1:not(.logo):not(.huge1):not([class*=sp-]){font-size:36px!important}.waitroom h1:not(.logo):not(.huge1):not([class*=sp-]){font-size:29px!important}.stats h1:not(.logo):not(.huge1):not([class*=sp-]){margin-left:4px!important}}
+.house.home2 h1:not(.logo):not(.huge1):not([class*=sp-]){margin-bottom:10px!important}.stats h1:not(.logo):not(.huge1):not([class*=sp-]){flex:none!important;text-align:center}
+/* main: raspberry, bigger, the only one with stitching. secondary: plain lilac. leave: outline only */
+.btn.line::before,.wheels .btn::before{display:none!important}
+.btn.hot.hot{background:url(felt.webp) 0 0/220px #f0437f;background-blend-mode:multiply;color:#fff;box-shadow:inset 0 .12em 0 #ff9dbf,0 .3em 0 #8f1748,0 .5em .7em #1b0f4488;border-radius:999px;text-shadow:0 .06em 0 #8f1748;font-family:var(--round);font-weight:400}
+.btn.hot.hot::before{border:2.5px dashed #ffe1ec;border-radius:999px;inset:5px}
+.btn.line.line{background:#8f7ae0;color:#fff;box-shadow:0 .26em 0 #4a3a9c;border-radius:999px;font-weight:900;text-shadow:none;outline:0}
+body[data-scene=day] .btn.line.line{background:#bfe3d6;color:#1d434d;box-shadow:0 .26em 0 #7fb8a4}
+.btn[data-act=leave][data-act=leave],.btn[data-act=full][data-act=full]{background:#2b2058cc;color:#e6dcff;box-shadow:inset 0 0 0 2.5px #a392e0}
+body[data-scene=day] .btn[data-act=leave][data-act=leave]{background:#fffaf0d9;color:#234c56;box-shadow:inset 0 0 0 2.5px #7f9ea3}
+.tvbox .tv .btn.hot.huge.huge,.tvbox .home .btn.hot.huge.huge{font-size:27px!important;padding:11px 38px 15px!important;min-height:0}
+.tvbox .btn.line.line{font-size:16.5px;padding:9px 20px 11px}
+.tvbox #app .btn.btn.btn:focus{background:url(felt.webp) 0 0/200px #ffd45c;background-blend-mode:multiply;color:#24414d;text-shadow:none;outline:4px solid #fff;outline-offset:-4px;box-shadow:0 .3em 0 #b06f08}
+@media(max-width:760px){.btn.hot.hot{font-size:27px!important;padding-block:17px 20px!important}.journey .btn.hot.hot{font-size:21px!important;padding:12px 20px 15px!important}.home .more .way.way{background:#8f7ae0;color:#fff;box-shadow:0 5px 0 #4a3a9c;outline:0}.again .btn.line.line{border-radius:24px}}
+.tvbox .page .btn.hot.huge.huge{font-size:22px!important;padding:7px 28px 11px!important}.tvbox .page .btn.line.line{padding-block:6px 8px}
+
+@media(min-width:761px) and (min-height:501px){
+.tv.at-results:has(>.page){--u:min(100vw/960,100vh/540);position:fixed!important;left:50%;top:50%;width:calc(960*var(--u))!important;height:calc(540*var(--u));translate:-50% -50%;max-width:none!important;margin:0!important;padding:0!important}
+.tv.at-results:has(>.page) .page.wrapup{position:absolute!important;inset:calc(22*var(--u)) calc(28*var(--u)) auto!important;width:auto!important;max-width:none!important;margin:0!important;display:grid!important;grid-template-columns:calc(270*var(--u)) minmax(0,1fr) calc(258*var(--u))!important;grid-template-rows:auto calc(270*var(--u)) auto!important;gap:calc(14*var(--u)) calc(18*var(--u))!important}
+.tv.at-results:has(>.page) .page>.missedbox>.board{width:calc(270*var(--u))!important;height:calc(270*var(--u))!important;max-width:none!important;align-self:start!important}
+.tv.at-results:has(>.page) .page .missedword.missedword{height:auto!important;gap:calc(12*var(--u))!important;padding:calc(20*var(--u)) calc(18*var(--u))!important}
+.tv.at-results:has(>.page) .page .missedword h3{font-size:calc(21*var(--u))!important}
+.tv.at-results:has(>.page) .page .missedword .slot{height:auto!important}
+.tv.at-results:has(>.page) .page .missedword .chip.chip b{font-size:min(calc(41*var(--u)),calc((100cqw/var(--wide,8) - 3*var(--u))/1.14))!important}
+.tv.at-results:has(>.page) .page .missedword .means.means{font-size:calc(18*var(--u))!important;line-height:1.3!important;height:auto!important;min-height:2.6em}
+.tv.at-results:has(>.page) .page .awards{align-content:space-between!important;gap:0!important;height:calc(270*var(--u))}
+.tv.at-results:has(>.page) .page .awards li{height:calc(80*var(--u));box-sizing:border-box}
+.tv.at-results:has(>.page) .page .row{grid-area:3/3!important;display:grid!important;gap:calc(14*var(--u))!important;margin-top:calc(16*var(--u))!important;justify-items:stretch!important}
+.tv.at-results:has(>.page) .page .row .btn{width:100%!important;margin:0!important}
+.tv.at-results:has(>.page) .page .row .hot{font-size:calc(25*var(--u))!important;padding:calc(14*var(--u)) calc(8*var(--u)) calc(17*var(--u))!important}
+.tv.at-results:has(>.page) .couch{position:absolute!important;left:calc(28*var(--u))!important;right:calc(304*var(--u))!important;width:auto!important;bottom:calc(12*var(--u))!important;justify-content:space-evenly!important;margin:0!important;transform:none!important}
+.tv.at-results:has(>.page) .page .missedword .means.means{-webkit-line-clamp:5!important}
+.tv.at-results:has(>.page) .page .row .btn.line{font-size:calc(18*var(--u))!important}
+.tv.at-results:has(>.page) .couch .seat{flex:0 1 calc(150*var(--u))!important}
+.tv.at-results:has(>.page) .couch .seat .cat{width:calc(114*var(--u))!important;max-width:100%}
+.tv.at-results:has(>.page) .couch .cushion{top:auto!important;bottom:calc(26*var(--u))!important}
+.tv.at-results:has(>.page) .couch:has(>.seat:nth-child(5)) .seat .cat{width:calc(98*var(--u))!important}
+.tv.at-results:has(>.page) .page .row{width:calc(258*var(--u))!important;max-width:none!important;padding:0!important;grid-template-columns:calc(258*var(--u))!important;justify-self:start!important}
+.tv.at-results:has(>.page) .page .row .btn{max-width:none!important;min-width:0!important}
+.tv.at-results:has(>.page) .page .awards li{font-size:calc(15*var(--u))!important;line-height:1.2!important;gap:calc(9*var(--u))!important;padding:calc(6*var(--u)) calc(10*var(--u)) calc(8*var(--u))!important}
+.tv.at-results:has(>.page) .page .awards li b{font-size:calc(17*var(--u))!important}
+.tv.at-results:has(>.page) .page .awards li span{text-wrap:balance}
+}
+/* Long names stay on one line; the label is smaller where the page is small */
+main h1:not(.logo):not(.huge1):not([class*=sp-]){margin-inline:auto!important}
+.stats h1:not(.logo):not(.huge1):not([class*=sp-]){margin-inline:4px auto!important}
+.journey .bar h1:not(.logo):not(.huge1):not([class*=sp-]){font-size:29px!important;white-space:nowrap;padding-inline:.7em!important}
+@media(max-width:359px){main .stack>h1:not(.logo):not(.huge1):not([class*=sp-]),.house h1:not(.logo):not(.huge1):not([class*=sp-]),.stats h1:not(.logo):not(.huge1):not([class*=sp-]){font-size:29px!important}.waitroom h1:not(.logo):not(.huge1):not([class*=sp-]){font-size:24px!important}.journey .bar h1:not(.logo):not(.huge1):not([class*=sp-]){font-size:24px!important}}
+@media(orientation:landscape) and (max-height:520px){body:not(.tvbox) main h1:not(.logo):not(.huge1):not([class*=sp-]){font-size:25px!important}}
+@media(max-width:760px){.play .tools .btn.btn.btn.btn{background:none;box-shadow:none;color:var(--ink)}.dressing #closet h2.h2,.dressing #closet .bar h2{flex:none;width:fit-content;margin:4px auto 0 4px;background:url(felt.webp) 0 0/220px #fff4dc;background-blend-mode:multiply;color:#46308f;text-shadow:none;border-radius:.42em;padding:.28em .8em .38em;outline:2.5px dashed #e0527f;outline-offset:-7px;box-shadow:0 .14em 0 #c9a876,0 .3em .4em #1b0f4466;rotate:-1.2deg;font-size:25px}[data-scene=day] .dressing #closet .bar h2{color:#1d434d}}
