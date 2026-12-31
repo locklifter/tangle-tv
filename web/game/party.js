@@ -65,7 +65,7 @@ async function stayAwake() {
   asking = true; try { lock = await navigator.wakeLock?.request('screen') || null; } catch {} asking = false;
 }
 function rests() { const small = !Net.tv && !party?.h; document.body.classList.toggle('still', small && (!!party || view === 'round' || since() > 8000)); document.body.classList.toggle('dozing', small && since() > 30000); }
-setInterval(() => { stayAwake(); rests(); }, 2000);
+setInterval(() => { stayAwake(); rests(); if (party?.room && !document.hidden && !['count', 'play'].includes((party.h || party.g)?.phase)) Net.tune(); }, 2000);
 function leaveParty() { endShow(); Brag.reset(); $('#brag').hidden = $('#dare').hidden = true; if (party) { party.room?.leave(); party = null; round = null; forget(); Local.del('joined'); } }
 // A round of a party is kept, for whoever leaves it and comes back before it ends.
 const forget = () => { if (Local.get('live', null)?.kind !== 'party') Local.del('live'); };

@@ -49,10 +49,25 @@ function hostState() {
   if (!h) return null;
   const size = +h.size === 5 ? 5 : 4, letters = String(h.letters || '').split(',');
   const ok = letters.length === size * size && letters.every(l => /^([a-z]|qu)$/.test(l));
-  return { v: String(h.v || ''), boast: Brag.heard(h.boast), deal: num(h.deal, 0, 1e6, 0), coop: h.coop === true, level: num(h.level, 1, 999, 1), lives: num(h.lives, 0, 3, 0), goal: num(h.goal, 0, 1e5, 0), have: num(h.have, 0, 1e5, 0), share: shareOf(h), passed: h.passed === true, reached: { level: num(h.reached?.level, 0, 999, 0), record: h.reached?.record === true }, crowns: Array.isArray(h.crowns) ? h.crowns : [], best: Array.isArray(h.best) ? h.best.map(x => x ? 1 : 0) : [], strike: h.strike === true, teams: h.teams === true, duel: h.duel === true, sides: Array.isArray(h.sides) ? h.sides.map(x => x ? 1 : 0) : [], special: Object.hasOwn(specials, h.special) ? h.special : '', gold: num(h.gold, -1, size * size - 1, -1), big: h.big === true, lang: langOf(h), phase: String(h.phase), round: num(h.round, 0, 99, 0), rounds: num(h.rounds, 1, 99, 3), secs: num(h.secs, 10, 600, 90), size, letters: ok ? letters : [], rem: num(h.rem, -6e4, 6e5, 0), hits: (Array.isArray(h.hits) ? h.hits : []).filter(x => Array.isArray(x) && Fight.tricks.includes(x[3])).slice(0, 12), t0: num(h.t0, 0, 9e15, 0), seats: h.seats.slice(0, 8), cats: Array.isArray(h.cats) ? h.cats : [], res: Array.isArray(h.res) ? h.res : [], dup: String(h.dup || '').split(',').filter(Boolean) };
+  return { v: String(h.v || ''), boast: Brag.heard(h.boast), deal: num(h.deal, 0, 1e6, 0), coop: h.coop === true, level: num(h.level, 1, 999, 1), lives: num(h.lives, 0, 3, 0), goal: num(h.goal, 0, 1e5, 0), have: num(h.have, 0, 1e5, 0), share: shareOf(h), passed: h.passed === true, reached: { level: num(h.reached?.level, 0, 999, 0), record: h.reached?.record === true }, crowns: Array.isArray(h.crowns) ? h.crowns : [], best: Array.isArray(h.best) ? h.best.map(x => x ? 1 : 0) : [], strike: h.strike === true, teams: h.teams === true, duel: h.duel === true, sides: Array.isArray(h.sides) ? h.sides.map(x => x ? 1 : 0) : [], special: Object.hasOwn(specials, h.special) ? h.special : '', gold: num(h.gold, -1, size * size - 1, -1), big: h.big === true, lang: langOf(h), phase: String(h.phase), round: num(h.round, 0, 99, 0), rounds: num(h.rounds, 1, 99, 3), secs: num(h.secs, 10, 600, 90), size, letters: ok ? letters : [], rem: num(h.rem, -6e4, 6e5, 0), at: num(h.at, 0, 9e15, 0), hits: (Array.isArray(h.hits) ? h.hits : []).filter(x => Array.isArray(x) && Fight.tricks.includes(x[3])).slice(0, 12), t0: num(h.t0, 0, 9e15, 0), seats: h.seats.slice(0, 8), cats: Array.isArray(h.cats) ? h.cats : [], res: Array.isArray(h.res) ? h.res : [], dup: String(h.dup || '').split(',').filter(Boolean) };
+}
+// When the count or the round ends, by this device's clock. The host tells it by the home server's clock, which both know (Net.tune).
+// Without that there is only the time left, which was right when it was sent: the earliest estimate has the least delay.
+// The board comes with the count, so a phone starts the round by itself, at the same instant as the TV, and waits for no message.
+function onTime(g) {
+  if (!g || g.phase !== 'count' && g.phase !== 'play') return g;
+  const now = Date.now();
+  if (party.h) g.until = party.h.until;
+  else {
+    const key = [g.t0, g.deal, g.phase, g.at].join(), guess = now + g.rem, exact = g.at && Net.off !== null ? g.at - Net.off : 0;
+    if (party.due?.key !== key) party.due = { key, until: guess }; else party.due.until = Math.min(party.due.until, guess);
+    g.sure = !!exact && Math.abs(exact - party.due.until) < 5000; g.until = g.sure ? exact : party.due.until;
+    if (g.phase === 'count' && now >= g.until && g.letters.length) { g.phase = 'play'; g.until += g.secs * 1000; }
+  }
+  g.rem = Math.max(g.phase === 'play' ? -60000 : 0, g.until - now); return g;
 }
 function phoneRoom() {
-  const g = hostState(); dareMe(g);
+  const g = onTime(hostState()); dareMe(g);
   clearTimeout(party.alone);
   if (!g && ['results', 'tally', 'reveal', 'final'].includes(party.g?.phase)) { // the TV left: keep the scores on this phone, but do not wait for ever for a count
     const mine = party; if (['tally', 'reveal'].includes(party.g.phase)) mine.alone = setTimeout(() => { if (party === mine && !hostState()) { mine.g = null; phoneView(); } }, 15000);
@@ -74,14 +89,13 @@ function phoneRoom() {
     round = null;
   }
   if (g.phase === 'play' && g.letters.length) {
-    const endAt = Date.now() + g.rem;
+    const endAt = g.until;
     if (!round) {
       const l = Local.get('live', null);
       startRound({ kind: 'party', lang: g.lang, letters: g.letters, size: g.size, secs: g.secs, tag, special: g.special, gold: g.gold, ...(g.coop ? { co: true } : {}), ...(same(l) ? { letters: l.letters, words: l.words, gold: l.gold ?? -1, ...Object.fromEntries(['run', 'owed', 'offer', 'before', 'pw', 'au', 'golden', 'shield', 'times', 'extra', 'hitAt'].filter(k => l[k] !== undefined).map(k => [k, l[k]])) } : {}), endAt: endAt + (same(l) && l.extra || 0) });
       return publishMine(false);
     }
-    // The host sends the time left, never a clock time, because phones' clocks differ. The earliest estimate has the least delay.
-    if (!round.over) round.endAt = Math.min(round.endAt, endAt + (round.extra || 0));
+    if (!round.over) round.endAt = g.sure ? endAt + (round.extra || 0) : Math.min(round.endAt, endAt + (round.extra || 0));
     if (!round.over && round.special === 'fight') g.hits.forEach(x => { if (x[1] === me.pid && x[0] > (round.hitAt || 0)) trickOn(x); });
     if (g.coop && $('#aim')) { $('#aim').classList.toggle('done', g.have >= g.goal); const t = `<b>${T('Together')}</b><i style="--p:${Math.min(1, g.have / Math.max(1, g.goal)).toFixed(3)}"></i><span>${g.have}/${g.goal}</span>`; if ($('#aim').dataset.t !== t) { $('#aim').dataset.t = t; $('#aim').innerHTML = t; } }
     if (view === 'round') return;

@@ -176,7 +176,12 @@ function route() {
   if (Net.tv && /^#(host|resume)$/.test(location.hash)) { const again = location.hash === '#resume' ? Local.get('host', null) : undefined; history.replaceState(null, '', location.pathname + location.search); host(again, true); return true; }
   return false;
 }
-setInterval(() => { paintTabs(); Back.sync(); if (party?.h && party.room) hostTick(); tickRound(); if (party?.h && party.playing && party.room) phoneRoom(); }, 200);
+// Five times a second, and also at the very moment a number of the clock must change, so that all the screens change together.
+function beat() {
+  try { paintTabs(); Back.sync(); if (party?.h && party.room) hostTick(); tickRound(); if (party?.room && (party.h ? party.playing : party.g?.phase === 'count')) phoneRoom(); }
+  finally { const end = view === 'round' && round ? round.endAt : (party?.h || party?.g)?.until || 0, ms = end - Date.now(); setTimeout(beat, ms > 0 ? Math.min(200, ms % 1000 || 200) : 200); }
+}
+setTimeout(beat, 200);
 
 /* ---------- Start ---------- */
 async function start() {

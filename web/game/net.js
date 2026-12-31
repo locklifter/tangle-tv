@@ -7,7 +7,28 @@ const Net = (() => {
   const pageUrl = () => server ? server.url : document.querySelector('meta[name=tangle-url]').content;
   const wait = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms, null))]);
 
+  // How far the home server's clock is ahead of this device's, in ms, or null when nobody can tell. The TV and the phones all
+  // compare themselves with that clock, so they can agree on the instant a round starts. The quickest of a few answers is the
+  // most exact: at worst it is wrong by half the time it took. Never called during a count or a round, where the time must not jump.
+  let off = null, tuning = false, tuned = 0, deaf = false;
+  async function tune() {
+    if (!server || deaf || tuning || Date.now() - tuned < (off === null ? 5000 : 120000)) return;
+    tuning = true; let best = 1500, found = null;
+    try {
+      for (let i = 0; i < 7; i++) {
+        const at = Date.now(), t = performance.now(), r = await wait(fetch('api/time', { cache: 'no-store' }), 2000); if (!r) continue;
+        const took = performance.now() - t, text = r.ok ? await r.text() : '';
+        if (r.status === 404 || r.ok && !/^\d{13}$/.test(text)) { deaf = true; break; } // a TV app that hosts the party itself may be too old to know
+        if (r.ok && took < best) { best = took; found = Math.round(+text - at - took / 2); }
+        await new Promise(ok => setTimeout(ok, 60));
+      }
+    } catch {}
+    if (found !== null) off = found;
+    tuned = Date.now(); tuning = false;
+  }
+
   async function open(code, onPeers, onLost) {
+    deaf = false; tune();
     if (server) return openServer(code, onPeers, onLost);
     const room = window.claude && await wait(window.claude.use('room'), 15000);
     if (!room) return null;
@@ -44,7 +65,7 @@ const Net = (() => {
   }
   // The parties open in the house, or null where nobody can tell.
   async function parties() { if (!server || server.tv) return null; try { const r = await fetch('api/rooms'); const l = r.ok ? await r.json() : null; return Array.isArray(l) ? l.filter(p => /^[a-z]{4}$/.test(p?.code)) : null; } catch { return null; } }
-  return { open, pageUrl, refresh, parties, tv: !!server?.tv, offline: () => !!server?.offline, site: !!server?.site, needsAccount: !server };
+  return { open, tune, get off() { return off; }, pageUrl, refresh, parties, tv: !!server?.tv, offline: () => !!server?.offline, site: !!server?.site, needsAccount: !server };
 })();
 
 // The TV app shows the game from the website or from itself, and a browser keeps those two apart. So the app holds one copy for both.

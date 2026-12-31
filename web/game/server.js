@@ -84,6 +84,11 @@ const app = http.createServer((req, res) => {
   res.setHeader('x-content-type-options', 'nosniff'); res.setHeader('referrer-policy', 'no-referrer'); res.setHeader('content-security-policy', "frame-ancestors 'none'");
   if (u.pathname === '/health') return res.writeHead(200, { 'content-type': 'text/plain' }).end('ok');
   if (u.pathname === '/tv') return res.writeHead(200, { 'content-type': 'text/plain', 'cache-control': 'no-store' }).end('tangle-tv ' + version); // the TV app asks this first
+  // The one clock that the TV and the phones agree on (see Net.tune).
+  if (u.pathname === '/api/time' && req.method === 'GET') {
+    const v = visitor(req); if (v.left < 1) return res.writeHead(429, { 'retry-after': '2' }).end(); v.left--;
+    return res.writeHead(200, { 'content-type': 'text/plain', 'cache-control': 'no-store' }).end(String(Date.now()));
+  }
   // The parties a phone can join: those with a screen that is still there.
   if (u.pathname === '/api/rooms' && req.method === 'GET') {
     const v = visitor(req); if (v.left < 1) return res.writeHead(429, { 'retry-after': '2' }).end(); v.left--;
