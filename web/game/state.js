@@ -17,7 +17,7 @@ function need(l) {
 const noWords = () => { app.innerHTML = `<p class="loading">${T('The word list didn’t load. Check your connection and reload the page.')}</p>`; };
 const tone = n => 'n' + Math.min(7, n.length ?? n); // the colour of a word is the colour its thread has on the board
 const word = (w, l) => esc(Core.show(w, l)); // a French word with its accents
-const Brag = Feats({ word, num });
+const Brag = Feats({ word, num, tell: x => { if (party?.h) { party.h.boast = x; sendHost(); } } });
 const langOf = r => r.lang === 'fr' ? 'fr' : 'en'; // rounds saved before French was added have no language
 const dailyExtra = r => r.day ? { day: r.day, id: 'daily-' + r.day + (langOf(r) === 'fr' ? '-fr' : '') } : {};
 let switching = 0;

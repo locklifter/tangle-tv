@@ -99,7 +99,7 @@ function bragged(pid, bg) {
   if (!Array.isArray(bg)) return;
   const { h } = party, seen = (party.bg ||= {})[pid]; party.bg[pid] = bg[0]; const feat = Brag.check(bg);
   if (seen === bg[0] || !feat || party.playing || !['lobby', 'results', 'final'].includes(h.phase)) return;
-  Brag.add({ feat, pid, name: esc(h.names[pid]), cat: h.cats[pid], look: h.looks?.[pid], crown: crownsOf(pid), mood, seat: p => app.querySelector(`[data-pid="${p}"] .cat`) });
+  Brag.add({ feat, pid, name: esc(h.names[pid]), cat: h.cats[pid], look: h.looks?.[pid], crown: crownsOf(pid), others: h.seats.length > 1, mood, seat: p => app.querySelector(`[data-pid="${p}"] .cat`) });
 }
 function reacted(pid, rx) {
   if (!Array.isArray(rx) || !Emote.known(rx[0])) return;

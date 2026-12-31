@@ -5,7 +5,7 @@ async function host(saved, placed) {
   view = 'host'; goTo(place); scene('day', 'lobby'); wait(T('Opening a party…'));
   const h = saved?.h || { phase: 'lobby', round: 0, rounds: 3, secs: 90, size: 4, strike: false, extra: true, teams: false, coop: false, sides: {}, lang, letters: [], res: {}, seats: [], names: {}, cats: {}, totals: {}, t0: Date.now(), ...Local.get('partyOpts', {}) };
   if (saved && h.phase !== 'lobby' && h.phase !== 'final') { if (!['results', 'reveal', 'tally'].includes(h.phase)) h.round--; h.phase = h.round ? 'results' : 'lobby'; }
-  h.lang = h.phase === 'lobby' ? lang : langOf(h);
+  h.lang = h.phase === 'lobby' ? lang : langOf(h); h.boast = null;
   try { await need(h.lang); } catch { return noWords(); }
   if (!placed) await window.Remote?.place(saved ? 'resume' : 'host');
   if (view !== 'host') return;

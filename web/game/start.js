@@ -67,7 +67,7 @@ const acts = {
   spend: () => { $('#earned').hidden = true; $('#tabs [data-go=shop]')?.click(); },
   'daily-go': () => { Core.use(lang); startRound({ kind: 'daily', day: today(), letters: Core.board(4, Core.random('tangle-' + today() + (lang === 'fr' ? '-fr' : ''))), size: 4, secs: 180 }); },
   whose: b => { closeMeaning(); app.querySelector('.wholist').innerHTML = listOf(b.dataset.v); b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); },
-  brag: () => openBrag(), mywords: () => $('.lastround')?.scrollIntoView({ behavior: Fx.still.matches ? 'auto' : 'smooth', block: 'start' }), bragdone: () => { $('#brag').hidden = true; }, 'co-stop': () => { if (party?.h?.coop) { party.h.lives = 0; if (party.h.passed) party.h.level++; hostNext(); } },
+  brag: () => openBrag(), metoo: b => { $('#dare').hidden = true; showOff(b.dataset.kind, true); }, mywords: () => $('.lastround')?.scrollIntoView({ behavior: Fx.still.matches ? 'auto' : 'smooth', block: 'start' }), bragdone: () => { $('#brag').hidden = true; }, 'co-stop': () => { if (party?.h?.coop) { party.h.lives = 0; if (party.h.passed) party.h.level++; hostNext(); } },
   journey: () => journey(), 'quest-go': b => questGo(b.dataset.id), 'use-place': b => { setPlace(b.dataset.id === place ? '' : b.dataset.id); journey(world); },
   meaningdone: () => closeMeaning(), wordbefore: () => nextWord(-1), wordafter: () => nextWord(1),
   closet: () => openCloset(), closetdone: () => closeCloset(), prizeon: () => nextPrize(true), prizenext: () => nextPrize(), 'shop-buy': b => { buyIt(b); },

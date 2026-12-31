@@ -8,9 +8,18 @@ function feats() {
 const bragButton = () => party?.g?.big ? `<button class="btn line bragbtn" data-act="brag">${T('Show off on the TV')}</button>` : '';
 function openBrag() { const f = feats(); $('#brag').innerHTML = `<div class="bar"><h2 class="grow">${T('Show off on the TV')}</h2><button class="btn line" data-act="bragdone">${T('Done')}</button></div>${f.length ? `<div class="feats">${Brag.list(f)}</div>` : `<p>${T('Finish a round first, then you’ll have something to show off.')}</p>`}`; $('#brag').hidden = false; }
 let bragAt = 0;
-function showOff(kind) {
-  const f = feats().find(x => x[0] === kind); if (!f || !party || Date.now() - bragAt < 3000) return;
+function showOff(kind, answer) {
+  const f = feats().find(x => x[0] === kind); if (!f || !party || !answer && Date.now() - bragAt < 3000) return;
   bragAt = Date.now(); party.bg1 = [Date.now() % 1e8, ...f]; publishMine(); $('#brag').hidden = true; navigator.vibrate?.([20, 40, 20]); Sound.play('love', me.cat);
+}
+// Somebody shows off on the TV: the other phones may show the same thing of theirs, as long as it is up there.
+let dared = null;
+function dareMe(g) {
+  const b = g?.boast, on = b && b.pid !== me.pid && !b.in.includes(me.pid) && g.seats.includes(me.pid) && !party?.h && ['lobby', 'results', 'final'].includes(g.phase), at = on ? g.seats.indexOf(b.pid) : -1, box = $('#dare');
+  if (at < 0) { box.hidden = true; if (!b) dared = null; return; }
+  if (dared === b.id) return; dared = b.id;
+  const mine = feats().find(x => x[0] === b.feat[0]), who = (party.peers || []).map(x => x.data?.p).find(p => p?.pid === b.pid); if (!mine) { box.hidden = true; return; }
+  box.innerHTML = Brag.dare(b, esc(clean(String(who?.name || '')) || T('Player')), Math.round(num(g.cats[at], 0, Art.cats.length - 1, 0)), lookOf(who?.look), mine); box.hidden = false; navigator.vibrate?.(30);
 }
 
 /* ---------- The wardrobe ---------- */

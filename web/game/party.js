@@ -66,7 +66,7 @@ async function stayAwake() {
 }
 function rests() { const small = !Net.tv && !party?.h; document.body.classList.toggle('still', small && (!!party || view === 'round' || since() > 8000)); document.body.classList.toggle('dozing', small && since() > 30000); }
 setInterval(() => { stayAwake(); rests(); }, 2000);
-function leaveParty() { endShow(); Brag.reset(); $('#brag').hidden = true; if (party) { party.room?.leave(); party = null; round = null; forget(); Local.del('joined'); } }
+function leaveParty() { endShow(); Brag.reset(); $('#brag').hidden = $('#dare').hidden = true; if (party) { party.room?.leave(); party = null; round = null; forget(); Local.del('joined'); } }
 // A round of a party is kept, for whoever leaves it and comes back before it ends.
 const forget = () => { if (Local.get('live', null)?.kind !== 'party') Local.del('live'); };
 function lost() { endShow(); party = null; round = null; view = 'lost'; scene('day', 'lobby'); app.innerHTML = `<div class="stack center"><h1>${T('Connection lost')}</h1><p>${T('Open the party again to carry on. Your score is kept on the party screen.')}</p><button class="btn hot" data-go="home">${T('Back to start')}</button></div>`; }
