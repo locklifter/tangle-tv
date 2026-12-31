@@ -6,7 +6,7 @@
   const box = document.createElement('div'), rule = document.createElement('style'), view = document.createElement('div'), said = document.createElement('p'), had = window.Remote?.key;
   box.id = 'eng'; box.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#24414d;color:#fff;overflow:hidden'; view.style.cssText = 'position:absolute;inset:0';
   said.style.cssText = 'position:absolute;left:14px;bottom:calc(14px + env(safe-area-inset-bottom));margin:0;padding:8px 16px;border-radius:14px;background:#24414d;font:700 18px/1.3 Nunito,sans-serif'; rule.textContent = 'body>*:not(#eng){display:none!important}#eng canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}';
-  const tell = q => Store.saves && fetch('health?fps=eng4-' + encodeURIComponent(q)).catch(() => {}); let over = false, live = null, wake = null;
+  const tell = q => Store.saves && fetch('health?fps=eng5-' + encodeURIComponent(q)).catch(() => {}); let over = false, live = null, wake = null;
   function close() { if (over) return; over = true; if (window.Remote) Remote.key = had; try { live?.end(); } catch {} wake?.release?.().catch(() => {}); removeEventListener('visibilitychange', hidden); box.remove(); rule.remove(); document.querySelector('#mixer [data-act=engines]')?.focus({ preventScroll: true }); }
   const hidden = () => { if (document.hidden) close(); }; // figures taken behind another app would be worth nothing
   if (window.Remote) Remote.key = k => { if (k === 'back' || k === 'ok' && said.dataset.end) close(); return 'closed'; }; box.addEventListener('click', () => { if (said.dataset.end) close(); }); addEventListener('visibilitychange', hidden); navigator.wakeLock?.request('screen').then(w => { wake = w; }).catch(() => {});
@@ -61,7 +61,7 @@
   // The picture behind everything covers the whole screen: it is copied as it is, with nothing to mix. The same few lines for the graphics chip in both.
   const copy = (image, spot) => `precision mediump float; uniform sampler2D ${image}; varying highp vec2 ${spot}; void main() { gl_FragColor = vec4(texture2D(${image}, ${spot}).rgb, 1.0); }`;
   const start = {
-    // Phaser: its own tweens, timers and containers; the pom-poms are a SpriteGPULayer, filled once and then moved by the graphics chip alone.
+    // Phaser: its own tweens, timers and containers; the pom-poms are plain images. Its SpriteGPULayer, moved by the graphics chip alone, was there when the TV dropped its graphics, three runs in a row.
     phaser: (k, art, count) => new Promise((ok, no) => {
       const P = window.Phaser, eases = { line: 'Linear', out: 'Cubic.easeOut', sine: 'Sine.easeInOut', sineOut: 'Sine.easeOut' }; let game;
       const build = { create() { try {
@@ -70,7 +70,7 @@
         scene({
           group(p, x, y) { const o = S.add.container(x, y); p?.add(o); return o; }, pic(p, name, x, y, c) { const o = S.add.image(x, y, 'art', name); if (c) o.setTint(c); p?.add(o); return o; }, face: (o, name) => o.setFrame(name), size: (o, w, h) => o.setDisplaySize(w, h), pop: (o, z) => o.setScale(z), squash: (o, z) => { o.scaleY = z; },
           to: (o, props, ms, ease, { loop, back, each } = {}) => S.tweens.add({ targets: o, ...props, duration: ms, ease: eases[ease], yoyo: !!back, repeat: loop ? -1 : 0, onUpdate: each }), wait: (ms, f) => S.time.delayedCall(ms, f),
-          poms(list, ms, pull) { const g = S.add.spriteGPULayer('art', Math.max(1, list.length)); g.gravity = pull; for (const o of list) { const all = { duration: ms, delay: (1 - o.at) * ms, yoyo: false }; g.addMember({ frame: o.name, creationTime: 0, scaleX: o.size, scaleY: o.size, x: { base: o.x, amplitude: o.vx * ms / 1000, ease: 'Linear', ...all }, y: { base: o.y, velocity: o.vy, ease: 'Gravity', ...all }, rotation: { base: o.turn, amplitude: 3, ease: 'Linear', ...all }, alpha: { base: 1, amplitude: -1, ease: 'Quart.easeIn', ...all } }); } },
+          poms(list, ms, pull) { const all = list.map(o => S.add.image(o.x, o.y, 'art', o.name).setScale(o.size)), sec = ms / 1000; let t = 0; S.events.on('update', (_, step) => { t += step; const n = t / ms; for (let i = 0; i < all.length; i++) { const p = all[i], o = list[i], life = (n + o.at) % 1, s = life * sec, f = life * life; p.x = o.x + o.vx * s; p.y = o.y + o.vy * s + pull * s * s / 2; p.rotation = o.turn + life * 3; p.alpha = 1 - f * f; } }); },
         }, k, art.spots, count);
         let ahead = 0; ok({ name: P.VERSION, gl: this.renderer.gl, draw: () => { ahead += 1000 / 60; game.step(performance.now() + ahead, 1000 / 60); }, end: () => game.destroy(true), hook: (a, b) => { game.events.on('prestep', a); game.events.on('postrender', b); } }); } catch (e) { no(e); } } };
       try { game = new P.Game({ type: P.WEBGL, parent: view, width: art.still.width, height: art.still.height, scale: { mode: P.Scale.NONE }, banner: false, audio: { noAudio: true }, input: { keyboard: false, mouse: false, touch: false, gamepad: false }, render: { antialiasGL: false, stencil: false, powerPreference: 'high-performance' }, scene: build }); } catch (e) { no(e); }
