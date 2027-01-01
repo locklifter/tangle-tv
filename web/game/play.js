@@ -38,7 +38,7 @@ const Play = (() => {
 
     /* ---------- Behind ---------- */
     const hung = P().hung();
-    S.back(g => { P().scenery(g, W, H); hung?.paint(g); }, '', undefined, JSON.stringify(['play', document.body.dataset.scene, document.body.dataset.place, W, H, hung?.key]));
+    S.back(g => { P().scenery(g, W, H, undefined, true); hung?.paint(g); }, '', undefined, JSON.stringify(['play', document.body.dataset.scene, document.body.dataset.place, W, H, hung?.key]));
     const garland = S.garland(root, hung);
 
     /* ---------- Companion, board ---------- */

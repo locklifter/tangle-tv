@@ -49,10 +49,10 @@ const Podium = (() => {
   function backs(S, m, at) {
     const { W, H } = S, now = light(), day = now === 'day', hung = P().hung(day ? 0 : 1), by = Knit.next('back'), key = [now, document.body.dataset.place, W, H].join('|');
     const pool = (g, x, y, rx, ry, stops) => { g.save(); g.translate(x, y); g.scale(1, ry / rx); const G = g.createRadialGradient(0, 0, 0, 0, 0, rx); for (const [t, c] of stops) G.addColorStop(t, c); g.fillStyle = G; g.fillRect(-4 * W, -4 * H * rx / ry, 8 * W, 8 * H * rx / ry); g.restore(); };
-    S.back(g => { P().scenery(g, W, H, now); hung?.paint(g); if (!day) pool(g, W * .52, H * .66, W * .75, H * .8, [[.45, '#0c0f3a00'], [1, '#0c0f3a88']]); }, 'lit', by, 'lit|' + key);
+    S.back(g => { P().scenery(g, W, H, now, true); hung?.paint(g); if (!day) pool(g, W * .52, H * .66, W * .75, H * .8, [[.45, '#0c0f3a00'], [1, '#0c0f3a88']]); }, 'lit', by, 'lit|' + key);
     if (!at.lamps.length || Fx.still.matches) return hung;
     S.back(g => {
-      P().scenery(g, W, H, now); P().hung(0)?.paint(g); pool(g, W / 2, H * .66, W * .62, H * .74, day ? [[.2, '#1a0f3a59'], [.72, '#120b33a6'], [1, '#0c0830cc']] : [[.3, '#1a0f3a00'], [.72, '#120b3399'], [1, '#0c0830cc']]);
+      P().scenery(g, W, H, now, true); P().hung(0)?.paint(g); pool(g, W / 2, H * .66, W * .62, H * .74, day ? [[.2, '#1a0f3a59'], [.72, '#120b33a6'], [1, '#0c0830cc']] : [[.3, '#1a0f3a00'], [.72, '#120b3399'], [1, '#0c0830cc']]);
       const many = at.lamps.length > 1, R = Math.max(.74 * W, .6 * H) / 2; for (const x of at.lamps) {
         g.globalAlpha = many ? .7 : 1; pool(g, x, H * .87, W * .46 * (many ? .6 : 1), H * .13, [[0, '#ffd98ab8'], [.45, '#ffb45c66'], [1, '#ff9a4a00']]); pool(g, x, H * .44, W * .3 * (many ? .6 : 1), H * .48, [[0, '#ffd48a80'], [.55, '#ffb06a33'], [1, '#ff9a4a00']]);
         const G = g.createRadialGradient(x, -.06 * H, 0, x, -.06 * H, .97 * H); G.addColorStop(0, '#fff0bcb0'); G.addColorStop(.45, '#ffd88a66'); G.addColorStop(.85, '#ffc06a1a'); G.addColorStop(1, '#ffc06a00'); g.fillStyle = G; const N = 9, [a, b] = many ? [6, 15] : [9, 22]; g.globalAlpha = 1 / N; // a cone with soft sides: one cone over the other
@@ -119,7 +119,8 @@ const Podium = (() => {
       play() { const list = [...d.cats.values()], c = list[Math.floor(Math.random() * list.length)], what = Math.floor(Math.random() * 3); if (what === 0) { c.cat.feel('happy', 1600); c.cat.hop(.12 * c.w); } else if (what === 1) { const s = Math.random() < .5 ? -1 : 1; c.cat.gaze(s, 0); S.after(900, () => c.cat.gaze(-s, 0)); S.after(1800, () => c.cat.gaze(0, 0)); } else { c.cat.feel('happy', 1500); c.cat.clap(1500); } },
       // The real things of the page over the drawn ones: the buttons, and a place for each companion, where a message from its phone flies up.
       page(el) { const put = (e, x, y, w, h) => Object.assign(e.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); el.querySelectorAll(':scope>button').forEach((b, i) => { const r = at.buttons[i]; if (!r) return; put(b, r.x, r.y, r.w, r.h); if (d.buttons[i].on !== b) { d.buttons[i].on = b; d.buttons[i].takes(b); } }); for (const c of d.cats.values()) { const e = el.querySelector(`.perch[data-pid="${c.pid}"]`), [x, y] = c.at(); if (e) put(e, x - c.w / 2, y - c.w * 1.15, c.w, c.w * 1.15); } },
-      show() { document.body.classList.add('drawn'); holder.className = ''; }, close: leave, get crowned() { return [...d.cats.values()].filter(c => c.cat.worn?.visible || c.cat.old?.visible).map(c => c.pid).sort(); }, get late() { return S.painted() - me.was; },
+      show() { document.body.classList.add('drawn'); holder.className = ''; }, close: leave, give() { holder.remove(); return S; }, // the next drawing goes on with its stage
+      get crowned() { return [...d.cats.values()].filter(c => c.cat.worn?.visible || c.cat.old?.visible).map(c => c.pid).sort(); }, get late() { return S.painted() - me.was; },
     };
     function H() { return S.H; } if (!at.ribbons.length) ribbon(-1); me.was = S.painted(); return me;
   }

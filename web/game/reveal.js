@@ -33,7 +33,7 @@ bg.addEventListener('changed', () => show?.again?.()); addEventListener('resize'
 // The count is drawn (count.js); its page stays under the drawing, unseen. When it ends, the drawing stays until the next screen is there, or until the curtain has closed on it.
 function endShow() {
   document.body.classList.remove('counting'); if (!show) return; const s = show; clearTimeout(s.timer); clearInterval(s.notes); show = null;
-  if (s.draw) queueMicrotask(() => (drapes?.shut || Promise.resolve()).then(() => s.draw.close()));
+  if (s.draw) queueMicrotask(() => { if ($('.hall', app)) { leaveStage(); front = s.draw; } else (drapes?.shut || Promise.resolve()).then(() => s.draw.close()); });
 }
 // Parts of the game that only some screens need, each fetched once.
 const parts = {};
@@ -102,8 +102,8 @@ function startShow(players, log, l, done, { kind = 'plain', title, maps, apart =
   const wait = ms => new Promise(ok => setTimeout(ok, ms));
   async function redraw() {
     const mine = ++turn, as = drawnAs = mark(), still = () => show === s && mine === turn; if (s.draw) words = list.map(told); let d = null;
-    try { await drawing(); d = still() ? await Count.open(model(), { still, lost: () => { if (still() && mine < 6) redraw(); } }) : null; } catch (e) { console.warn('count', e); if (still() && ++s.failed < 4) { await wait(400); return still() ? redraw() : undefined; } }
-    if (!still()) return d?.close(); await (drapes?.shut || 0); if (!still()) return d?.close(); const old = s.draw; s.draw = d; if (d) { sync(d); d.show(); } old?.close();
+    try { await drawing(); d = still() ? await Count.open(model(), { still, from: takeStage, lost: () => { if (still() && mine < 6) redraw(); } }) : null; } catch (e) { console.warn('count', e); if (still() && ++s.failed < 4) { await wait(400); return still() ? redraw() : undefined; } }
+    if (!still()) return d?.close(); await (drapes?.shut || 0); if (!still()) return d?.close(); const old = s.draw; s.draw = d; if (d) { sync(d); d.show(); } old?.close(); leaveStage();
   }
   s.again = () => { clearTimeout(s.look); s.look = setTimeout(() => { if (show === s && s.draw && mark() !== drawnAs) app.querySelector('.reveal') && redraw(); }, 200); };
   s.html = () => { queueMicrotask(() => { if (show !== s) return; if (!turn) { redraw().then(() => { if (show === s) { s.up(); const was = s.draw?.S.painted(), took = Math.round(performance.now() - begun); gauge('count', () => `open-${took}_${s.draw ? `${s.draw.clock}_${Knit.chosen()}_` : ''}late-${s.draw ? s.draw.S.painted() - was : 'failed'}`); if (!s.draw) return done(); /* it can't be drawn here: straight to what comes after */ if (s.at === 'tell') later(1500, step); /* unless it was skipped while it got ready */ } }); } else { s.draw?.button(); s.again(); } }); return page(s.at); };

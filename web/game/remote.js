@@ -91,17 +91,18 @@ const Remote = (() => {
   const App = window.TangleApp, can = !!App?.canUpdate();
   let news = { state: '' };
   // The home page says which version this is, nothing more. A button comes only when there is a newer one: the app looks by itself.
-  function version() {
-    if (!App) return '';
-    const now = `<span>${T('Version {0}', App.version())}</span>`, button = text => `<button class="btn line" data-act="app-update">${text}</button>`, { state, percent } = news;
-    if (!can) return now;
-    if (state === 'found') return now + button(T('Update'));
-    if (state === 'loading') return `<span>${T('Downloading: {0}%', percent)}</span>`;
-    if (state === 'installing') return `<span>${T('Tangle closes while it updates. Open it again after.')}</span>`;
-    if (state === 'failed') return `<span>${news.name === 'no' ? T('The update was not installed.') : T('The update did not work.')}</span>${button(T('Try again'))}`;
-    return now;
+  function told() {
+    if (!App) return null;
+    const say = T('Version {0}', App.version()), { state, percent } = news;
+    if (!can) return { say };
+    if (state === 'found') return { say, press: T('Update') };
+    if (state === 'loading') return { say: T('Downloading: {0}%', percent) };
+    if (state === 'installing') return { say: T('Tangle closes while it updates. Open it again after.') };
+    if (state === 'failed') return { say: news.name === 'no' ? T('The update was not installed.') : T('The update did not work.'), press: T('Try again') };
+    return { say };
   }
-  function show(n) { if (n.state === 'unknown' && news.state === 'found') return; const was = document.activeElement?.closest?.('#version'), box = document.getElementById('version'); news = n; if (box) { box.innerHTML = version(); if (was) choose(box.querySelector('button')); settle(); } }
+  const version = () => { const t = told(); return t ? `<span>${t.say}</span>${t.press ? `<button class="btn line" data-act="app-update" data-at="version">${t.press}</button>` : ''}` : ''; }; // the words and the real button; the picture is hall.js
+  function show(n) { if (n.state === 'unknown' && news.state === 'found') return; const was = document.activeElement?.closest?.('#version'), box = document.getElementById('version'); news = n; if (box) { box.innerHTML = version(); if (was) choose(box.querySelector('button')); settle(); drawHome(); } }
   function update() { show({ ...news, state: 'loading', percent: 0 }); App.update(); }
   if (can) setTimeout(() => App.look(), 3000);
   // Before a party the app checks that the website answers. It then answers here, or opens the game from the right place.
@@ -109,6 +110,6 @@ const Remote = (() => {
   const place = then => App?.place ? new Promise(r => { ready = r; setTimeout(r, 8000); App.place(then); }) : null;
   // Some phones cannot find the website, for example with a VPN. The TV's own address works for them.
   const direct = App?.direct && (() => { if (Playing().seats && twice('direct', T('Press OK again. Everyone will scan a new code.'))) return; App.direct(); });
-  return { place, placed: () => ready?.(), direct, key, version, update, news: n => show(n), sleep: quiet => Sound.sleep(quiet) };
+  return { place, placed: () => ready?.(), direct, key, told, version, update, news: n => show(n), sleep: quiet => Sound.sleep(quiet) };
 })();
 if (Remote) { window.Remote = Remote; Remote.news({ state: '' }); } // the front page may already be drawn

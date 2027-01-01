@@ -12,7 +12,6 @@ header nav :is(#sound,#ways button).icon svg.feltic{width:28px!important;height:
 header #sound svg.feltic,#ways svg.feltic{translate:0 -.5px}#ways [data-go=stats] svg.feltic{translate:-.25px -1px}
 header nav .langs.langs{height:42px;min-height:0;min-width:42px;box-sizing:border-box}
 .together .modeicon.feltic{width:30px;height:30px}.soloend .stars{gap:8px}.soloend .stars .star{width:72px;height:72px}.soloend .stars .star:nth-child(2){width:94px;height:94px;margin-bottom:20px}.goal .star{scale:1.2}
-
 /* stops become fluffy felt pads (disc.webp gives fibre and frayed edge), stitched ring, dyed colour */
 .trailmap .knot.knot b{position:relative;isolation:isolate;background:none!important;box-shadow:none!important;width:66px;height:66px;font-size:27px;color:#fff!important;text-shadow:0 2px 0 #0006,0 0 5px #0006;filter:drop-shadow(0 5px 0 var(--e,#6f63a8)) drop-shadow(0 6px 5px #1c103855)}
 .trailmap .knot.knot b::before{content:'';position:absolute;inset:0;z-index:-1;background:url(disc.webp) center/100% 100% var(--c,#a79bd6);background-blend-mode:multiply;-webkit-mask:url(disc.webp) center/100% 100%;mask:url(disc.webp) center/100% 100%}
@@ -29,7 +28,6 @@ header nav .langs.langs{height:42px;min-height:0;min-width:42px;box-sizing:borde
 .trailmap>svg .under{stroke:#a84468!important;stroke-width:19}
 .trailmap>svg path:not(.under){stroke:#ff9db4;stroke-width:14;stroke-dasharray:7 2.5}
 .knot .shut{position:absolute;right:-4px;bottom:-4px;width:25px;height:27px;z-index:2}.knot .shut svg{width:100%;height:100%;display:block}
-
 /* ---------- Batch 3: titles on hanging cloth labels, three ranks of buttons, the TV between rounds ---------- */
 /* every screen title = one cream cloth label, sewn, hung by two threads. Rainbow letters stay reserved for the winner */
 main h1:not(.logo):not(.huge1):not([class*=sp-]),.dressing #closet h2.h2,.page h1.slam.slam{position:relative;z-index:4;width:fit-content!important;max-width:92%;background:url(felt.webp) 0 0/220px #fff4dc!important;background-blend-mode:multiply!important;color:#46308f!important;text-shadow:none!important;-webkit-text-stroke:0;border-radius:.42em!important;padding:.3em .85em .4em!important;line-height:1.05!important;outline:2.5px dashed #e0527f;outline-offset:-7px;box-shadow:0 .14em 0 #c9a876,0 .3em .4em #1b0f4466!important;rotate:-1.2deg}
@@ -37,7 +35,6 @@ body[data-scene=day] main h1:not(.logo):not(.huge1):not([class*=sp-]){color:#1d4
 main h1:not(.logo):not(.huge1):not([class*=sp-])::before,main h1:not(.logo):not(.huge1):not([class*=sp-])::after{content:"";position:absolute;bottom:calc(100% - .16em);width:3px;height:1.1em;border-radius:3px;background:repeating-linear-gradient(#fff3dc 0 4px,#d9b98a 4px 6px)}
 main h1:not(.logo):not(.huge1):not([class*=sp-])::before{left:16%}main h1:not(.logo):not(.huge1):not([class*=sp-])::after{right:16%}
 .tuning h1:not(.logo):not(.huge1):not([class*=sp-]){font-size:2.7em!important;margin:-.25em auto -.2em!important}
-.at-lobby .invite h1:not(.logo):not(.huge1):not([class*=sp-]){font-size:2em!important;margin:-1.05em auto .3em!important}
 .page h1.slam.slam{font-size:2.2em!important}
 @media(max-width:760px){main .stack>h1:not(.logo):not(.huge1):not([class*=sp-]),.house h1:not(.logo):not(.huge1):not([class*=sp-]),.stats h1:not(.logo):not(.huge1):not([class*=sp-]){font-size:36px!important}.waitroom h1:not(.logo):not(.huge1):not([class*=sp-]){font-size:29px!important}.stats h1:not(.logo):not(.huge1):not([class*=sp-]){margin-left:4px!important}}
 .house.home2 h1:not(.logo):not(.huge1):not([class*=sp-]){margin-bottom:10px!important}.stats h1:not(.logo):not(.huge1):not([class*=sp-]){flex:none!important;text-align:center}
@@ -86,11 +83,9 @@ main h1:not(.logo):not(.huge1):not([class*=sp-]){margin-inline:auto!important}
 .stats h1:not(.logo):not(.huge1):not([class*=sp-]){margin-inline:4px auto!important}
 .journey .bar h1:not(.logo):not(.huge1):not([class*=sp-]){font-size:29px!important;white-space:nowrap;padding-inline:.7em!important}
 @media(max-width:359px){main .stack>h1:not(.logo):not(.huge1):not([class*=sp-]),.house h1:not(.logo):not(.huge1):not([class*=sp-]),.stats h1:not(.logo):not(.huge1):not([class*=sp-]){font-size:29px!important}.waitroom h1:not(.logo):not(.huge1):not([class*=sp-]){font-size:24px!important}.journey .bar h1:not(.logo):not(.huge1):not([class*=sp-]){font-size:24px!important}}
-
 @media(max-width:760px){.dressing #closet h2.h2,.dressing #closet .bar h2{flex:none;width:fit-content;margin:4px auto 0 4px;background:url(felt.webp) 0 0/220px #fff4dc;background-blend-mode:multiply;color:#46308f;text-shadow:none;border-radius:.42em;padding:.28em .8em .38em;outline:2.5px dashed #e0527f;outline-offset:-7px;box-shadow:0 .14em 0 #c9a876,0 .3em .4em #1b0f4466;rotate:-1.2deg;font-size:25px}[data-scene=day] .dressing #closet .bar h2{color:#1d434d}}
 /* ---------- Batch 4: the round, the winner's lamp, evening in the other places ---------- */
 /* The clock: a ring of wool around a cloth disc. In the last ten seconds, one big yellow number */
-
 /* The round on the phone: the word in big felt letters, a calm shelf below, whole-cloth buttons */
 @media(max-width:760px){
 body:not(.tvbox) .play .say.say .chip b{font-size:min(35px,calc((100vw - 190px)/var(--long,6)/1.22));width:1.12em;line-height:1;padding:.12em 0 .18em;border-radius:.3em;box-shadow:0 4px 0 #0005,inset 0 0 0 2px #fff6}.play .say.say .chip{gap:4px}
@@ -98,8 +93,6 @@ body:not(.tvbox) .play .say.say .chip b{font-size:min(35px,calc((100vw - 190px)/
 body[data-scene=day] .play .found.found::before{background:linear-gradient(#f3e3c4,#e6cfa6);box-shadow:0 60px 0 #e6cfa6}
 }
 /* The winner's stage: one warm lamp from above, the room stays visible */
-
-
 /* Evening light in the four other places; it is in the pictures (tangle-wool/places.py) */
 body:is([data-place=forest],[data-place=beach],[data-place=chalet],[data-place=space]):is([data-scene=night],[data-scene=party]):not(.counting):not([data-lights]) #room::after{opacity:1;background:radial-gradient(75% 80% at 52% 66%,#0c0f3a1f 45%,#0c0f3a88 100%)}
 body[data-place=beach]:is([data-scene=night],[data-scene=party]):not(.counting):not([data-lights]) #room::after{background:radial-gradient(9% 24% at 75.5% 64%,#ffe9b066,#ffe0a000),radial-gradient(75% 80% at 54% 72%,#14124a14 35%,#0c0f3a94 100%)}

@@ -12,21 +12,18 @@
 /* The count holds still: whatever the word is, plain, golden or long, every part keeps its place */
 @media(min-width:900px) and (min-height:501px){main:has(>.tv:is(.at-tally,.at-reveal)){padding-bottom:0}.tvbox:has(main :is(.at-tally,.at-reveal)){overflow:hidden}}
 /* The crown's ribbon: a band of felt in front, its two ends folded behind it, and air between it and the buttons */
-
 .crownline.crownline.crownline::before,.crownline.crownline.crownline::after{content:'';position:absolute;translate:none;scale:none;width:auto;height:auto}
-
 /* The count's two panels let the fireworks behind them through; what is written there keeps a halo */
 /* Night in the living room is lit by a lamp (the light is in the pictures, lamp.py): no veil over it, only blue corners */
 .firlights{opacity:0;transition:opacity .8s}:is([data-scene=night],[data-scene=party]) .firlights{opacity:1}
 body:not([data-place]):is([data-scene=night],[data-scene=party]):not(.counting):not([data-lights]) #room::after,body[data-place=""]:is([data-scene=night],[data-scene=party]):not(.counting):not([data-lights]) #room::after{opacity:1;background:radial-gradient(75% 80% at 52% 66%,#0c0f3a00 45%,#0c0f3a88 100%)}
 body[data-place=""]:is([data-scene=night],[data-scene=party]):not(.counting):not([data-lights]) #room>.garland{z-index:1}body[data-place=""]:is([data-scene=night],[data-scene=party]) .bulb{opacity:1}
 /* Night panels are a very dark plum with a plain light edge: they stand out from the wall */
-:is(body[data-scene=night],body[data-scene=party]) :is(.panel:not(.head):not(.plan),.tray,.awards li,.missedword.missedword),:is(body[data-scene=night],body[data-scene=party]) .lobbytop.invite.invite :is(.ticket,.plan.panel){background:url(felt.webp) 0 0/256px #30225f;background-blend-mode:multiply;box-shadow:inset 0 0 0 3px #9b86e6,0 8px 0 #1c1240,0 14px 18px #0d062a66}
-:is(body[data-scene=night],body[data-scene=party]) :is(.panel:not(.head):not(.plan),.tray,.awards li,.missedword.missedword)::before,:is(body[data-scene=night],body[data-scene=party]) .lobbytop.invite.invite :is(.ticket,.plan.panel)::before{display:none}
+:is(body[data-scene=night],body[data-scene=party]) :is(.panel:not(.head):not(.plan),.tray,.awards li,.missedword.missedword){background:url(felt.webp) 0 0/256px #30225f;background-blend-mode:multiply;box-shadow:inset 0 0 0 3px #9b86e6,0 8px 0 #1c1240,0 14px 18px #0d062a66}
+:is(body[data-scene=night],body[data-scene=party]) :is(.panel:not(.head):not(.plan),.tray,.awards li,.missedword.missedword)::before{display:none}
 :is(body[data-scene=night],body[data-scene=party]) #tabs{background:url(felt.webp) 0 0/256px #30225f;background-blend-mode:multiply;box-shadow:inset 0 3px 0 #9b86e6,0 -4px 18px #0d062a66}
 /* The phone while the TV counts, and between rounds: the companion on its spool, as at the end of a party */
 .watching .perchspot{margin:auto 0;grid-template-columns:0 1fr 0}.watching .onspool .bigcat{width:min(67vw,34vh);margin-bottom:-28px}.watching .spool{width:min(72vw,33vh)}
 .between .spool .nums>div{min-width:62px}.between .onspool .bigcat{width:min(58vw,29vh)}.lastround{scroll-margin-top:70px}
 @media(max-height:640px) and (orientation:portrait){.watching .onspool .bigcat{width:min(52vw,27vh)}.watching .spool{height:84px}.between .onspool .bigcat{width:min(40vw,20vh)}.between .spool{height:92px}}
-
 @media(max-width:760px),(max-height:500px){:is(body[data-scene=night],body[data-scene=party]).dressing.dressing .drawer{background:url(felt.webp) 0 0/256px #30225f;background-blend-mode:multiply;box-shadow:inset 0 3px 0 #9b86e6,0 -6px 20px #0005}}

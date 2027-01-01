@@ -91,7 +91,7 @@ const Count = (() => {
     try { d = await open(m, { still, apart: S }); if (d) { await d.aside.done(); d.close(); } } catch (e) { console.warn('rehearsal', e); d?.close(); } rehearsing = null; on = false; return `${Math.round(performance.now() - t0)}_longest-${Math.round(longest)}`;
   })();
 
-  async function open(m, { lost, still, apart = null }) { // still(): is this count still wanted? apart: the stage of a rehearsal
+  async function open(m, { lost, still, from, apart = null }) { // still(): is this count still wanted? apart: the stage of a rehearsal
     const clock = { at: performance.now() }, lap = k => { const t = performance.now(); clock[k] = Math.round((clock[k] || 0) + t - clock.at); clock.at = t; }; if (!apart) await rehearsing; lap('wait');
     await Knit.load(); await Knit.need(...files(m)); await document.fonts.ready; if (!still()) return null; lap('load');
     const holder = document.createElement('div'); holder.id = 'stage'; holder.className = 'getting'; if (!apart) document.getElementById('room').after(holder);
@@ -100,7 +100,7 @@ const Count = (() => {
     for (;;) { const p = plans.next(); if (p.done) { places = p.value; break; } if (apart && performance.now() - worked > 5) { await wait(20); if (!still()) return null; worked = performance.now(); } } lap('lay');
 
     /* ---------- The stage and its pieces ---------- */
-    let S = apart; if (!S) try { S = await Knit.open(holder, { lost }); } catch (e) { leave(); throw e; } lap('stage');
+    let S = apart; if (!S) try { S = await Knit.open(holder, { lost, from }); } catch (e) { leave(); throw e; } lap('stage');
     // Between two parts: a rehearsal lets the screen one is looking at have its turn. gone: nobody wants this count any more.
     const aside = apart && S.aside(still), drop = () => { if (aside) aside.close(); else { S.close(); leave(); } }, gone = async () => { if (aside) { aside.leave(); await wait(45); } if (!still()) { drop(); return true; } aside?.enter(); return false; }; if (!still()) { drop(); return null; } aside?.enter(); try {
     const floor = (g, p) => { if (!m.wide) return; const t = p.towers, em = t[0].em, mid = (t[0].x + t.at(-1).x) / 2, w = Math.min(W * .96, (t.length * 10.2 + 1.6) * em), y = Math.round(t[0].y / 4) * 4; g.save(); g.translate(mid, y); g.scale(1, .75 * em / (w / 2)); const G = g.createRadialGradient(0, 0, 0, 0, 0, w / 2); G.addColorStop(0, '#2a163066'); G.addColorStop(.55, '#2a163066'); G.addColorStop(1, '#2a163000'); g.fillStyle = G; g.fillRect(-w / 2, -w / 2, w, w); g.restore(); };
@@ -244,6 +244,7 @@ const Count = (() => {
       shock(ms) { for (const s of spools.values()) for (const c of s.cats) { c.feel('shock', ms); c.jolt(); } }, drum() { if (!quick) S.run(4600, v => { const i = Math.floor(v * 60); crowd.x = (i % 2 ? 1 : -1) * (.5 + i / 18); crowd.y = (i % 4 < 2 ? 1 : -1) * i / 40; }, { ease: 'line', done: () => { crowd.x = crowd.y = 0; } }); },
       goto(p, own) { run?.to(p, own, 1); }, button() { for (const [s, b] of Object.entries(buttons)) b.box.visible = s === at; const e = !apart && app.querySelector('.reveal [data-act=skip]'), r = here.row; if (e) Object.assign(e.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' }); if (e && buttons[at] && buttons[at].on !== e) { buttons[at].on = e; buttons[at].takes(e); } S.draw(); },
       show() { document.body.classList.add('drawn'); holder.className = ''; },
+      give() { me.undo?.forEach(f => f()); leave(); return S; }, // the next drawing goes on with its stage
       close() { me.undo?.forEach(f => f()); drop(); if (!aside && !document.querySelector('#stage')) document.body.classList.remove('drawn'); },
     });
     function dot(tone, c, size) { const w = .5 * size, h = .95 * size; return S.piece('dot|' + tone, [0, -h / 2, w, h], g => { P().shape(g, 0, -h / 2, w, h, .2 * size); if (tone === 'n7') { c = g.createLinearGradient(0, -h / 2, 0, h / 2); ['#ff7d98', '#ffc861', '#5cc78a', '#58aef0', '#a47df0'].forEach((q, i) => c.addColorStop(i / 4, q)); } g.fillStyle = c; g.fill(); }); }

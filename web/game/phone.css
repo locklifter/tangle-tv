@@ -78,9 +78,7 @@
 @media(orientation:landscape){.trailmap.trailmap{height:clamp(170px,calc(100dvh - 330px),340px)}.trailmap .across{display:block}.trailmap .up{display:none}.knot.knot{left:var(--x2);top:var(--y2)}.walker,.walker.left{left:var(--x2);top:var(--y2);translate:-50% -128%;width:78px}}
 @media(prefers-reduced-motion:reduce){.walker{animation:none}}
 @media(orientation:portrait){.journey .panel.next{position:sticky;bottom:86px;z-index:3}}
-
 @media(orientation:portrait){.knot.last[aria-pressed=true]~.walker{translate:-105% 22%}}
-
 /* Eight companions: the cats on one line, the dogs on the next */
 .catpick.catpick{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(min-width:641px){.catpick.catpick{grid-template-columns:repeat(8,minmax(0,1fr))}}
@@ -88,7 +86,7 @@
 #sides{position:fixed;inset:0;pointer-events:none;overflow:hidden}#sides i{position:absolute;top:-2%;height:104%;width:50vh;left:calc(16vw - 50vh);background:url(curtain-day.webp) 100% 50%/auto 100% no-repeat;filter:drop-shadow(0 0 14px #3a2a5566);transition:transform .7s cubic-bezier(.5,0,.3,1)}#sides i.r{left:auto;right:calc(16vw - 50vh);rotate:y 180deg}
 #sides u{position:absolute;left:0;right:0;top:-6.300vh;height:17vh;background:url(curtain-day.webp) 50% 40%/auto 115vh;-webkit-mask:radial-gradient(ellipse 6.500vw 7.400vh at 6.250vw 9.600vh,#000 98%,#0000) 0 0/12.500vw 100%,linear-gradient(#000 0 0) 0 0/100% 10.400vh no-repeat;mask:radial-gradient(ellipse 6.500vw 7.400vh at 6.250vw 9.600vh,#000 98%,#0000) 0 0/12.500vw 100%,linear-gradient(#000 0 0) 0 0/100% 10.400vh no-repeat;filter:brightness(.94);transition:transform .6s ease-in}
 #sides.open :is(i,i.r){transform:translateX(-105%)}#sides.open u{transform:translateY(-110%)}:is([data-scene=night],[data-scene=party]) #sides :is(i,u){background-image:url(curtain-night.webp)}
-#app:has(.at-count){position:relative;z-index:1}.banner.banner{padding:.7em 2.4em .9em;text-align:center;z-index:3;margin:0 0 -1em}.banner b{display:block;font:400 2.300em/1 var(--round)}.banner small{display:block;font-weight:800;font-size:1.150em;line-height:1;margin-top:.45em;color:var(--soft)}
+.banner.banner{padding:.7em 2.4em .9em;text-align:center;z-index:3;margin:0 0 -1em}.banner b{display:block;font:400 2.300em/1 var(--round)}.banner small{display:block;font-weight:800;font-size:1.150em;line-height:1;margin-top:.45em;color:var(--soft)}
 @media(max-width:760px){.banner.banner{margin:0;padding:12px 22px 15px}.banner b{font-size:27px}.banner small{font-size:15px}#sides i{width:40vh;left:calc(9vw - 40vh)}#sides i.r{left:auto;right:calc(9vw - 40vh)}}
 /* 17. Party options: three cards and a line of wheels */
 .at-lobby.tuning{display:grid;justify-items:center;align-content:start;gap:1.100em}.tuning h1{font-size:2.800em;margin:0;text-align:center}.gamecards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.500em;width:100%}
@@ -101,7 +99,7 @@
 .tuning.full .gamecards button{height:9em;align-content:center}.tuning.full .troupe{height:4.600em;overflow:visible}.tuning.full .troupe .cat{width:4em}.tuning.full .gamecards button:nth-child(2) .cat{width:3.600em}.tuning.full{gap:.9em}.tuning.full .gamecards small{display:none}
 @media(max-width:760px){.tuning h1{font-size:30px}.tuning .gamecards{gap:10px}.gamecards.gamecards button{height:auto;min-height:118px;border-radius:22px;padding:10px 4px 14px;align-content:end}.tuning .troupe{height:52px}.tuning .gamecards .cat.cat{width:40px;margin:0 -7px}.gamecards button:nth-child(2) .cat:nth-of-type(n+3),.troupe em{display:none}.gamecards.gamecards b{font-size:16px}.gamecards small{font-size:12px}.panel.wheels.wheels{grid-template-columns:repeat(2,minmax(0,1fr));padding:14px;gap:14px 10px}.wheel b{font-size:18px}.wheel small{font-size:14px}.wheel button{width:38px;height:44px}.tuning>.bar{grid-template-columns:1fr 1fr}.tuning>.bar .huge{grid-column:1/-1;grid-row:1;min-width:0}}
 @media(orientation:portrait){#sides u{-webkit-mask:radial-gradient(ellipse 10.500vw 6vh at 10vw 9.600vh,#000 98%,#0000) 0 0/20vw 100%,linear-gradient(#000 0 0) 0 0/100% 10.400vh no-repeat;mask:radial-gradient(ellipse 10.500vw 6vh at 10vw 9.600vh,#000 98%,#0000) 0 0/20vw 100%,linear-gradient(#000 0 0) 0 0/100% 10.400vh no-repeat;top:-8vh}}
-.at-count .countball{width:min(41vh,70vw)}.tuning.full .troupe em{margin-bottom:.5em;font-size:1.400em}@media(max-width:760px){.at-count .countball{width:min(46vh,66vw)}}
+.tuning.full .troupe em{margin-bottom:.5em;font-size:1.400em}
 /* 18. The end of a solo game: the companion on its spool, under the stars */
 .soloend{min-height:0;max-width:440px;gap:9px}.soloend .stars{display:flex;justify-content:center;align-items:end;margin:-6px 0 -34px;position:relative;z-index:3}.soloend .stars .star{filter:drop-shadow(0 4px 0 #0002)}.soloend .stars .star:nth-child(1){rotate:-10deg}.soloend .stars .star:nth-child(3){rotate:10deg}
 .soloend .onspool .bigcat{width:min(46vw,24vh,200px)}.soloend .verdict.verdict.verdict{margin:0;background:#24515c;color:#fff;border-radius:20px;padding:8px 18px 10px;font:400 17px/1.15 var(--round);text-shadow:none!important;width:fit-content}.soloend .verdict i{font-style:normal;color:#ffd75e}
@@ -109,7 +107,6 @@
 .tiles.tiles{display:flex;justify-content:center;gap:var(--gap);--gap:4px;--w:#fff;width:100%;container-type:inline-size}.tiles u{text-decoration:none;flex:0 1 38px;min-width:0;aspect-ratio:6/7;border-radius:28%;display:grid;place-items:center;font:400 min(26px,calc((100cqw - (var(--n) - 1)*var(--gap))/var(--n)*.86))/1 var(--round);background:color-mix(in oklab,var(--w) 72%,#fff);color:#24414d;box-shadow:0 .18em 0 color-mix(in oklab,var(--w) 65%,#8d7f63)}.lost .tiles u{flex-basis:30px;font-size:min(21px,calc((100cqw - (var(--n) - 1)*var(--gap))/var(--n)*.86));--w:#fff!important}
 .tiles.n4{--w:#4fc78f}.tiles.n5{--w:#43b4ea}.tiles.n6{--w:#a17cf2}.best .n7 u:nth-child(6n+1){--w:#ff6f8e}.best .n7 u:nth-child(6n+2){--w:#ffae42}.best .n7 u:nth-child(6n+3){--w:#ffe066}.best .n7 u:nth-child(6n+4){--w:#4fc78f}.best .n7 u:nth-child(6n+5){--w:#43b4ea}.best .n7 u:nth-child(6n){--w:#a17cf2}
 .again{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:11px;width:100%;margin-top:5px}.again .hot{font:400 25px/1.1 var(--round);padding:14px 8px 17px;border-radius:24px}.again .line{display:grid;place-items:center;min-width:58px;padding:8px 12px 10px;line-height:1.1}.again .modeicon{width:30px;height:30px}.boardsum{text-align:center;font-weight:800;margin:22px auto 4px!important;max-width:26em;text-wrap:balance}
-
 .tvbox .soloend{min-height:0}
 /* 19. Settings: a sheet that rises from the bottom of the phone */
 #mixer h2,#mixer h3{margin:0;font:400 19px/1.2 var(--round)}#mixer h2{font-size:29px;text-align:center}.tvbox #mixer :is(h2,h3){display:none}#mixer .seg .modeicon{width:26px;height:26px}
@@ -134,8 +131,6 @@
 .named{position:absolute;left:20px;right:20px;top:46px}.named span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.named.named input{width:100%;box-sizing:border-box;height:58px;text-align:center;font:400 27px/1 var(--round);border-radius:18px;background:#fffaf0;color:#24515c;border:4px solid #24515c;box-shadow:0 5px 0 #0002;padding:0 8px 3px}
 .joining .catpick button{background:url(felt.webp) 0 0/200px var(--cream);background-blend-mode:multiply;box-shadow:0 4px 0 var(--lip);border:0;padding:6px 4px}.joining .catpick [aria-pressed=true]{background-color:#ffd75e;box-shadow:0 0 0 4px var(--ink)}.joining .field:has(.catpick){font-size:0;gap:0}.joining .hot{font:400 29px/1.1 var(--round);padding:15px 8px 19px;border-radius:26px}.joining #joinsay{margin:0;text-align:center;font-weight:800}.joining #joinsay:empty{display:none}
 @media(max-width:760px){.joining .catpick.catpick{grid-template-columns:repeat(4,minmax(0,1fr));gap:9px 8px}.joining .catpick .cat{max-width:50px}}main:has(>.joining){overflow-x:clip}
-
 .joining .roomcode span:nth-child(1){--k:#d9604c}.joining .roomcode span:nth-child(2){--k:#c9851c}.joining .roomcode span:nth-child(3){--k:#36947a}.joining .roomcode span:nth-child(4){--k:#7468c9}.joining .roomcode span{rotate:none}.tiles u{text-transform:uppercase}.soloend.soloend{width:100%}
 @media(max-height:760px) and (max-width:760px) and (orientation:portrait){.joining{gap:9px;min-height:calc(100dvh - 84px)}.joining .catpick.catpick{grid-template-columns:repeat(8,minmax(0,1fr));gap:6px 5px}.joining .catpick button{padding:5px 1px;border-radius:12px}.chooser .onspool .bigcat{width:min(46vw,23vh)}.soloend .onspool .bigcat{width:min(40vw,20vh)}.joining .hot{font-size:25px;padding:11px 8px 15px}}
 @media(max-height:600px) and (max-width:760px) and (orientation:portrait){.joining h1{font-size:25px}.joining .roomcode span{width:44px;height:46px;font-size:28px;border-radius:14px}.chooser .spool{height:108px}.chooser .side{bottom:60px}.named{top:40px}.named.named input{height:50px;font-size:23px}.soloend .stars{margin-top:-14px}.soloend .picks{padding-block:9px 10px}}
-

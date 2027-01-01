@@ -1,38 +1,14 @@
 /* The front pages and waiting rooms, and the end of a party. */
 /* ---------- The big screens and the phone's two main pages, laid out as one picture each (batch 1 of the designer's tour) ---------- */
 /* Someone who is there: a green label with a tick, easy to read on the rug. */
-.at-lobby .seat .n:not(:empty){font:800 .98em/1.15 Nunito,sans-serif;-webkit-text-stroke:0;min-height:0;margin-top:.3em;padding:.2em .8em .26em;border-radius:1em;background:#fffaf0;color:#24515c;box-shadow:0 .16em 0 #0003;position:relative;z-index:3}
-.at-lobby .seat.ready .n{background:#1f8a5b;color:#fff;box-shadow:0 .16em 0 #14633f}.at-lobby .seat.ready .n::before{content:'';display:inline-block;width:.62em;height:.32em;margin:0 .45em .22em 0;border:solid #fff;border-width:0 0 .19em .19em;rotate:-45deg}
 .roomcode span{display:inline-block}
 @media(min-width:761px){
   main:has(>.tv:is(.at-lobby,.at-results,.at-final,.at-tally,.at-reveal)){max-width:none}.tv.at-final{max-width:1240px;margin-inline:auto}
   /* The waiting room: one card to join the party, one to set it and start it. Each button sits with what it is about, none over the room. */
-  .lobbytop.invite{width:100%;max-width:69em;margin:.9em auto 0;grid-template-columns:minmax(0,1fr) 21.5em;gap:1.3em;align-items:stretch}
-  .invite.invite :is(.ticket,.plan.panel){position:relative;box-sizing:border-box;border-radius:1.9em;background:url(felt.webp) 0 0/256px var(--cream);background-blend-mode:multiply;box-shadow:inset 0 0 0 .22em var(--rim),0 .5em 0 var(--lip),0 1em 1.6em #3a2a5540;color:var(--ink)}
-  .invite.invite :is(.ticket,.plan.panel)::before{content:'';display:block;position:absolute;inset:.6em;border:2.5px dashed var(--seam,#e58a78);border-radius:1.4em;pointer-events:none;opacity:1}.invite .plan.panel::after{display:none}
-  .invite .ticket{gap:1.6em;justify-content:center;padding:1.9em 1.9em 1.8em 2.2em}.invite .qr{width:13em;border-radius:1.1em;box-shadow:0 0 0 .3em #63b9a0,0 .45em 0 .26em #3c8f79}
-  .invite .ticket>div:last-child{flex:1;text-align:center;min-width:19em;container-type:normal}.at-lobby .invite h1{line-height:1.05;text-shadow:none;color:var(--ink)}.at-lobby .lobbytop.invite .ticket h1:not(.logo):not(.huge1):not([class*=sp-]){margin-top:-1.55em!important}
-  .tv .invite .ticket p{background:none;color:var(--ink)!important;margin:.15em auto .1em;padding:0;max-width:none;white-space:nowrap}.at-lobby .invite .ticket .soft{font-size:.98em}
-  .invite .aid{justify-content:center;gap:.6em;margin-top:.75em}
-  .at-lobby .lobbytop .roomcode{display:flex;justify-content:center;gap:.16em;letter-spacing:0;font-size:3.3em;-webkit-text-stroke:0;text-shadow:0 .04em 0 #0003;margin:.16em 0 .2em}
-  .lobbytop .roomcode span{width:1.32em;height:1.4em;display:grid;place-items:center;line-height:1;color:#fff;border-radius:.36em;background:url(felt.webp) 0 0/200px var(--k);background-blend-mode:multiply;box-shadow:inset 0 0 0 .055em #ffffff70,0 .12em 0 color-mix(in oklab,var(--k),#000 26%);rotate:var(--r)}
   .roomcode span:nth-child(1){--k:#d9604c;--r:-4deg}.roomcode span:nth-child(2){--k:#c9851c;--r:2deg}.roomcode span:nth-child(3){--k:#36947a;--r:-2deg}.roomcode span:nth-child(4){--k:#7468c9;--r:4deg}
-  .invite .plan.panel{display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;gap:.6em;padding:1.75em 1.8em 1.7em;font-size:1em}.invite .plan h3{display:none}
-  .tv.at-lobby .invite .plan ul{display:grid;grid-template-columns:auto auto;justify-content:space-between;gap:.6em 1em}.invite .plan li:nth-child(n+5){grid-column:1/-1}.invite .plan li{display:flex;align-items:center;gap:.6em;background:none;box-shadow:none;padding:0;font:800 1.08em/1.15 Nunito,sans-serif;max-width:14em}.invite .plan li::before{content:'';flex:none;width:.72em;height:.72em;border-radius:.26em;background:var(--k);box-shadow:0 .14em 0 color-mix(in oklab,var(--k),#000 24%)}
-  .invite .plan li:nth-child(5n+1){--k:#7468c9}.invite .plan li:nth-child(5n+2){--k:#e0a032}.invite .plan li:nth-child(5n+3){--k:#3fa587;--ball:url(ball-green.webp)}.invite .plan li:nth-child(5n+4){--k:#4b97cc}.invite .plan li:nth-child(5n+5){--k:#d9604c}
-  .invite .duo{flex-wrap:nowrap;gap:.6em}.tv.at-lobby .invite .btn.line.line{white-space:nowrap;margin:0;min-height:0;font-size:1.1em;padding:.46em 1.2em .6em}.tv.at-lobby .invite .duo .btn.line.line{flex:1 1 auto;font-size:1.04em;padding-inline:.78em}
-  .tv.at-lobby .invite .plan>.btn.hot.huge.huge{width:100%;margin:0;white-space:nowrap;font-size:1.55em!important;padding:.48em .4em .66em!important}
-  .at-lobby .couch.couch{gap:1.6em;margin-top:1em}.at-lobby .couch.couch:has(>.seat:nth-child(6)){gap:.3em}
 }
 @media(min-width:761px) and (min-height:501px){
   /* The round: the board in the middle, as large as the screen lets it be, the players on both sides */
-  
-  
-  
-  
-  
-  
-  
   /* Between two rounds */
   .wrapup.page{grid-template-columns:min(40vh,24vw) minmax(0,1.35fr) minmax(0,1fr);grid-template-rows:auto auto auto;gap:1.1em 1.6em;max-width:68em;align-items:stretch}
   .page>.missedbox,.page>.stack{display:contents}
@@ -66,28 +42,19 @@
 .tray{align-self:stretch;margin:8px -14px -36px;padding:20px 12px calc(26px + env(safe-area-inset-bottom));position:relative;border-radius:32px 32px 0 0;background:url(felt.webp) 0 0/256px var(--cream);background-blend-mode:multiply;color:var(--ink);box-shadow:inset 0 4px 0 var(--rim),0 -6px 20px #3a2a5533}.tray::before{content:'';position:absolute;inset:10px 10px 0;border:2.5px dashed var(--seam,#e58a78);border-bottom:0;border-radius:24px 24px 0 0;pointer-events:none}
 .tray .reactname{background:none;color:var(--ink)!important;text-shadow:none!important;font:400 19px/1 var(--round);margin:0 0 13px!important;padding:0}.tray .react button{background:var(--tint);box-shadow:0 5px 0 var(--tintlip)}
 .waitroom .leave{display:none} /* the arrow at the top does it */
-@media(min-width:761px){.tuning~.couch,.at-lobby .tv:has(.tuning) .couch,.tv.at-lobby:has(.tuning) .couch{font-size:.84em}}
+@media(min-width:761px){.tuning~.couch{font-size:.84em}}
 @media(max-width:760px) and (max-height:620px){.home .welcome{width:min(30vw,17vh)}.home .way{padding:7px 8px 9px;gap:.45em;font-size:13px}.home .way .modeicon{width:25px;height:25px}}
 @media(max-width:760px) and (max-height:640px){.waitroom{gap:7px}.waitroom h1{font-size:25px}.waitroom>p{font-size:15px}.onrug .bigcat{width:min(48vw,24vh)}.onrug::after{width:min(54vw,27vh)}.waitroom>.hot{font-size:19px;padding:11px 8px 14px}.tray{padding-top:17px}.tray .reactname{font-size:16px;margin-bottom:8px!important}}
-
-@media(max-width:760px),(max-height:500px){.at-lobby .seat .n:not(:empty){white-space:nowrap;font-size:11.5px;padding:.2em .55em .26em}.at-lobby .seat.ready .n::before{margin-right:.3em}.at-lobby .couch{margin-top:14px}.at-reveal .row{margin-top:10px}}
+@media(max-width:760px),(max-height:500px){.at-reveal .row{margin-top:10px}}
 /* ---------- Batch 2 of the designer's tour ---------- */
 /* The TV's front page: the household waits for its party */
-.home.den{--u:min(100vw/960,100vh/540);position:fixed;left:50%;top:50%;width:calc(960*var(--u));height:calc(540*var(--u));translate:-50% -50%;margin:0!important;display:block}
-.den .logo{position:absolute;left:50%;top:calc(20*var(--u));translate:-50% 0;width:calc(560*var(--u));max-width:none;margin:0}
-.den .say{position:absolute;left:0;right:0;top:calc(198*var(--u));margin:0;text-align:center;font:800 calc(18*var(--u))/1 Nunito,sans-serif}
-.den .fam{position:absolute;left:0;right:0;bottom:calc(84*var(--u));display:flex;justify-content:center;align-items:flex-end;gap:calc(14*var(--u))}.den .fam div{text-align:center;width:calc(146*var(--u));position:relative}.den .fam .cat{width:100%;height:auto;overflow:visible;display:block;margin:0 auto calc(-10*var(--u))}.den .fam .first{width:calc(178*var(--u))}.den .fam b{position:relative;display:inline-block;background:#24515c;color:#fff;border-radius:.8em;padding:.15em .8em .25em;font:800 calc(16*var(--u))/1.2 Nunito,sans-serif;text-shadow:none}
-.den .go{position:absolute;left:0;right:0;bottom:calc(20*var(--u));display:flex;justify-content:center;align-items:center;gap:calc(16*var(--u))}.den .go .btn{font-size:calc(17*var(--u));min-height:0}.tvbox .den .go .btn.huge.huge.huge{font:400 calc(25*var(--u))/1.2 var(--round)!important;box-sizing:border-box;height:calc(58*var(--u));padding:0 1.4em .15em!important}
 #ways{display:none}.athome #ways{display:contents}#ways [data-act=family]{margin-right:4px}#ways [hidden]{display:none}
-.den .version{position:absolute;left:calc(28*var(--u));margin:0}
 /* The end of a party: the winner fills the screen */
 @media(min-width:761px) and (min-height:501px){
   .tv.at-final:has(.finale){min-height:70vh}
   .finale.finale.finale{--u:min(100vw/960,100vh/540);position:fixed;left:50%;top:50%;width:calc(960*var(--u));height:calc(540*var(--u));translate:-50% -50%;margin:0;display:block;font-size:calc(15*var(--u))}
   .finale>.crownline.crownline{position:absolute;left:50%;bottom:calc(62*var(--u));translate:-50% 0;margin:0!important;font-size:calc(15.5*var(--u));min-height:0;z-index:6;width:max-content;max-width:calc(560*var(--u))}
-  
   .finale.finale>.row{position:absolute;left:0;right:0;bottom:calc(16*var(--u));justify-content:center;margin:0;gap:calc(14*var(--u))}.finale>.row .btn{font-size:calc(16*var(--u));min-height:0}
-  
   /* The count: the word stands on a felt stage */
 }
 /* The phone at the end of a game: your own podium */
@@ -99,7 +66,6 @@
 .endpage{min-height:calc(100dvh - 100px)}.endpage>h1{font-size:clamp(29px,10vw,42px)}.endpage>p{max-width:22em;text-wrap:balance}.endpage .perchspot{grid-template-columns:66px minmax(0,1fr) 66px;margin-bottom:10px}.endpage+.lastround{margin-top:58px!important}.endpage:has(+.lastround) .tray{border-radius:32px}.endpage:has(+.lastround) .tray::before{bottom:10px;border-bottom:2.5px dashed var(--seam,#e58a78);border-radius:24px}
 @media(max-width:360px){.nums{gap:5px}.nums>div{padding-inline:8px;min-width:40px}.nums b{font-size:22px}.nums .coin b{font-size:19px}}
 @media(max-width:760px) and (max-height:640px){.onspool .bigcat{width:min(46vw,23vh)}}
-
 /* Statistics on the phone: the good news first */
 @media(max-width:760px){
   .stats .head.panel{color:#fff;background:url(felt.webp) 0 0/256px #348a75;background-blend-mode:multiply;box-shadow:inset 0 0 0 4px #ffffff66,0 8px 0 #256655,0 16px 22px #3a2a5540;border-radius:30px;padding:18px 18px 20px}.stats .head.panel::before{border-color:#ffffff80}
@@ -115,5 +81,3 @@
 @media(max-height:620px){.stack:has(>.dayprize){gap:10px}.stack:has(>.dayprize)>.bigcat{width:88px;height:88px;margin:0 auto}.stack:has(>.dayprize)>.bigcat .cat{width:100%;height:100%}.dayprize .woolbutton{display:none}.dayprize p{margin-bottom:6px}}
 @media(min-width:1321px){body:not(.tabbed).hosting:has(.tv) header{padding-right:calc(max(3vw,16px) - 9px)}}
 @media(max-height:620px) and (min-width:761px){.tvbox main:has(>.tv:is(.at-results,.at-lobby)){padding-bottom:0}.tvbox .tv:is(.at-results,.at-lobby)>:last-child{margin-bottom:0}.tvbox .tv.at-results .couch{padding-bottom:0}}
-.den .version{display:grid;justify-items:start;gap:4px;max-width:calc(164*var(--u));top:calc(12*var(--u));min-height:0;font-size:14px;text-align:left}.den .version span{padding:.2em .7em .25em;border-radius:.8em;background:color-mix(in srgb,var(--halo) 86%,transparent);color:var(--fg);line-height:1.25}.tvbox .den .version .btn.line.line{font-size:14px;min-height:0;padding:5px 14px 7px}
-

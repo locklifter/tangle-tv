@@ -7,21 +7,24 @@ const records = () => Store.all().map(fix);
 const dailyDone = () => records().find(r => r.kind === 'daily' && r.day === today() && langOf(r) === lang);
 let demo = 0;
 // The TV's front page: those who play at home, the best of the week in the middle with the crown they wear. Three cats wait there until somebody has played.
-const den = () => {
+const denSeats = () => {
   const who = Local.get('den', null), list = Array.isArray(who) && who.length ? who.slice(0, 5) : [{ cat: 0 }, { cat: 17 }, { cat: 16 }], at = [2, 1, 3, 0, 4].filter(k => list.length > 4 || (list.length > 3 ? k < 4 : list.length > 2 ? k > 0 && k < 4 : list.length > 1 ? k === 1 || k === 2 : k === 2)), row = [];
-  list.forEach((p, i) => { row[at[i]] = `<div class="${i ? '' : 'first'}">${Art.cat(Math.min(Art.cats.length - 1, Math.max(0, p.cat | 0)), i % 2 ? 'idle' : 'happy', p.name ? Core.winsInARow(tables(), p.name) : 0, lookOf(p.look))}${p.name ? `<b>${esc(p.name)}</b>` : ''}</div>`; });
-  return row.join('');
+  list.forEach((p, i) => { row[at[i]] = { pid: 'den' + i, name: p.name || '', cat: Math.min(Art.cats.length - 1, Math.max(0, p.cat | 0)), look: lookOf(p.look), wins: p.name ? Core.winsInARow(tables(), p.name) : 0, mood: i % 2 ? 'idle' : 'happy', first: !i, side: 0, ink: '#24515c' }; });
+  return row.filter(Boolean);
 };
 // The household and the statistics are two icons in the header of the TV's front page, beside the language and the settings.
 function tops() {
   if (!$('#ways')) $('header nav').insertAdjacentHTML('afterbegin', `<span id="ways"><button class="icon" data-act="family">${Art.icon('house')}</button><button class="icon" data-go="stats">${Art.icon('bars')}</button></span>`);
   const [house, bars] = $('#ways').children; house.hidden = !Store.saves; house.ariaLabel = T('The household'); bars.ariaLabel = T('Statistics');
 }
+const denButtons = (hosting = Local.get('host', null)) => hosting && Date.now() - hosting.saved < 7200e3 ? [['resume', T('Resume {0}', hosting.code.toUpperCase())], ['host', T('New party')]] : [['host', T('Start a party')]], denSay = () => T('Phones out! Everyone plays on their own.');
+const homeOf = () => ({ kind: 'home', seats: denSeats(), say: denSay(), buttons: denButtons().map(b => b[1]), version: window.Remote?.told() });
+function drawHome() { const box = view === 'home' && $('.hall.den'); if (box) drawHall(homeOf()); }
 async function denFresh() {
   if (!Store.saves) return;
   try {
     const d = await Store.family(Date.now() - 7 * 864e5, today(), lang), list = d.players.filter(p => p.name).sort((a, b) => (b.week || 0) - (a.week || 0) || (b.words || 0) - (a.words || 0)).slice(0, 5).map(p => ({ name: String(p.name).slice(0, 14), cat: p.cat | 0, look: p.look || [] }));
-    if (JSON.stringify(list) === JSON.stringify(Local.get('den', null))) return; Local.set('den', list); const box = view === 'home' && $('.den .fam'); if (box) box.innerHTML = den();
+    if (JSON.stringify(list) === JSON.stringify(Local.get('den', null))) return; Local.set('den', list); drawHome();
   } catch {}
 }
 function home() {
@@ -36,9 +39,8 @@ function home() {
   const alone = (act, icon, name, say) => `<button data-act="${act}">${icon}<b>${name}</b><small>${say}</small></button>`;
   const perch = `<div class="perch"><div class="onboard">${Art.cat(0, 'idle')}${Art.cat(17, 'sleep')}</div>${board(hero, 4, [0, 5, 2, 7, 10, 15])}<svg class="heroball" viewBox="-9 -8.5 117 117" aria-hidden="true">${Art.ball()}</svg></div>`;
   if (Net.tv) {
-    app.innerHTML = `<div class="home den"><h1 class="logo" aria-label="Tangle">${Art.logo()}</h1><p class="say">${T('Phones out! Everyone plays on their own.')}</p><div class="fam">${den()}</div>
-      <div class="go">${resume ? `<button class="btn hot huge" data-act="resume">${T('Resume {0}', hosting.code.toUpperCase())}</button><button class="btn line huge" data-act="host">${T('New party')}</button>` : hostB('hot huge')}</div><div class="version" id="version">${window.Remote?.version() || ''}</div></div>`;
-    tops(); clearInterval(demo); return denFresh();
+    hallPage(() => { app.innerHTML = `<div class="hall den home"><h1 class="logo">Tangle</h1><p>${denSay()}</p>${denButtons().map(([act, text], i) => `<button class="btn ${i ? 'line' : 'hot'} huge" data-act="${act}" data-at="b${i}">${text}</button>`).join('')}<div id="version">${window.Remote?.version() || ''}</div></div>`; tops(); }, homeOf);
+    clearInterval(demo); return denFresh();
   }
   app.innerHTML = `<div class="home ${fresh ? 'fresh' : ''}"><div class="stack intro"><div class="hero"><h1 class="logo" aria-label="Tangle">${Art.logo()}</h1>${small ? '' : `<div class="bigcat">${Art.cat(me.cat, 'happy', 0, me.look)}</div>`}</div>
     <p class="lead">${small ? T('Join touching letters to make words.') : T('Swipe the yarn through touching letters to make words. Put the board on the TV and everyone plays from their phone.')}</p>

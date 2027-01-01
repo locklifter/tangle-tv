@@ -33,8 +33,6 @@ function newRound(h) {
    The host screen's object has h (the game); a player's has p (their name and words).
    The host alone decides phases and scores. Players may only ask it to move on. */
 const codeChars = 'bcdfghjklmnpqrstvwxz';
-// About how many ems the code takes on the big screen, so that wide letters shrink instead of sliding under the settings.
-const codeWide = c => [...c.toUpperCase()].reduce((n, x) => n + ('WM'.includes(x) ? 1.15 : .84), .1).toFixed(2);
 const newCode = () => Array.from({ length: 4 }, () => codeChars[Math.floor(Math.random() * codeChars.length)]).join('');
 async function connect(p) {
   party = p;

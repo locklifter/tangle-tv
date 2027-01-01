@@ -1,7 +1,8 @@
 // A round on the big screen, drawn by knit.js: the board, the clock, the companions on both sides, the pennant of a wool fight and the scarf of a table
 // that plays together. bigscreen.js tells what happens, troupe.js shows what the companions do. Everything has its place from `layout`, in page units.
-//   Table.open(m, { lost, still })   m: { letters, size, gold, title, left and right: the companions, fight, coop: { lives, goal, have, parts }, says: all that may be said, small: what is written under the names, gone: of someone who left }
-//   Table.prepare(m, still)          paints most of it while the count before the round is looked at
+//   Table.open(m, { lost, still })   m: { letters, size, gold, title, left and right: the companions, fight, coop: { lives, goal, have, parts }, says: all that may be said, small: what is written under the names, gone: of someone who left, end: { says: what may be said at the end, small: the line under it } }
+//   Table.prepare(m, still, S)       paints most of it on the stage of the count before the round, while that is looked at
+// When its time is over the board gives way to a few words (finish); the companions stay where they are.
 const Table = (() => {
   const P = () => Knit.paint, quick = Fx.still, everyone = m => [...m.left, ...m.right];
   const files = m => [...new Set(['felt', 'ball-pink', 'ball-gold', 'ball-coral', ...P().sceneryFiles(), ...Troupe.files(everyone(m)), ...Knit.sheetsIn(Art.tray(m.size) + Art.tile(0, 0, 0) + Art.glyph('A', 0, 0) + Art.ball() + everyone(m).map(s => Art.head(s.cat, 'happy', s.look)).join('') + [...Fight.tricks, ...Fight.helps, 'shield'].map(Art.power).join(''))])];
@@ -29,7 +30,7 @@ const Table = (() => {
   /* ---------- Everything that stands there ---------- */
   function build(S, m, at) {
     const { W, H } = S, { k } = at, root = S.root.box, F = (s, w) => P().font(s, w), day = Knit.day(), hung = P().hung(), by = Knit.next('back'), key = JSON.stringify(['play', document.body.dataset.scene, document.body.dataset.place, W, H, hung?.key]);
-    const room = g => { P().scenery(g, W, H); hung?.paint(g); }; S.back(room, '', by, key);
+    const room = g => { P().scenery(g, W, H, undefined, true); hung?.paint(g); }; S.back(room, '', by, key);
     S.back(g => { room(g); const G = g.createRadialGradient(0, 0, 0, 0, 0, 1); G.addColorStop(.25, '#1b0f3a00'); G.addColorStop(1, '#1b0f3ad9'); g.save(); g.translate(W / 2, H * .45); g.scale(W * .707, H * .778); g.fillStyle = G; g.fillRect(-2, -2, 4, 4); g.restore(); }, 'late', by, 'late' + key); // the last seconds: the room goes dark around the board
     const garland = S.garland(root, hung), sky = S.group(root), signs = S.group(root), clock = S.group(root), slab = S.group(root, S.snap(at.board.x + at.board.w / 2), S.snap(at.board.y + at.board.w / 2)), desk = S.group(root), low = S.group(root), crowd = S.group(root), air = S.group(root), over = S.group(root);
     const t = at.title, label = (name, text, look) => { const size = Math.min(t.size, t.size * t.room / (P().measure(text, F(t.size)) + 1.7 * t.size)), w = P().measure(text, F(size)) + 4 * size, top = Math.max(t.hang, 2 * size); return S.piece(`sign|${name}|${text}|${size.toFixed(1)}`, [-w / 2, -top - size, w, top + 3.2 * size], g => P().title(g, text, 0, 0, size, top, look)); };
@@ -86,28 +87,32 @@ const Table = (() => {
     const lines = new Map(), says = (pid, parts) => { const key = JSON.stringify(parts); if (lines.get(pid) === key || !parts.length && !lines.has(pid)) return; lines.set(pid, key); troupe.under(pid, parts); };
     // All that stands in the room goes, its sky stays.
     const empty = () => { for (const o of [signs, clock, slab, desk, low, crowd, over]) o.visible = false; S.draw(); };
-    return { says, empty, garland, title, label, dial, clock, slab, board, troupe, say, fight, coop, glow };
+    /* ---------- The time is over ---------- */
+    const mid = at.wide ? .34 * H : at.board.y + at.board.w * .42, ends = m.end.says.map(t => { const f0 = (at.wide ? 122 : 62) * k, f = Math.min(f0, f0 * W * .94 / (P().measure(t, F(f0)) + .4 * f0)), w = P().measure(t, F(f)) + 1.2 * f, o = S.pic(over, S.piece(`over|${t}|${f.toFixed(1)}|${day}`, [-w / 2, -f, w, 2 * f], g => P().write(g, t, 0, 0, F(f), '#fff6e6', { glow: '#1b0f3a', under: ['#b2492a', .07 * f] })), W / 2, mid); o.visible = false; return { o, f }; }), line = Troupe.strip(S, over, 'end', m.end.small, W / 2, mid + ends[0].f * .5 + 40 * k, Math.min((at.wide ? 21 : 15) * k, W * .05), 800); line.visible = false;
+    const finish = i => { for (const o of [signs, clock, slab, desk, cheer, glow]) o.visible = false; const e = ends[i] || ends[0]; e.o.visible = line.visible = true; S.frames(e.o, [{ transform: 'scale(1.5) rotate(-4deg)' }, { transform: 'scale(.96)', offset: .6 }, { transform: 'none' }], { duration: 420, easing: 'ease-out' }); S.draw(); };
+    return { says, finish, empty, garland, title, label, dial, clock, slab, board, troupe, say, fight, coop, glow };
   }
   let off = []; const clean = () => { for (const f of off) f(); off = []; };
   const edges = () => { const e = Object.assign(document.createElement('i'), { style: 'position:fixed;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom) 0' }); document.body.append(e); const s = getComputedStyle(e), out = [parseFloat(s.paddingTop) || 0, parseFloat(s.paddingBottom) || 0]; e.remove(); const gear = [...document.querySelectorAll('header button')].map(b => b.getBoundingClientRect()).filter(r => r.width); return [...out, Math.min(innerWidth, ...gear.map(r => r.left))]; };
   const need = async m => { await Knit.load(); await Knit.need(...files(m)); await document.fonts.ready; }, hold = () => { const e = document.createElement('div'); e.id = 'stage'; e.className = 'getting'; document.getElementById('room').after(e); return e; };
-  async function prepare(m, still) { await need(m); if (!still()) return; const holder = hold(); let S; try { S = await Knit.open(holder); if (still()) await S.warm(() => { build(S, m, layout(m, S.W, S.H, edges())); clean(); }); } finally { S?.close(); holder.remove(); } }
+  async function prepare(m, still, S) { await need(m); if (still()) await S.warm(() => { build(S, m, layout(m, S.W, S.H, edges())); clean(); }); }
 
-  async function open(m, { lost, still }) {
-    const t0 = performance.now(); await need(m); if (!still()) return null; const holder = hold(); let S; try { S = await Knit.open(holder, { lost }); } catch (e) { holder.remove(); throw e; }
+  async function open(m, { lost, still, from }) {
+    const t0 = performance.now(); await need(m); if (!still()) return null; const holder = hold(); let S; try { S = await Knit.open(holder, { lost, from }); } catch (e) { holder.remove(); throw e; }
     const leave = () => { clean(); S.close(); holder.remove(); if (!document.querySelector('#stage')) document.body.classList.remove('drawn'); }; if (!still()) { leave(); return null; }
-    const at = layout(m, S.W, S.H, edges()), had = S.painted(), d = build(S, m, at), made = S.painted() - had, mine = off; off = []; let late = false, beat = null, over = '', gone = false; const was = S.painted();
+    const at = layout(m, S.W, S.H, edges()), had = S.painted(), d = build(S, m, at), made = S.painted() - had, mine = off; off = []; let late = false, beat = null, over = '', gone = false, ended = false; const was = S.painted();
     const me = {
       S, at, made, /* how many pieces had to be painted */ parts: { title: d.title, clock: d.dial.box, board: d.slab, glow: d.glow }, troupe: d.troupe, took: Math.round(performance.now() - t0), late: () => S.painted() - was, ink: d.troupe.ink, fight: d.fight, coop: d.coop, says: d.says, say: d.say, deal() { d.board.deal(); },
-      clock(text, left, last) { d.dial.set(text, left, last); if (last === late) return; late = last; S.turnTo(last ? 'late' : '', 1200); d.troupe.shiver(last); d.glow.visible = last; beat?.stop?.(); beat = null; if (last && !quick.matches) beat = S.run(1000, v => { const q = Math.sin(v * Math.PI); d.glow.alpha = q; d.garland.light(.1 + .9 * Math.abs(1 - 2 * v)); }, { loop: true, ease: 'line' }); else d.garland.light(1); },
+      finish(i) { if (ended) return; ended = true; beat?.stop?.(); beat = null; d.troupe.shiver(false); d.garland.light(1); S.turnTo('late', 400); d.finish(i); },
+      clock(text, left, last) { if (ended) return; d.dial.set(text, left, last); if (last === late) return; late = last; S.turnTo(last ? 'late' : '', 1200); d.troupe.shiver(last); d.glow.visible = last; beat?.stop?.(); beat = null; if (last && !quick.matches) beat = S.run(1000, v => { const q = Math.sin(v * Math.PI); d.glow.alpha = q; d.garland.light(.1 + .9 * Math.abs(1 - 2 * v)); }, { loop: true, ease: 'line' }); else d.garland.light(1); },
       // The time of the round is over, but someone has won a few seconds more.
       extra(text) { if (text === over) return; over = text; S.face(d.title, d.label('extra', text, { cloth: '#2a8a86', lip: '#154b52', ink: '#fff', thread: '#bff0e6' })); S.frames(d.title, [{ transform: 'scale(1.25)' }, { transform: 'none' }], { duration: 300 }); },
       // The page over the drawing: where the board, its letters, the clock and the companions are. What is asked of them there moves the drawing.
       page(box) {
-        const lay = (e, x, y, w, h) => { if (e) Object.assign(e.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); }, b = at.board, u = b.w / (m.size + .36), board = box.querySelector('.board'), timer = box.querySelector('#timer'), c = at.clock; lay(board, b.x, b.y, b.w, b.w); board.knit = (list, o) => S.frames(d.slab, list, o, [b.w, b.w]);
-        board.querySelectorAll('.tile').forEach((e, i) => { lay(e, (i % m.size + .24) * u, (Math.floor(i / m.size) + .24) * u, .88 * u, .88 * u); e.knit = (list, o) => d.board.bump(i, list, o); }); lay(timer, c.x - c.d / 2, c.y - c.d / 2, c.d, c.d); timer.knit = (list, o) => S.frames(d.dial.box, list, o, [c.d, c.d]); box.querySelectorAll('.seat').forEach(d.troupe.bind);
+        const lay = (e, x, y, w, h) => { if (e) Object.assign(e.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); }, b = at.board, u = b.w / (m.size + .36), board = box.querySelector('.board'), timer = box.querySelector('#timer'), c = at.clock; box.querySelectorAll('.seat').forEach(d.troupe.bind); if (!board) return; lay(board, b.x, b.y, b.w, b.w); board.knit = (list, o) => S.frames(d.slab, list, o, [b.w, b.w]);
+        board.querySelectorAll('.tile').forEach((e, i) => { lay(e, (i % m.size + .24) * u, (Math.floor(i / m.size) + .24) * u, .88 * u, .88 * u); e.knit = (list, o) => d.board.bump(i, list, o); }); lay(timer, c.x - c.d / 2, c.y - c.d / 2, c.d, c.d); timer.knit = (list, o) => S.frames(d.dial.box, list, o, [c.d, c.d]);
       },
-      show() { document.body.classList.add('drawn'); holder.className = ''; }, close() { if (gone) return; gone = true; mine.forEach(f => f()); leave(); },
+      show() { document.body.classList.add('drawn'); holder.className = ''; }, close() { if (gone) return; gone = true; mine.forEach(f => f()); leave(); }, give() { if (gone) return null; gone = true; mine.forEach(f => f()); holder.remove(); return S; }, // the next drawing goes on with its stage
       // The next page is there already: only the room stays behind it, until the last firework is over.
       rest() { beat?.stop?.(); d.glow.visible = false; d.empty(); S.turnTo('', 400); document.body.classList.remove('drawn'); setTimeout(me.close, 1500); },
     }; return me;

@@ -144,7 +144,6 @@ const rows = () => { const { h } = party; return h.seats.map(p => ({ pid: p, nam
 // In a team game the reveal and the end show two teams in place of the players.
 const teamRows = () => { const { h } = party; return teams.map((t, k) => { const who = rows().filter(r => sideOf(h, r.pid) === k); return { pid: 't' + k, name: T(t.name), color: t.color, cat: who[0]?.cat ?? 0, cats: who.map(r => [r.cat, r.wore, r.look]), who, total: h.totals['t' + k] || 0, got: h.got?.['t' + k] || 0, n: countWords(h.log, 't' + k) }; }); };
 const goWord = h => !h.lives ? T('See how far you got') : h.passed ? T('Next level') : T('Try again');
-function qr(text) { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); }
 // A player found a word: their cat jumps on the big screen. The word itself stays secret.
 // Golden words. A player can't have more of them than they used golden powers.
 const goldOf = p => (party.au?.[p] || []).slice(0, party.ref?.golden[p] || 0).filter(w => (party.words[p] || []).includes(w));

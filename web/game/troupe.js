@@ -1,6 +1,6 @@
 // The players' companions on a screen drawn by knit.js, and all they get up to: they sit on their cushions, change their faces, throw wool, and take off
 // when their player sends a reaction. What happens and when is told elsewhere (live.js, bigscreen.js); here is how it is shown.
-//   Troupe.open(S, seats, { low, crowd, air, sky })   seats: { pid, name, cat, look, wins, c (colour of the cushion), ink (of the name's label), x, y, w, tag: [size, room], big }
+//   Troupe.open(S, seats, { low, crowd, air, sky })   seats: { pid, name, cat, look, wins, c (colour of the cushion, none without one), ink (of the name's label), x, y, w, tag: [size, room], big }
 // An element of the page that stands for a companion (`bind`) passes on what is asked of it: Fx.anim(el, …) then moves the drawing.
 const Troupe = (() => {
   const P = () => Knit.paint, MOODS = ['idle', 'happy', 'love', 'laugh', 'shock', 'angry', 'nervous', 'yawn', 'sad', 'sleep'], out = () => Knit.css('--out') || '#3b2c70';
@@ -37,12 +37,12 @@ const Troupe = (() => {
     /* ---------- Each on their cushion ---------- */
     for (const s of seats) {
       const g = S.group(crew, snap(s.x), snap(s.y)), tag = S.group(names, g.x, g.y), w = s.w, cw = .94 * w, ch = .22 * w, [f0, room] = s.tag;
-      S.pic(S.group(low, g.x, g.y), S.piece(`cushion|${s.c}|${Math.round(w)}`, [-cw / 2, -ch / 2, cw, ch], g => { g.beginPath(); g.ellipse(0, 0, cw / 2, ch / 2, 0, 0, 7); g.fillStyle = s.c; g.fill(); g.clip(); g.beginPath(); g.rect(-cw, -ch, 2 * cw, 2 * ch); g.ellipse(0, -.22 * ch, cw / 2, ch / 2, 0, 0, 7); g.fillStyle = '#0000002e'; g.fill('evenodd'); }));
+      if (s.c) S.pic(S.group(low, g.x, g.y), S.piece(`cushion|${s.c}|${Math.round(w)}`, [-cw / 2, -ch / 2, cw, ch], g => { g.beginPath(); g.ellipse(0, 0, cw / 2, ch / 2, 0, 0, 7); g.fillStyle = s.c; g.fill(); g.clip(); g.beginPath(); g.rect(-cw, -ch, 2 * cw, 2 * ch); g.ellipse(0, -.22 * ch, cw / 2, ch / 2, 0, 0, 7); g.fillStyle = '#0000002e'; g.fill('evenodd'); }));
       const stand = S.group(g), cat = S.cat(stand, 0, .02 * w, w, { i: s.cat, look: s.look, wins: s.wins, moods: MOODS, paws: true });
       // The name: smaller if it is long, cut if even that is not enough.
       let text = s.name, f = f0; const wide = () => P().measure(text, F(f, 800)) + 1.5 * f; if (wide() > room) f = Math.max(.72 * f0, f * room / wide()); while (wide() > room && text.length > 2) text = text.replace(/….?$/u, '').slice(0, -1).trimEnd() + '…';
-      const tw = wide(), th = 1.5 * f, label = S.group(tag, 0, snap(.11 * w)); S.pic(label, S.piece(`name|${s.pid}|${text}|${s.ink}|${f.toFixed(1)}`, [-tw / 2, -th / 2, tw, th], g => { P().shape(g, -tw / 2, -th / 2, tw, th, .6 * f); g.fillStyle = s.ink || out(); g.fill(); P().write(g, text, 0, 0, F(f, 800), '#fff'); }));
-      const t = { ...s, kind: s.cat, tag0: room, text, g, tag, stand, cat, label, marks: S.group(g), badges: '', away: false, lines: [], foot: label.y + th / 2 + 2, at: () => [g.x, g.y - .58 * w] }; all.set(s.pid, t);
+      const tw = wide(), th = 1.5 * f, label = S.group(tag, 0, snap(.11 * w)); if (text) S.pic(label, S.piece(`name|${s.pid}|${text}|${s.ink}|${f.toFixed(1)}`, [-tw / 2, -th / 2, tw, th], g => { P().shape(g, -tw / 2, -th / 2, tw, th, .6 * f); g.fillStyle = s.ink || out(); g.fill(); P().write(g, text, 0, 0, F(f, 800), '#fff'); }));
+      const t = { ...s, kind: s.cat, tag0: room, text, g, tag, stand, cat, label, marks: S.group(g), badges: '', away: false, lines: [], foot: label.y + .75 * f0 + 2, at: () => [g.x, g.y - .58 * w] }; all.set(s.pid, t); if (s.mood) cat.feel(s.mood);
     }
     // Under a name: one line or two, each [text, size, colour].
     const under = (pid, parts) => { const s = one(pid); if (!s) return; parts.forEach(([text, size, color = '#fff'], i) => { const l = s.lines[i] ||= S.type(s.tag, 0, s.foot + (i ? parts[0][1] * 1.02 : 0) + size * .56, F(size), color, { align: 'center', line: [out(), size * .22] }); l.set(text); l.box.scale.set(Math.min(1, s.tag0 / Math.max(1, l.w))); l.box.visible = true; }); s.lines.slice(parts.length).forEach(l => { l.box.visible = false; }); S.draw(); };
@@ -96,6 +96,8 @@ const Troupe = (() => {
       ink: { burst: S.burst, confetti: S.confetti, cannon: S.cannon, rocket: (x, y, a, b, r, c, d, wait = 0) => S.rocket(x, y, a, b, r, c, d, wait, sky), toss: (x, y, a, b, c, size, done) => thrown(x, y, a, b, c, size, done, 620, 120 + Math.abs(b - y) * .25), roll: (x, y, a, b, c, size, done) => thrown(x, y, a, b, c, size, done, 900, 0), float, emote: (id, pid) => emote(id, pid), clear() {} },
     };
   }
-  return { open, files, MOODS };
+  // A line over the room, on a strip that lets it be read.
+  const strip = (S, to, name, text, x, y, size, w = 800) => { const f = P().font(size, w), l = P().measure(text, f) + 1.6 * size, h = 1.7 * size; return S.pic(to, S.piece(`strip|${name}|${text}|${size.toFixed(1)}|${Knit.day()}`, [-l / 2, -h / 2, l, h], g => { P().shape(g, -l / 2, -h / 2, l, h, .7 * size); g.fillStyle = `color-mix(in srgb, ${Knit.css('--halo')} 84%, transparent)`; g.fill(); P().write(g, text, 0, 0, f, Knit.css('--fg')); }), x, y); };
+  return { open, files, strip, MOODS };
 })();
 window.Troupe = Troupe;

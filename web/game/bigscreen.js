@@ -110,6 +110,53 @@ function missedShow(box, list, letters, size) {
   };
   setTimeout(one, 1200);
 }
+/* ---------- What is drawn ---------- */
+// front: the lobby (hall.js), the round (table.js) or the count that is on view. Its page may be gone already: it stays until the next drawing goes on with its
+// stage, so that the room is never empty in between.
+let front = null, hall = null, hallTurn = 0;
+const dropped = d => { if (d && Fx.ink === d.ink) Fx.ink = null; if (d && d === table) table = null; if (d && d === hall) hall = null; };
+const takeStage = async () => { await (drapes?.shut || 0); const d = front; front = null; dropped(d); return d?.give(); };
+const leaveStage = () => { const d = front; if (!d || d.box?.isConnected) return; front = null; dropped(d); d.close(); };
+new MutationObserver(() => {
+  const d = front; if (!d || d.box?.isConnected || $('.round,.hall', app)) return; dropped(d); if (show && !show.draw) return; // the count is getting ready: it takes the stage
+  front = null; queueMicrotask(() => drapes?.shut ? drapes.shut.then(() => d.close()) : d.rest ? d.rest() : d.close());
+}).observe(app, { childList: true });
+// A companion on the page: where it is, for what flies up to it, and its name for a screen reader.
+const ghost = (h, p) => `<div class="seat ${h.teams ? 'side' + sideOf(h, p) : ''}" data-pid="${p}" style="--c:${ofTeam(h, p)}"><i class="cat" data-mood="idle"><i class="head"></i>${crownsOf(p) ? '<i class="crownart"></i>' : ''}${h.looks?.[p]?.some(Boolean) ? '<i class="worn"></i>' : ''}</i><b>${esc(h.names[p])}</b> <span class="n"></span></div>`;
+/* ---------- The front page, the lobby and the count-down: the drawing (hall.js) ---------- */
+const lobbySay = url => url ? T('Scan with your phone, or open Tangle and enter') : T('Open Tangle on your phone and enter'), aids = () => [...(Net.tv ? [] : [['full', T('Full screen')]]), ...(Net.site && window.Remote?.direct ? [['direct', T('A phone can’t connect?')]] : [])], startText = h => h.seats.length ? T('Start with {0}', plural(h.seats.length, 'player')) : T('Waiting for players');
+// What a count-down shows before its last three seconds, when there is something to say about the round.
+const announced = h => !h.intro || !(h.coop || h.special) ? null : { over: roundLine(h), text: h.coop ? T('{0} together', plural(h.goal, 'point')) : T(specials[h.special].name), say: h.special ? T(specials[h.special].long) : T('Each word counts once, whoever finds it.'), tone: h.special || 'coop', powers: h.special === 'fight' && !h.coop ? ['spin', 'fog', 'shield', 'golden', 'time'] : null, ...(h.coop ? { lives: h.lives } : {}) };
+const countSay = h => T('{0}, words of 3 letters and more', lengths[h.secs] || mmss(h.secs));
+function hallOf(h, intro) {
+  const seats = lineUp(h).map(p => ({ pid: p, name: h.names[p] || T('Player'), cat: h.cats[p], look: h.looks?.[p], wins: crownsOf(p), c: ofTeam(h, p), side: h.teams ? sideOf(h, p) : 0, ink: h.teams ? ['#a86400', '#3f49b8'][sideOf(h, p)] : undefined })), url = Net.pageUrl();
+  if (h.phase === 'lobby') return { kind: 'lobby', seats, title: T('Join the party'), say: lobbySay(url), code: party.code, url: url || '', site: Net.needsAccount ? T('Each phone needs a Claude sign-in and an invitation to this page.') : url || '', aid: aids().map(a => a[1]), plan: plan(h), tune: T('Change'), leave: T('End party'), go: startText(h) };
+  return intro && announced(h) ? { kind: 'announce', seats, ...announced(h) } : { kind: 'count', seats, title: roundLine(h), say: countSay(h), go: T('Go') };
+}
+const withHall = () => drawing('troupe.js').then(() => part('hall.js'));
+// Draws m, on the stage that is there if there is one. True once it is on view.
+async function drawHall(m, tries = 0) {
+  const box = $('.hall'), at = party; if (!box) return false; const size = innerWidth + 'x' + innerHeight, as = JSON.stringify([m, document.body.dataset.scene, placeNow, Art.skinned(), lang]), mine = ++hallTurn, still = () => mine === hallTurn && party === at && box.isConnected, on = d => { Object.assign(d, { as, size, box }); Fx.ink = d.ink; d.page(box); paintHall(); return true; };
+  if (hall && hall.size === size && !hall.S.lost()) { const d = hall; if (d.as === as) return on(d); await withHall(); await (drapes?.shut || 0); return await d.become(m, still) && still() && on(d); }
+  let d = null; const again = () => { if (hall === d) { front = null; dropped(d); d.close(); } if (still() && tries < 3) drawHall(m, tries + 1); };
+  try { await withHall(); d = still() ? await Hall.open(m, { still, from: takeStage, lost: () => { if (hall === d) again(); } }) : null; } catch (e) { console.warn('hall', e); if (still() && tries < 3) { await new Promise(ok => setTimeout(ok, 400)); return drawHall(m, tries + 1); } if (still()) { box.classList.add('bare'); leaveStage(); } }
+  if (!d || !still()) { d?.close(); return false; } front = hall = d; on(d); d.show(); return true;
+}
+// The same with a page that is not drawn before it: it stays in sight until then. paint: puts the new page there.
+function hallPage(paint, model, then) { let up; const ready = new Promise(ok => { up = ok; }); if (drapes || !front) holdScreen(ready); paint(); drawHall(model()).then(ok => { up(); if (ok) then?.(); }, e => { console.warn('hall', e); up(); }); }
+// What stands under each name, and the number on the ball.
+function paintHall() {
+  const d = hall, h = party?.h; if (!h || !d?.box.isConnected || d.m.kind === 'home') return; const here = players();
+  for (const p of h.seats) { const s = standing(h, p, here); d.troupe.away(p, !s.on); d.pill(p, s.text, s.ready); } if (d.m.kind === 'count') d.count($('#tick')?.textContent || '');
+}
+const againHall = () => { clearTimeout(drawHall.t); drawHall.t = setTimeout(() => { if (!$('.hall')) return; if (view === 'home') drawHome(); else if (party?.h && ['lobby', 'count'].includes(party.h.phase)) drawHall(hallOf(party.h, $('.hall.announce'))); }, 150); };
+addEventListener('resize', againHall); new MutationObserver(againHall).observe(document.body, { attributes: true, attributeFilter: ['data-scene', 'data-place'] });
+// Is that phone there, and what is said under its name?
+function standing(h, p, here) {
+  const on = here.has(p), counted = h.coop || (h.told || []).includes(h.round), n = (party.words[p] || []).length; // how many words each player has is a secret until the round has been counted
+  const text = !on && h.phase !== 'results' ? T('Away') : h.phase === 'play' ? counted ? plural(n, 'word') : '' : on && VERSION && ['lobby', 'results'].includes(h.phase) && p !== me.pid && here.get(p).v !== VERSION ? T('Reopen Tangle!') : h.phase === 'lobby' ? T('Ready') : h.phase === 'results' && counted && !h.coop ? plural(h.res[p]?.n || 0, 'word') : '';
+  return { on, text, ready: on && text === T('Ready') };
+}
 /* ---------- A round: the drawing (table.js) ---------- */
 // What one sees of a round is drawn. The page holds the places of the board, its letters, the clock and the companions, and in writing what a screen reader tells.
 let table = null, tableTurn = 0;
@@ -120,31 +167,29 @@ const roundName = h => h.special ? T(specials[h.special].name) : roundLine(h), e
 const coopOf = h => ({ lives: h.lives, goal: h.goal || 1, have: h.have || 0, parts: h.seats.map((p, i) => ({ pid: p, c: Art.at(h.cats[p]).scarf, cat: h.cats[p], look: h.looks?.[p], p: shareOf(h)[i]?.[0] || 0 })) });
 function tableOf(h) {
   const [left, right] = wings(h).map(l => l.map(p => ({ pid: p, name: h.names[p] || T('Player'), cat: h.cats[p], look: h.looks?.[p], wins: crownsOf(p), c: ofTeam(h, p) }))), fight = h.special === 'fight' && !h.coop, names = h.seats.map(p => h.names[p]).join('');
-  return { letters: [...h.letters], size: h.size, gold: h.gold, title: roundName(h), left, right, fight, coop: h.coop ? coopOf(h) : null, gone: T('Away'), small: `0123456789 ·${ptsOf(1)}${ptsOf(2)}${plural(1, 'word')}${plural(2, 'word')}`, says: [names, T('{0} words, all of you!', ''), T('{0} finds a word of {1} letters!', '', ''), T('{0} is on a roll!', ''), T('{0} letters!', ''), ...(h.coop ? [T('Found already!')] : []), ...(fight ? Object.values(fightSays).flat().map(t => T(t)) : [])] };
+  return { letters: [...h.letters], size: h.size, gold: h.gold, title: roundName(h), left, right, fight, coop: h.coop ? coopOf(h) : null, gone: T('Away'), end: { says: overSays(h), small: T('Untangling everyone’s words') }, small: `0123456789 ·${ptsOf(1)}${ptsOf(2)}${plural(1, 'word')}${plural(2, 'word')}`, says: [names, T('{0} words, all of you!', ''), T('{0} finds a word of {1} letters!', '', ''), T('{0} is on a roll!', ''), T('{0} letters!', ''), ...(h.coop ? [T('Found already!')] : []), ...(fight ? Object.values(fightSays).flat().map(t => T(t)) : [])] };
 }
 const withTable = () => drawing('troupe.js').then(() => part('table.js'));
 // While the count before the round is looked at, the round is painted out of sight.
-function readyTable() { const at = party, r = at.h.round; withTable().then(() => Table.prepare(tableOf(at.h), () => party === at && at.h.phase === 'count' && at.h.round === r && !table)).catch(e => console.warn('table', e)); }
-const tableMark = () => JSON.stringify([innerWidth, innerHeight, document.body.dataset.scene, placeNow, Art.skinned(), lang, party.painted, party.h.looks]);
-const dropTable = () => { const d = table; table = null; if (d && Fx.ink === d.ink) Fx.ink = null; return d; };
+function readyTable() { const at = party, r = at.h.round, d = hall; if (d) withTable().then(() => Table.prepare(tableOf(at.h), () => party === at && at.h.phase === 'count' && at.h.round === r && hall === d, d.S)).catch(e => console.warn('table', e)); }
+const tableMark = () => JSON.stringify([innerWidth, innerHeight, document.body.dataset.scene, placeNow, Art.skinned(), lang, party.painted.replace('["collect"', '["play"'), party.h.looks]);
+const overSays = h => h.coop ? [T('Time’s up!'), T('Goal reached!')] : [T('Time’s up!')], reached = h => h.coop && h.have >= h.goal ? 1 : 0;
 async function drawTable(fresh, tries = 0) {
   const box = $('.round'), at = party; if (!box) return; if (table && table.as === tableMark() && !table.S.lost()) { table.box = box; table.page(box); return paintTable(); }
-  const mine = ++tableTurn, as = tableMark(), still = () => mine === tableTurn && party === at && box.isConnected, old = table;
+  const mine = ++tableTurn, as = tableMark(), still = () => mine === tableTurn && party === at && box.isConnected, old = front;
   const ready = (async () => {
-    await null; let d = null; const again = () => { dropTable()?.close(); if (still() && tries < 3) drawTable(false, tries + 1); };
-    try { await withTable(); d = still() ? await Table.open(tableOf(at.h), { still, lost: () => { if (table === d) again(); } }) : null; } catch (e) { console.warn('table', e); if (still() && tries < 3) { await new Promise(ok => setTimeout(ok, 400)); return drawTable(fresh, tries + 1); } if (still()) box.classList.add('bare'); }
-    if (!d || !still()) return d?.close(); await (drapes?.shut || 0); if (!still()) return d.close();
-    table = Object.assign(d, { as, box }); Fx.ink = d.ink; d.page(box); paintTable(); d.show(); old?.close(); if (fresh) { d.deal(); gauge('play', () => `open-${d.took}_made-${d.made}_late-${d.late()}`); }
+    await null; let d = null; const again = () => { if (front === d) front = null; dropped(d); d.close(); if (still() && tries < 3) drawTable(false, tries + 1); };
+    try { await withTable(); d = still() ? await Table.open(tableOf(at.h), { still, from: takeStage, lost: () => { if (table === d) again(); } }) : null; } catch (e) { console.warn('table', e); if (still() && tries < 3) { await new Promise(ok => setTimeout(ok, 400)); return drawTable(fresh, tries + 1); } if (still()) { box.classList.add('bare'); leaveStage(); } }
+    if (!d || !still()) return d?.close();
+    front = table = Object.assign(d, { as, box }); Fx.ink = d.ink; d.page(box); paintTable(); d.show(); if (fresh) { d.deal(); gauge('play', () => `open-${d.took}_made-${d.made}_late-${d.late()}`); }
   })();
   if (fresh || !old) holdScreen(ready);
 }
-// The drawing goes with its page, whatever comes next. A curtain hides it first; without one, the fireworks that are up have the time to end.
-new MutationObserver(() => { if (!table || table.box.isConnected || $('.round', app)) return; const d = dropTable(); queueMicrotask(() => drapes?.shut ? drapes.shut.then(() => d.close()) : d.rest()); }).observe(app, { childList: true });
 const againTable = () => { clearTimeout(drawTable.t); drawTable.t = setTimeout(() => { if (table && party?.h && table.as !== tableMark() && $('.round')) drawTable(); }, 150); };
 addEventListener('resize', againTable); new MutationObserver(againTable).observe(document.body, { attributes: true, attributeFilter: ['data-scene', 'data-place'] });
 // Brings the drawing up to what is known now. It can be called at any moment: only what has changed moves.
 function paintTable() {
-  const { h } = party, d = table; if (!d?.box.isConnected || h.phase !== 'play') return; const ms = h.until - Date.now(), over = ms <= 0, left = Math.ceil(Math.max(0, ms + (over ? overtime(h) : 0)) / 1000), here = players(), k = d.at.k, f = (d.at.coop ? 20 : 15) * k;
+  const { h } = party, d = table; if (!d?.box.isConnected) return; if (h.phase === 'collect') return d.finish(reached(h)); if (h.phase !== 'play') return; const ms = h.until - Date.now(), over = ms <= 0, left = Math.ceil(Math.max(0, ms + (over ? overtime(h) : 0)) / 1000), here = players(), k = d.at.k, f = (d.at.coop ? 20 : 15) * k;
   d.clock(clockText(left), Math.min(1, left / h.secs), left <= 10); if (over) d.extra(extraSays(h)); if (h.coop) d.coop.set(coopOf(h)); paintBadges();
   h.seats.forEach((p, i) => { const on = here.has(p), [pts, w] = shareOf(h)[i] || [0, 0], n = plural(w, 'word'), one = `${pts} ${ptsOf(pts)}`; d.troupe.away(p, !on); d.says(p, !on ? [[T('Away'), f]] : !h.coop ? [] : d.at.coop.lines > 1 ? [[one, f], [n, .8 * f]] : [[`${one} · ${n}`, .72 * f]]); });
 }
@@ -160,26 +205,28 @@ function hostPaint() {
     const news = party.shown !== `${h.phase}:${h.round}`; party.shown = `${h.phase}:${h.round}`;
     party.painted = frame; view = 'host'; if (news && h.phase === 'lobby') Brag.reset();
     scene(...moment);
-    const couch = `<div class="couch">${lineUp(h).map((p, i, all) => (h.teams && i && sideOf(h, p) !== sideOf(h, all[i - 1]) ? '<div class="gap"></div>' : '') + seat(p)).join('')}${h.phase === 'lobby' && !h.seats.length ? Array.from({ length: 5 }, () => '<div class="seat empty"><div class="cushion"></div></div>').join('') : ''}</div>`;
+    const couch = `<div class="couch">${lineUp(h).map((p, i, all) => (h.teams && i && sideOf(h, p) !== sideOf(h, all[i - 1]) ? '<div class="gap"></div>' : '') + seat(p)).join('')}</div>`, ghosts = `<div class="couch">${lineUp(h).map(p => ghost(h, p)).join('')}</div>`, intro = h.phase === 'count' && left > 3 && announced(h);
     const words = () => [...new Set((party.valid || []).flat())].sort(byValue);
     if (h.phase === 'tally' && !show) startShow((duel(h) ? teamRows() : rows()).map(p => ({ ...p, got: p.got - (h.best.includes(p.pid) ? 1 : 0) })), (h.log || []).filter(x => x[3] === h.round), h.lang, hostNext, { maps: h.maps, kind: 'round', title: () => roundLine(h) });
     if (h.phase === 'reveal' && !show) { const all = duel(h) ? teamRows() : rows(), open = all.length < 2, told = h.told || []; startShow(all, (h.log || []).filter(x => !told.includes(x[3])), h.lang, hostNext, open ? { maps: h.maps } : { maps: h.maps, kind: 'last', title: () => told.length ? T('The big reveal') : T('The scores stay secret') }); }
     if (h.phase === 'final' ? !h.coop && show?.at !== 'final' : show?.at === 'final') { endShow(); if (h.phase === 'final') startEnding(news); }
     if (show && !show.held) { show.held = true; holdScreen(show.ready); }
     if (news && h.phase === 'count') warmUp();
-    app.innerHTML = `<div class="tv at-${h.phase} ${party.tune ? party.more ? 'tuning full' : 'tuning' : ''}">${{
-      lobby: () => party.tune ? options(h) : `<div class="lobbytop invite"><div class="ticket">${url ? `<div class="qr">${qr(url + '#join-' + party.code)}</div>` : ''}<div><h1>${T('Join the party')}</h1><p>${url ? T('Scan with your phone, or open Tangle and enter') : T('Open Tangle on your phone and enter')}</p><div class="big roomcode" style="--len:${codeWide(party.code)}">${[...party.code.toUpperCase()].map(c => `<span>${c}</span>`).join('')}</div><p class="soft">${Net.needsAccount ? T('Each phone needs a Claude sign-in and an invitation to this page.') : esc(url)}</p><div class="row aid"><button class="btn line" data-act="full">${T('Full screen')}</button>${Net.site && window.Remote?.direct ? `<button class="btn line" data-act="direct">${T('A phone can’t connect?')}</button>` : ''}</div></div></div>
-        <div class="panel plan"><h3>${T('This party')}</h3><ul>${plan(h).map(x => `<li>${x}</li>`).join('')}</ul><div class="row duo"><button class="btn line" data-act="tune">${T('Change')}</button><button class="btn line" data-act="leave">${T('End party')}</button></div><button class="btn hot huge" data-act="next" ${h.seats.length ? '' : 'disabled'}>${!h.seats.length ? T('Waiting for players') : T('Start with {0}', plural(h.seats.length, 'player'))}</button></div></div>${couch}`,
-      count: () => h.coop && h.intro && left > 3 ? `<div class="stack center announce"><h2>${roundLine(h)}</h2><h1 class="slam huge1 ${h.special ? 'sp-' + h.special : 'sp-coop'}">${T('{0} together', plural(h.goal, 'point'))}</h1><p>${h.special ? T(specials[h.special].long) : T('Each word counts once, whoever finds it.')}</p>${Coop.balls(h.lives)}</div>${couch}` : h.special && h.intro && left > 3 ? `<div class="stack center announce"><h2>${roundLine(h)}</h2><h1 class="slam huge1 sp-${h.special}">${T(specials[h.special].name)}</h1><p>${T(specials[h.special].long)}</p>${h.special === 'fight' ? `<div class="powers" aria-hidden="true">${['spin', 'fog', 'shield', 'golden', 'time'].map((k, i) => `<i class="${i < 2 ? 'bad' : ''}">${Art.power(k)}</i>`).join('')}</div>` : ''}</div>${couch}` : `<div class="stack center"><div class="panel banner"><b>${roundLine(h)}</b><small>${T('{0}, words of 3 letters and more', lengths[h.secs] || mmss(h.secs))}</small></div><div class="countball"><svg viewBox="-9 -8.5 117 117" aria-hidden="true">${Art.ball()}</svg><div class="big count" id="tick"></div></div></div>${couch}`,
+    const paint = () => { app.innerHTML = `<div class="tv at-${h.phase} ${party.tune ? party.more ? 'tuning full' : 'tuning' : ''}">${{
+      lobby: () => party.tune ? options(h) : `<div class="hall"><h1>${T('Join the party')}</h1><p>${lobbySay(url)}</p><p class="roomcode">${party.code.toUpperCase()}</p><p class="address">${Net.needsAccount ? T('Each phone needs a Claude sign-in and an invitation to this page.') : esc(url)}</p>${aids().map(([act, text], i) => `<button class="btn line" data-act="${act}" data-at="aid${i}">${text}</button>`).join('')}<h2>${T('This party')}</h2><ul class="plan">${plan(h).map(x => `<li>${x}</li>`).join('')}</ul><button class="btn line" data-act="tune" data-at="tune">${T('Change')}</button><button class="btn line" data-act="leave" data-at="leave">${T('End party')}</button><button class="btn hot huge" data-act="next" data-at="next" ${h.seats.length ? '' : 'disabled'}>${startText(h)}</button>${ghosts}</div>`,
+      count: () => intro ? `<div class="hall announce"><h2>${intro.over}</h2><h1>${intro.text}</h1><p>${intro.say}</p>${h.coop ? Coop.balls(h.lives) : ''}${ghosts}</div>` : `<div class="hall"><h1>${roundLine(h)}</h1><p>${countSay(h)}</p><span id="tick" class="count"></span>${ghosts}</div>`,
       play: () => `<div class="round"><div class="stage"><div class="board" role="img" aria-label="${T('Letters: {0}', h.letters.join(' '))}" style="--n:${h.size}">${h.letters.map(l => `<i class="tile"><b class="drop">${l}</b></i>`).join('')}</div><div class="stagetime"><p>${roundName(h)}</p><div id="timer" role="timer"><span id="tick"></span></div></div>${h.special === 'fight' && !h.coop ? '<p class="fightsay" aria-live="polite"></p>' : ''}${h.coop ? `<div class="cowrap" data-have="${h.have}">${Coop.tally(h.have, h.goal)}</div>` : ''}</div>
-        <div class="couch wings">${wings(h).map(l => `<div class="wing w${l.length}">${l.map(p => `<div class="seat ${h.teams ? 'side' + sideOf(h, p) : ''}" data-pid="${p}" style="--c:${ofTeam(h, p)}"><i class="cat" data-mood="idle"><i class="head"></i>${crownsOf(p) ? '<i class="crownart"></i>' : ''}${h.looks?.[p]?.some(Boolean) ? '<i class="worn"></i>' : ''}</i><b>${esc(h.names[p])}</b> <span class="n"></span></div>`).join('')}</div>`).join('')}</div></div>`,
-      collect: () => `<div class="stack center"><h1 class="slam huge1">${h.coop && h.have >= h.goal ? T('Goal reached!') : T('Time’s up!')}</h1><p>${T('Untangling everyone’s words')}</p></div>${couch}`,
+        <div class="couch wings">${wings(h).map(l => `<div class="wing w${l.length}">${l.map(p => ghost(h, p)).join('')}</div>`).join('')}</div></div>`,
+      collect: () => `<div class="round"><h1>${overSays(h)[reached(h)]}</h1><p>${T('Untangling everyone’s words')}</p>${ghosts}</div>`,
       results: () => `<div class="wrapup ${h.coop ? 'coopend' : 'page'} ${(h.awards || []).length ? '' : 'bare'}"><div class="missedbox">${board(h.letters, h.size, [], '', h.gold)}<div class="missedword"></div></div><div class="stack">${h.coop ? '' : `<p>${roundLine(h)}</p>`}${h.coop ? coopResults(h) : `<h1 class="slam">${h.round >= h.rounds ? T('That was the last round') : T('{0} found around the table', plural(words().length, 'word'))}</h1>`}${(h.awards || []).length ? `<ul class="awards">${h.awards.map((a, i) => `<li style="--i:${i};--c:${Art.at(h.cats[a.pid]).scarf}">${Art.head(h.cats[a.pid], 'happy', h.looks?.[a.pid])}<span><b>${T(a.title)}</b>${esc(h.names[a.pid])}, ${T(a.text, a.n)}</span></li>`).join('')}</ul>` : ''}${h.coop ? '' : `<p class="soft hint">${T(h.seats.length < 2 ? 'Scores stay secret until the big reveal.' : h.round >= h.rounds ? h.rounds > 1 ? 'Who wins the party? Drum roll, please!' : 'This round’s points stay secret until the end.' : 'Who is ahead? That stays secret until the end.')}</p>`}<div class="row"><button class="btn hot huge" data-act="next">${h.coop ? goWord(h) : h.round >= h.rounds ? T(h.rounds > 1 && h.seats.length > 1 ? 'The big reveal' : 'Reveal the scores') : T('Next round')}</button>${h.coop && h.lives ? `<button class="btn line" data-act="co-stop">${T('Stop here')}</button>` : ''}<button class="btn line" data-act="leave">${T('End party')}</button></div></div></div>${couch}`,
       tally: () => show ? show.html() : '', reveal: () => show ? show.html() : '',
       final: () => h.coop ? `<div class="stack center">${coopFinal(h)}<div class="row"><button class="btn hot huge" data-act="next">${T('Play again')}</button><button class="btn line" data-go="stats">${T('Statistics')}</button><button class="btn line" data-act="leave">${T('End party')}</button></div></div>` : show.html(),
-    }[h.phase]()}</div>`;
+    }[h.phase]()}</div>`; };
+    if (h.phase === 'count' || h.phase === 'lobby' && !party.tune) hallPage(paint, () => hallOf(h, intro), () => { // drawn: what comes next gets ready behind it
+      if (h.phase !== 'count') return; if (intro) { if (news) { Fx.confetti(50); h.seats.forEach(p => mood($(`.seat[data-pid="${p}"] .cat`), 'love', 2500)); } const d = hall, m = hallOf(h, null); d.ready(m, () => hall === d && party === at && d.m.kind === 'announce'); } readyTable();
+    }); else paint();
     sides(h.phase === 'count');
-    if (h.phase === 'play') drawTable(news); if (news && h.phase === 'count') readyTable();
+    if (h.phase === 'play' || h.phase === 'collect') drawTable(news && h.phase === 'play');
     if (news && h.phase === 'play') h.letters.forEach((_, i) => setTimeout(() => Sound.play('deal', i), i * 38));
     if (news && h.phase === 'play' && !h.coop) { // the count gets ready while everybody searches
       const last = h.round >= h.rounds, at = party, r = h.round, key = [document.body.dataset.scene, document.body.dataset.place, lineUp(h).join(), last, innerWidth, innerHeight, window.Knit?.age || 0].join('|');
@@ -188,26 +235,24 @@ function hostPaint() {
     if (news && h.phase === 'collect') app.querySelectorAll('.cat').forEach(c => mood(c, 'shock', 1800));
     if (news && h.phase === 'final' && h.coop) { Sound.hold(9); Sound.play('crash'); Fx.confetti(170); setTimeout(() => { Fx.cannon(-1, 60); Fx.cannon(1, 60); }, 1000); }
     if (h.phase === 'results') { const got = new Set(words()); missedShow($('.missedbox'), Core.suggest(h.letters, h.size).filter(w => !got.has(w)).sort(byValue).slice(0, 5), h.letters, h.size); if (news && h.coop) h.seats.forEach((p, i) => setTimeout(() => { if (app.querySelector('.coparts')) { Sound.play('join', h.cats[p]); mood($(`.seat[data-pid="${p}"] .cat`), 'love', 1400); } }, 900 + i * 450)); if (news) h.awards?.forEach((a, i) => setTimeout(() => { if (app.querySelector('.awards')) { Sound.play('join', h.cats[a.pid]); mood($(`.seat[data-pid="${a.pid}"] .cat`), 'love', 1600); } }, 900 + i * 900)); }
-    if (news && h.phase === 'count' && h.special) { Sound.play('fanfare'); Fx.confetti(50); app.querySelectorAll('.seat .cat').forEach(c => mood(c, 'love', 2500)); }
+    if (news && h.phase === 'count' && h.special) Sound.play('fanfare');
   }
   const tick = $('#tick');
   if (tick) {
     const count = h.phase === 'count', t = count ? left > 3 ? '' : String(left || T('Go')) : clockText(left);
     if (tick.textContent !== t) {
       tick.textContent = t;
-      if (count) { Sound.play('count'); Fx.anim($('.countball'), [{ transform: 'scale(.5) rotate(-25deg)' }, { transform: 'none' }], { duration: 480 }); }
+      if (count) Sound.play('count');
       else if (left && left <= 10) { Sound.play('tick', left); Fx.anim($('#timer'), [{ transform: 'scale(1.12)' }, { transform: 'none' }]); }
     }
     if (!count && $('#timer')) { document.body.classList.toggle('hurry', left <= 10 && left > 0); Sound.heat(left <= 10 ? 2 : left <= h.secs / 2 ? 1 : 0); if (h.phase === 'play' && !over) Sound.rush(ms / 1000); cast.tick(`${party.code}:${h.t0}:${h.round}`, left); if (over && !$('.stagetime.over')) { $('.stagetime').classList.add('over'); $('.stagetime>p').textContent = extraSays(h); Sound.play('go'); } }
   }
   if (h.coop && h.phase === 'play' && $('.cowrap') && $('.cowrap').dataset.have !== String(h.have)) { $('.cowrap').dataset.have = h.have; $('.cowrap').innerHTML = Coop.tally(h.have, h.goal); }
   if (!tick && !show) cast.mill(h.phase);
-  const counted = h.coop || (h.told || []).includes(h.round); // how many words each player has is a secret until the round has been counted
   app.querySelectorAll('.seat[data-pid]').forEach(el => {
-    const on = here.has(el.dataset.pid), n = (party.words[el.dataset.pid] || []).length, t = !on && h.phase !== 'results' ? T('Away') : h.phase === 'play' ? counted ? plural(n, 'word') : '' : on && VERSION && ['lobby', 'results'].includes(h.phase) && el.dataset.pid !== me.pid && here.get(el.dataset.pid).v !== VERSION ? T('Reopen Tangle!') : h.phase === 'lobby' ? T('Ready') : h.phase === 'results' && counted && !h.coop ? plural(h.res[el.dataset.pid]?.n || 0, 'word') : '';
-    el.classList.toggle('away', !on); el.classList.toggle('ready', on && t === T('Ready'));
+    const { on, text: t, ready } = standing(h, el.dataset.pid, here); el.classList.toggle('away', !on); el.classList.toggle('ready', ready);
     if (h.coop && h.phase === 'play' && on) { const [pts, w] = shareOf(h)[h.seats.indexOf(el.dataset.pid)] || [0, 0], c = `${pts} ${ptsOf(pts)}<small>${plural(w, 'word')}</small>`; if (el.dataset.n !== c) { el.dataset.n = c; $('.n', el).innerHTML = c; } return; }
     delete el.dataset.n; if ($('.n', el).textContent !== t) $('.n', el).textContent = t;
   });
-  paintTable();
+  paintTable(); paintHall();
 }

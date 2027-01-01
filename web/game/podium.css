@@ -1,20 +1,13 @@
 /* The crowning, the podium, and what the big screen shows around them. */
 /* The crowning */
 [data-lights] #room::after{opacity:.82!important;transition:opacity .5s}
-
-
 /* Where the menu at the bottom shows, it is the way out */
 .tabbed #closet [data-act=closetdone],.tabbed .house .bar [data-go=home]{display:none}
 /* The podium: a rosette and the winner's name in wool colours. The steps are spools, further down */
-
 .medal{position:absolute;left:-.55em;top:-.75em;rotate:-9deg;width:3.3em;aspect-ratio:120/132;background:url(rosette.webp) calc(var(--k)*50%) 0/300% auto no-repeat;display:grid;place-items:center;font:400 1em/1 var(--round);z-index:2;padding-bottom:.3em}
-
 .medal{text-indent:0}
-
 .w0{color:#ee4f86}.w1{color:#e58a00}.w2{color:#12998a}.w3{color:#3f7fe6}.w4{color:#8f55e0}
-
 @media(max-width:760px){.medal{left:-.35em}}
-
 .crownline b{text-wrap:balance}
 @media(max-width:760px){.crownline b span{display:block}}
 /* A phone as the board: the button goes under the podium, and nothing is wider than the screen */
@@ -22,12 +15,8 @@
 .wrapup .stack{justify-items:center;text-align:center;width:100%}.wrapup .awards{text-align:left}
 .missedbox{width:100%;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center}.missedbox .board{width:min(70vw,320px)}
 .missedword{grid-template-columns:minmax(0,1fr);width:100%;margin-top:.7em}.missedword .means{width:auto}.missedword .chip{flex-wrap:nowrap}.missedword .chip b{font-size:min(1.5em,calc(62vw/var(--w,8)))}}
-@media(max-width:760px){.tv .ticket p{margin-inline:auto}
-}
 /* A phone lying down as the board: the layout of the TV, at the size of a phone */
-
 @media(max-width:760px){.tv .wrapup .stack>:is(p,.colevel){justify-self:center;justify-items:center}.wrapup .colevel,.wrapup .colevel>*{justify-content:center}}
-
 /* The big reveal: the steps of those who found the word light up */
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 /* Fireworks behind the page */
@@ -40,8 +29,6 @@
 .words .n7:not(.dupe,[aria-pressed=true]){background:linear-gradient(90deg,#ff9db2,#ffc878,#ffeb99,#8bdcb6,#85cff1,#bfa5f7);box-shadow:0 3px 0 #7a4fc0;color:#2a1c4d}
 .words :is(.n4,.n5,.n6,.n7):not([aria-pressed=true]) :is(em,i){color:inherit}.words .twice:not([aria-pressed=true]){outline:3px solid #ffd45c;outline-offset:-1px}
 /* The steps of the reveal and of the podium are spools: grey thread tinted in the player's colour between wooden rims, and a felt label (wool: spool.py) */
-
-
 /* The wardrobe keeps what is still to be won a secret, and what was won remembers why */
 .wearables :disabled .lock,body:not([data-scene=day]) .wearables :disabled .lock{filter:none}.wearables .won small:before{content:"✓ ";font-weight:900}.wearables small{text-wrap:balance}
 /* Something new was won: its padlock opens and shows what it hid */
@@ -80,7 +67,9 @@ body:not(.tvbox) .play .found{padding-top:58px;max-height:calc(100dvh - 12px);al
 #mixer #lag{font:700 14px/1.25 Nunito,sans-serif;color:var(--soft);margin:-4px 0 12px}#mixer #lag:empty{display:none}
 /* The end of a party is drawn (podium.js): its page keeps the real buttons, the places of the companions and what a screen reader tells. bare: it could not be drawn */
 .stand.stand{position:fixed;inset:0;display:block;max-width:none;margin:0;padding:0;overflow:hidden;contain:strict}.stand:not(.bare)>*{position:absolute;margin:0;padding:0;opacity:0;overflow:hidden;contain:strict;width:2px;height:2px;min-height:0;min-width:0}.stand .perch{pointer-events:none}.perch .cat{display:block;width:100%;height:100%}
-.stand.stand.bare{display:grid;place-content:center;justify-items:center;gap:12px;font-size:1.2em}main:has(.stand){padding-bottom:0}.at-final:has(.stand),.at-play{min-height:10px}
+.stand.stand.bare{display:grid;place-content:center;justify-items:center;gap:12px;font-size:1.2em}main:has(.stand){padding-bottom:0}.at-final:has(.stand),.at-play,.at-collect,.tv:has(>.hall){min-height:10px}
 /* A round on the big screen is drawn (table.js). Its page is there for what can't see: the places of things, and words. */
-.round{position:fixed;inset:0;margin:0;padding:0;overflow:hidden;contain:strict;text-align:left}.round:not(.bare) :is(.board,.tile,#timer,.seat){position:absolute;margin:0;padding:0;min-width:0;min-height:0;opacity:0;overflow:hidden;animation:none;background:none}.round:not(.bare) .tile{opacity:1}.round:not(.bare) :is(.drop,.cat){position:absolute;inset:0;width:auto;height:auto;margin:0;animation:none}.round:not(.bare) :is(.stagetime>p,.fightsay,.cowrap,.cheer){position:absolute;width:2px;height:2px;margin:0;padding:0;opacity:0;overflow:hidden}
+.round{position:fixed;inset:0;margin:0;padding:0;overflow:hidden;contain:strict;text-align:left}.round:not(.bare) :is(.board,.tile,#timer,.seat){position:absolute;margin:0;padding:0;min-width:0;min-height:0;opacity:0;overflow:hidden;animation:none;background:none}.round:not(.bare) .tile{opacity:1}.round:not(.bare) :is(.drop,.cat){position:absolute;inset:0;width:auto;height:auto;margin:0;animation:none}.round:not(.bare)>:is(h1,p),.round:not(.bare) :is(.stagetime>p,.fightsay,.cowrap,.cheer){position:absolute;width:2px;height:2px;margin:0;padding:0;opacity:0;overflow:hidden}
+/* The front page of the TV, the lobby and the count-down are drawn (hall.js): their page is there for the same reasons, and for its real buttons. */
+.hall{position:fixed;inset:0;margin:0;padding:0;overflow:hidden;contain:strict}.hall:not(.bare) :is(h1,h2,p,ul,.lives,#tick,#version span){position:absolute;width:2px;height:2px;margin:0;padding:0;opacity:0;overflow:hidden;white-space:nowrap}.hall:not(.bare) :is(button,.seat){position:absolute;margin:0;padding:0;min-width:0;min-height:0;opacity:0!important;overflow:hidden;animation:none}.hall:not(.bare) .cat{position:absolute;inset:0;width:auto;height:auto;margin:0;animation:none}.hall.bare{display:grid;place-content:center;justify-items:center;gap:12px;font-size:1.3em;text-align:center}
 .round.bare{display:grid;place-content:center;justify-items:center;gap:12px;font-size:1.3em}.round.bare .board{display:grid;grid-template-columns:repeat(var(--n),1.6em);gap:.2em;font:400 2em/1.6 var(--round);text-align:center;width:auto;height:auto}.round.bare .wing{display:inline-flex;gap:1em;margin:0 1em}
