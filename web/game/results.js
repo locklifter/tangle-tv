@@ -62,7 +62,7 @@ function results(r, again) {
   const s = r.kind === 'daily' ? Core.streak(records().filter(x => x.kind === 'daily').map(x => x.day), today()) : 0;
   const record1 = best !== null && r.score > best;
   const got = starsOf(r), top = [...mine].sort(byValue)[0], missed = Core.suggest(r.letters, r.size).filter(w => !mine.includes(w)).sort(byValue)[0];
-  const card = (title, w, cls) => w ? `<button class="pick ${cls}" data-word="${esc(w)}" aria-pressed="false"><span>${title}</span><b class="tiles n${Math.min(7, w.length)}" style="--n:${w.length}">${[...word(w).replace(/<[^>]+>/g, '')].map(c => `<u>${c}</u>`).join('')}</b></button>` : '', fig = (v, name, cls = '') => `<div class="${cls}"><b>${v}</b>${name}</div>`, won = Shop.of(r, me.pid);
+  const card = (title, w, cls) => w ? `<button class="pick ${cls}" data-word="${esc(w)}" aria-pressed="false"><span>${title}</span><b class="tiles n${Math.min(7, w.length)}" style="--n:${w.length}">${[...word(w).replace(/<[^>]+>/g, '')].map(c => `<u>${lowered(c)}</u>`).join('')}</b></button>` : '', fig = (v, name, cls = '') => `<div class="${cls}"><b>${v}</b>${name}</div>`, won = Shop.of(r, me.pid);
   const news = s ? T('{0} in a row. Next puzzle tomorrow.', plural(s, 'day')) : best === null ? '' : record1 ? `<i>${T('New record!')}</i> ${T('Before: {0}', best)}` : T('Your best is {0}.', best);
   if (!again) setTimeout(() => { if (shown === r && view === 'results') mood($('.bigcat .cat'), !r.score ? 'sad' : record1 ? 'love' : 'happy', 4000); }, 300);
   app.innerHTML = `<div class="stack"><div class="waitroom endpage soloend topline ${r.kind === 'daily' ? 'dayend' : ''}"><div class="stars" role="img" aria-label="${T('{0} of 3 stars', got)}">${[1, 2, 3].map(n => star(n <= got)).join('')}</div>

@@ -90,7 +90,7 @@ main .panel p,main .panel h1,main .panel h2,main h1.logo{text-shadow:none}
 .buddy{width:92px;margin-bottom:-4px}.score{justify-self:end;font-size:52px;text-align:right;color:#fff;line-height:.9}.score span{display:inline-block}.score small{display:block;font-size:18px}
 .say{height:62px;display:grid;place-items:center;margin:4px 0 8px}
 .chip{display:inline-flex;gap:3px;max-width:100%}.chip b{font:400 27px/1 var(--round);background:var(--gold);color:var(--ink);padding:7px 0 9px;min-width:1.250em;text-align:center;border-radius:10px;box-shadow:0 4px 0 var(--gold2);animation:hop .22s cubic-bezier(.3,1.7,.5,1) both}
-.chip.good b{background:#fff;animation:cheer .4s calc(var(--i)*32ms) both;box-shadow:0 4px 0 var(--gold)}
+:is(.chip,.tiles) s{display:inline-block;text-decoration:none;transform:translateY(.08em) scale(.92,.8)}.chip.good b{background:#fff;animation:cheer .4s calc(var(--i)*32ms) both;box-shadow:0 4px 0 var(--gold)}
 .chip.live b{animation-duration:.16s}
 @keyframes hop{from{transform:scale(.3) translateY(12px)}}@keyframes cheer{40%{transform:translateY(-12px) rotate(-6deg)}}
 .say .bad{padding:9px 16px;border-radius:14px;background:color-mix(in srgb,var(--ink) 85%,transparent);color:var(--cream)}
