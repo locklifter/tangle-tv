@@ -173,6 +173,10 @@ function hostPaint() {
     }[h.phase]()}</div>`;
     sides(h.phase === 'count');
     if (news && h.phase === 'play') h.letters.forEach((_, i) => setTimeout(() => Sound.play('deal', i), i * 38));
+    if (news && h.phase === 'play' && !h.coop) { // the count gets ready while everybody searches
+      const last = h.round >= h.rounds, at = party, r = h.round, key = [document.body.dataset.scene, document.body.dataset.place, lineUp(h).join(), last, innerWidth, innerHeight, window.Knit?.age || 0].join('|');
+      if (at.rehearsed !== key) setTimeout(() => { if (party === at && h.phase === 'play' && h.round === r) { at.rehearsed = key; rehearse(duel(h) ? teamRows() : rows(), h.maps[h.round], h.lang, () => roundLine(h), last && (duel(h) ? 2 : h.seats.length) > 1); } }, Math.min(14500, h.secs * 250)); // after the TV has told how smooth the round is
+    }
     if (news && h.phase === 'collect') app.querySelectorAll('.cat').forEach(c => mood(c, 'shock', 1800));
     if (news && h.phase === 'final') { cheer(); if (h.coop) {} else if (duel(h)) duelCheer(); else passCrown(rows()); }
     if (h.phase === 'results') { const got = new Set(words()); missedShow($('.missedbox'), Core.suggest(h.letters, h.size).filter(w => !got.has(w)).sort(byValue).slice(0, 5), h.letters, h.size); if (news && h.coop) h.seats.forEach((p, i) => setTimeout(() => { if (app.querySelector('.coparts')) { Sound.play('join', h.cats[p]); mood($(`.seat[data-pid="${p}"] .cat`), 'love', 1400); } }, 900 + i * 450)); if (news) h.awards?.forEach((a, i) => setTimeout(() => { if (app.querySelector('.awards')) { Sound.play('join', h.cats[a.pid]); mood($(`.seat[data-pid="${a.pid}"] .cat`), 'love', 1600); } }, 900 + i * 900)); }
