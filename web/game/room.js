@@ -59,8 +59,8 @@ function curtain() {
 }
 // A drawn screen takes a moment to get ready. Until then the curtain stays closed or, without one, what was there stays in sight.
 function holdScreen(ready) {
-  if (drapes) { drapes.until = ready; return; } if (!app.firstElementChild) return;
-  const box = document.createElement('div'), old = app.cloneNode(true), at = app.getBoundingClientRect(); box.id = 'holding'; box.setAttribute('aria-hidden', 'true'); box.inert = true; old.removeAttribute('id'); old.className = 'before'; old.querySelectorAll('[id]').forEach(e => e.removeAttribute('id')); Object.assign(old.style, { left: at.left + 'px', top: at.top + 'px', width: at.width + 'px', height: at.height + 'px' }); box.append(old); document.body.append(box); ready.then(() => box.remove());
+  if (drapes) { drapes.until = ready.catch(() => {}); return; } if (!app.firstElementChild) return;
+  const box = document.createElement('div'), old = app.cloneNode(true), at = app.getBoundingClientRect(); box.id = 'holding'; box.setAttribute('aria-hidden', 'true'); box.inert = true; old.removeAttribute('id'); old.className = 'before'; old.querySelectorAll('[id]').forEach(e => e.removeAttribute('id')); Object.assign(old.style, { left: at.left + 'px', top: at.top + 'px', width: at.width + 'px', height: at.height + 'px' }); box.append(old); document.body.append(box); const gone = () => box.remove(); ready.then(gone, gone);
 }
 // The same curtain waits on both sides while a round counts down, then opens on the board.
 function sides(on) {
@@ -89,7 +89,7 @@ function openMixer() { paintPlace(); $('#quit').hidden = Net.tv || !busyNow(); $
 function closeMixer() { $('#mixer').hidden = true; $('#sound').setAttribute('aria-expanded', false); $('#sound').focus({ preventScroll: true }); }
 // Give a cat a mood for a moment, with a hop.
 function mood(cat, m, ms = 1500, hop = true) {
-  if (!cat) return;
+  if (!cat) return; if (cat.closest('.play')) return pen?.feel(m, ms, hop); // drawn: play.js
   cat.dataset.rest ||= cat.dataset.mood; cat.dataset.mood = m;
   clearTimeout(cat.timer); cat.timer = setTimeout(() => { cat.dataset.mood = cat.dataset.rest; }, ms);
   if (hop) Fx.anim(cat, m === 'angry' || m === 'shock' ? [0, -5, 5, -4, 4, 0].map(x => ({ transform: `translateX(${x}%)` }))

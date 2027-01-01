@@ -7,33 +7,65 @@ function startRound(r) {
   Local.set('live', live());
   drawRound(!round.words.length);
 }
-const live = () => { const { sel, found, moved, tap, chain, lastAt, mal, tip, said, ...rest } = round; return rest; };
+const live = () => { const { sel, found, told, moved, tap, chain, lastAt, mal, tip, said, ...rest } = round; return rest; };
 // In a game with others nobody sees points until the big reveal at the end.
+// What one sees is the drawing (play.js). The page holds the real buttons, the places of the letters for fingers, and in writing what a screen reader tells.
+const plain = html => { const t = document.createElement('template'); t.innerHTML = html; return t.content.textContent; };
 function drawRound(fresh) {
-  view = 'round'; scene('night', 'play');
-  app.innerHTML = `<div class="play"><div class="field-of-play"><div class="hud"><div class="timer" id="timer">${woolRing()}<div class="big clock" id="clock" role="timer"></div></div><div class="buddy">${Art.cat(myCat(), 'idle', 0, me.look)}</div><div class="big score" id="score"></div></div>
-    <div class="say" id="say" aria-live="polite" data-hint="${T('Swipe letters, tap them, or type')}"></div>${round.special === 'fight' ? '<div class="fbar" id="fbar"></div><div class="wane" id="wane" aria-hidden="true"></div>' : ''}${board(round.letters, round.size, [], fresh ? 'deal' : '', round.gold)}${round.quest || round.co ? '<div class="aim" id="aim"></div>' : ''}${round.special && round.special !== 'fight' ? `<p class="rule">${T(specials[round.special].short)}</p>` : ''}</div>
-    <div class="stack found"><div class="choose" id="choose" hidden></div><div class="row tools"><button class="btn line" data-act="rotate">${Art.icon('turn')}<span>${T('Rotate board')}</span></button>${round.kind === 'party' ? '' : `<button class="btn line" data-act="finish">${Art.icon('flag')}<span>${T('Finish early')}</span></button>`}</div><ul class="words" id="words"></ul></div></div>`;
-  if (fresh) for (let i = 0; i < round.letters.length; i++) setTimeout(() => Sound.play('deal', i), i * 38);
-  bindBoard(); paintRound(); paintFight(); tickRound(); fitRound();
+  view = 'round'; nav(); scene('night', 'play'); const act = (name, icon, text) => `<button data-act="${name}">${T(text)}</button>`;
+  app.innerHTML = `<div class="play"><div class="board" role="img" aria-label="${T('Letters: {0}', round.letters.join(' '))}">${round.letters.map((l, i) => `<i class="drop" data-i="${i}"></i>`).join('')}</div><div class="buddy"><i class="cat"></i></div>
+    <p id="clock" role="timer"></p><p id="score"></p><p class="say" id="say" aria-live="polite"></p><p id="fbar"></p><p id="aim"></p><ul id="words"></ul>${act('rotate', 'turn', 'Rotate board')}${round.kind === 'party' ? '' : act('finish', 'flag', 'Finish early')}<div id="choose" hidden></div></div>`;
+  bindBoard(); paintRound(); paintFight(); tickRound(); draw(fresh);
 }
-function paintRound() {
+/* ---------- The drawing ---------- */
+let pen = null, pens = 0; // pen: the drawing of the round that is on the screen
+const inkMark = () => JSON.stringify([innerWidth, innerHeight, document.body.dataset.scene, placeNow, Art.skinned(), lang, me.look]);
+async function draw(fresh, tries = 0) {
+  const box = $('.play'), mine = ++pens, r = round, as = inkMark(), still = () => mine === pens && round === r && view === 'round' && box.isConnected, old = pen;
+  const ready = (async () => {
+    await null; let d = null; const icons = { rotate: 'turn', finish: 'flag' }, el = s => document.querySelector('header ' + s), seen = e => e?.offsetWidth;
+    const m = { letters: [...r.letters], size: r.size, gold: r.gold, cat: myCat(), look: me.look, fight: r.special === 'fight', faces: r.special === 'fight' && party?.g?.cats || [], aim: !!(r.quest || r.co), rule: r.special && r.special !== 'fight' ? T(specials[r.special].short) : '', tools: [...box.querySelectorAll(':scope>button')].map(b => ({ el: b, text: b.textContent, icon: Art.icon(icons[b.dataset.act]), flip: b.dataset.act === 'finish' })),
+      corner: ['.brand', '#lang', '#sound'].map(el).filter(seen).map(e => ({ el: e, x: e.getBoundingClientRect().left, text: e.id === 'lang' ? e.textContent : '', icon: e.querySelector('svg')?.outerHTML })) };
+    const open = () => Play.open(m, { still, lost: () => { if (pen === d) { dropPen(); if (still() && tries < 3) draw(false, tries + 1); } } });
+    try { await drawing('play.js'); d = still() ? await open() : null; } catch (e) { console.warn('play', e); if (still() && tries < 3) { await new Promise(ok => setTimeout(ok, 400)); return draw(fresh, tries + 1); } }
+    if (!d || !still()) return d?.close(); await (drapes?.shut || 0); if (!still()) return d.close();
+    pen = Object.assign(d, { as, r, box }); placePage(); if (fresh && r.kind !== 'party') { r.endAt = Date.now() + r.secs * 1000; Local.set('live', live()); } // the time it took to get ready is not taken from the player
+    paintAll(); d.show(); old?.close(); if (fresh) { d.deal(); for (let i = 0; i < r.letters.length; i++) setTimeout(() => { if (pen === d) Sound.play('deal', i); }, i * 38); } gauge('round', () => `open-${d.took}_late-${d.late()}`);
+  })();
+  if (fresh || !old) holdScreen(ready);
+}
+// Fetched on the page before, so that the round opens at once.
+const readyRound = () => { const has = icon => ({ icon: Art.icon(icon) }); drawing('play.js').then(() => Play.ready({ cat: myCat(), look: me.look, size: 4, tools: [has('turn'), has('flag')], corner: [...document.querySelectorAll('header svg')].map(e => ({ icon: e.outerHTML })) })).catch(() => {}); };
+const dropPen = () => { const d = pen; pen = null; d?.close(); };
+// The page's own copies go where the drawing has them.
+function placePage() {
+  const a = pen.at, lay = (e, x, y, w, h) => { if (e) Object.assign(e.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); }, b = a.board, u = b.w / (round.size + .36);
+  lay($('.board'), b.x, b.y, b.w, b.w); app.querySelectorAll('.play .drop').forEach((e, i) => lay(e, (i % round.size + .24) * u, (Math.floor(i / round.size) + .24) * u, u * .88, u * .88)); lay($('.play .buddy'), a.cat.x - a.cat.w / 2, a.cat.y - a.cat.w * 1.15, a.cat.w, a.cat.w * .95); lay($('.play .cat'), 0, 0, a.cat.w, a.cat.w * .95);
+  app.querySelectorAll('.play>button').forEach((e, i) => { const r = a.tools[i]; lay(e, r.x, r.y, r.w, r.h); }); const w = a.words; lay($('#words'), w.x, w.y - 28 * a.k, w.w, w.h); lay($('#choose'), a.pick.x, a.pick.y, a.pick.w, a.pick.h); lay($('#clock'), a.clock.x - a.clock.d / 2, a.clock.y - a.clock.d / 2, a.clock.d, a.clock.d); lay($('#score'), a.score.x - 90 * a.k, a.score.y, 90 * a.k, 40 * a.k); lay($('#say'), a.say.mid ? a.say.x - a.say.w / 2 : a.say.x, a.say.y - 20, a.say.w, 40);
+}
+function paintAll() { paintRound(); if (round.co && party?.g?.goal) goalIs({ text: T('Together'), n: party.g.have, of: party.g.goal }); pen.follow(round.sel); const t = round.told; if (t?.text) say(...Object.values(t)); else pen.say.hint(T('Swipe letters, tap them, or type')); paintFight(); tickRound(); }
+// It goes with its page, whatever comes next; a curtain hides it first.
+new MutationObserver(() => { const d = pen; if (!d || d.box.isConnected || $('.play', app)) return; pen = null; queueMicrotask(() => (drapes?.shut || Promise.resolve()).then(() => d.close())); }).observe(app, { childList: true });
+const redraw = () => { clearTimeout(draw.t); draw.t = setTimeout(() => { if (view === 'round' && round && pen && pen.as !== inkMark()) draw(); }, 150); };
+addEventListener('resize', redraw); new MutationObserver(redraw).observe(document.body, { attributes: true, attributeFilter: ['data-scene', 'data-place'] });
+function goalIs(g, hop) { const e = $('#aim'), t = `${g.text} ${g.n}/${g.of}`; if (e.textContent !== t) e.textContent = t; e.classList.toggle('done', g.stars ? true : g.n >= g.of); pen?.aim.set(g, hop); }
+const centre = () => pen ? pen.middle : [innerWidth / 2, innerHeight / 2];
+const tagOf = w => [Core.show(w).toUpperCase(), Math.min(7, w.length)];
+function paintRound(news) {
   // Points stay secret until the round is over, so the screen only counts words.
-  const n = round.words.length;
-  $('#score').innerHTML = `<span>${n}</span> <small>${plural(n, 'word').split(' ')[1]}</small>`;
-  if (round.quest) paintAim();
-  $('#words').innerHTML = [...round.words].reverse().map(([w], i) => `<li class="${tone(w)} ${i ? '' : 'new'}">${word(w)}</li>`).join('');
+  const n = round.words.length, unit = plural(n, 'word').split(' ')[1], list = [...round.words].reverse(); $('#score').textContent = `${n} ${unit}`; pen?.score(n, unit, news);
+  if (round.quest) paintAim(); $('#words').innerHTML = list.map(([w]) => `<li class="${tone(w)}">${word(w)}</li>`).join(''); pen?.words.set(list.map(([w]) => tagOf(w)), news);
 }
-function say(text, cls = '') { const el = $('#say'); if (el) el.style.setProperty('--long', Math.max(6, text?.length || 0)); if (el) el.innerHTML = !text ? '' : cls === 'bad' ? `<span class="bad ${text.length > 24 ? 'long' : ''}">${Art.head(round.kind === 'party' ? myCat() : me.cat, 'shock')}<span>${esc(text).replace(/^\p{Lu}{2,}/u, '<b>$&</b>')}</span></span>` : cls.startsWith('dupe') ? `<span class="${cls}">${esc(text)}</span>` : pop(text, cls); }
+// cls: live (the letters so far), good, bad, dupe or dupe late
+function say(text, cls = '') {
+  const el = $('#say'); if (round) round.told = { text, cls }; if (el) { el.textContent = text || ''; el.className = 'say ' + cls; } if (!pen) return;
+  if (!text) pen.say.hint(T('Swipe letters, tap them, or type')); else if (cls === 'live' || cls === 'good') pen.say.letters(text, cls === 'good'); else pen.say.tag(text, cls === 'bad' ? 'bad' : cls.includes('late') ? 'late' : 'dupe');
+}
 const spell = sel => sel.map(i => round.letters[i]).join('');
 function select(sel) {
   const was = round.sel.length;
   round.sel = sel;
-  trace($('.board'), sel, round.size);
-  const el = $('#say'), text = spell(sel).toUpperCase(), chip = $('.chip.live', el); el.style.setProperty('--long', Math.max(6, text.length));
-  if (!text) el.innerHTML = '';
-  else if (chip && sel.length > was) chip.insertAdjacentHTML('beforeend', `<b>${esc(round.letters[sel.at(-1)].toUpperCase())}</b>`);
-  else el.innerHTML = pop(text, 'live');
+  pen?.follow(sel); const text = spell(sel).toUpperCase(); if (text || was) say(text, 'live');
   if (sel.length) hush();
   if (sel.length > was || (sel.length === 1 && was !== 1)) { Sound.play('letter', sel.length - 1); navigator.vibrate?.(8); } else if (sel.length && sel.length < was) Sound.play('back', sel.length);
 }
@@ -42,23 +74,17 @@ const fuss = w => [0, 0, 0, 1, 1, 2, 3, 5][w.length] ?? 11;
 const praise = { 2: 'Nice', 3: 'Lovely', 5: 'Purrfect', 11: 'Unreal' };
 // A word already on the list: the path blinks, a tag lands on the board and the word jumps in the list.
 function repeat(word, path) {
-  const svg = $('.board'), shownWord = Core.show(word).toUpperCase(), [x, y] = Fx.mid(svg);
+  const shownWord = Core.show(word).toUpperCase();
   round.chain = 0; streak(0); Sound.play('again'); navigator.vibrate?.([45, 60, 45]); mood($('.buddy .cat'), 'shock', 900);
-  release(svg, path, 'dupe');
-  say(T('{0} already found', shownWord), 'dupe');
-  hush(); Fx.float(x, y, `<b>${esc(shownWord)}</b>${T('Already found!')}`, 'dupe');
-  const li = $('#words').children[round.words.length - 1 - round.words.findIndex(([w]) => w === word)], ul = $('#words');
-  if (!li) return;
-  ul.scrollTo({ left: li.offsetLeft - (ul.clientWidth - li.offsetWidth) / 2, behavior: Fx.still.matches ? 'auto' : 'smooth' });
-  li.classList.remove('dupe'); void li.offsetWidth; li.classList.add('dupe'); setTimeout(() => li.classList.remove('dupe'), 1600);
+  pen?.release(path, 'dupe'); say(T('{0} already found', shownWord), 'dupe'); pen?.float.stamp(shownWord, T('Already found!')); pen?.words.again(shownWord);
 }
-const hush = () => document.querySelectorAll('.float.dupe').forEach(f => f.remove());
+const hush = () => pen?.float.hush();
 function submit(word, path) {
-  round.sel = []; trace($('.board'), [], round.size);
+  round.sel = []; pen?.follow([]);
   if (Date.now() >= round.endAt) return;
   if (path?.some(tied)) path = null;
-  const W = word.toUpperCase(), svg = $('.board'), cat = $('.buddy .cat');
-  const no = (sound, why) => { Sound.play(sound); if (path) release(svg, path, false); mood(cat, sound === 'wrong' ? 'shock' : 'angry', 700); round.chain = 0; if (sound === 'wrong') streak(0); say(why, 'bad'); Fx.shake($('#say')); };
+  const W = word.toUpperCase(), cat = $('.buddy .cat');
+  const no = (sound, why) => { Sound.play(sound); if (path) pen?.release(path, false); mood(cat, sound === 'wrong' ? 'shock' : 'angry', 700); round.chain = 0; if (sound === 'wrong') streak(0); say(why, 'bad'); };
   if (word.length < 3) return word.length < 2 ? say('') : no('again', T('At least 3 letters!'));
   if (!path && round.mal && Core.pathFor(round.letters, round.size, word)) return no('again', T('Some of its letters are tied up!'));
   if (!path) return no('wrong', T('{0} isn’t on the board', W));
@@ -74,31 +100,31 @@ function submit(word, path) {
   say(Core.show(word).toUpperCase(), 'good'); Sound.play('word', p);
   if (round.kind !== 'party' || !party?.g?.big) Sound.play('says', round.kind === 'party' ? myCat() : me.cat, p); // with a big screen, the animal is heard there
   navigator.vibrate?.(p >= 5 ? [25, 40, 60] : 22);
-  release(svg, path, true);
-  const [x, y] = Fx.mid(svg.querySelector(`[data-i="${path.at(-1)}"]`));
-  Fx.burst(x, y, 6 + p * 4, undefined, p >= 5 ? ['pom', 'scrap', 'star'] : ['pom', 'scrap'], .7 + p * .06);
-  if (golden) { const [bx, by] = Fx.mid(svg); Fx.float(bx, by, T('Golden!'), 'praise p5'); Fx.burst(x, y, 14, ['#ffdf5e', '#fff6c4'], ['star'], .9); }
-  else if (praise[p]) { const [bx, by] = Fx.mid(svg); Fx.float(bx, by, T(praise[p]), 'praise p' + p); }
-  else if (round.chain >= 3) { const [bx, by] = Fx.mid(svg); Fx.float(bx, by, T('{0} in a row', round.chain), 'streak'); }
-  fireworks(word.length, x, y, .6, round.kind === 'party' && party?.g?.big ? 0 : .6); // with a big screen, they are heard there
-  if (p >= 5) { Fx.shake(app, 6); Fx.cannon(-1, 26); Fx.cannon(1, 26); }
+  const [x, y] = pen ? pen.spot(path.at(-1)) : centre();
+  pen?.burst(x, y, 6 + p * 4, undefined, p >= 5 ? ['pom', 'scrap', 'star'] : ['pom', 'scrap'], .7 + p * .06);
+  if (golden) { pen?.float.praise(T('Golden!'), 5); pen?.burst(x, y, 14, ['#ffdf5e', '#fff6c4'], ['star'], .9); }
+  else if (praise[p]) pen?.float.praise(T(praise[p]), p);
+  else if (round.chain >= 3) pen?.float.streak(T('{0} in a row', round.chain));
+  fireworks(word.length, x, y, .6, round.kind === 'party' && party?.g?.big ? 0 : .6, false, pen?.rocket); if (p >= 2) pen?.shiver(); // with a big screen, they are heard there
+  if (p >= 5) { pen?.quake(6); pen?.cannon(-1, 26); pen?.cannon(1, 26); }
   mood(cat, p >= 3 ? 'love' : 'happy', 1100);
-  paintRound(); Fx.anim($('#score span'), [{ transform: 'scale(1.6) rotate(-6deg)' }, { transform: 'none' }], { duration: 380 });
+  paintRound(true); pen?.release(path, true, tagOf(word)[0]);
   if (round.special === 'fight') { if (round.tip?.word === word) round.tip = null; streak((round.run || 0) + 1, word.length); }
   if (round.kind === 'party') publishMine();
   if (round.quest && Quest.level(round.quest).type === 'cover' && questNow(round).n >= Quest.level(round.quest).goals[0]) { const r = round; setTimeout(() => { if (round === r) endRound(false); }, 700); }
 }
-// Turning the board: it lifts a little and swings a quarter turn while its letters stay upright. Another press adds a turn.
+// Turning the board: it swings a quarter turn while its letters stay upright. Another press adds a turn.
 let swing = null;
 const swinging = () => swing ? Math.min(1, (performance.now() - swing.t) / 420) : 1, glide = u => 1 - (1 - u) ** 3;
-const turning = () => swing ? -swing.from * (1 - glide(swinging())) : 0;
-function spin(from) {
-  swing = null; const svg = $('.board'); if (!svg || Fx.still.matches) return;
-  const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'), c = round.size / 2, steps = Array.from({ length: 13 }, (_, i) => i / 12), o = { duration: 420 };
-  g.append(...svg.childNodes); svg.append(g); g.style.transformOrigin = `${c}px ${c}px`; swing = { t: performance.now(), from };
-  g.animate(steps.map(u => { const a = from * (1 - glide(u)), r = Math.abs(a % 90) * Math.PI / 180; return { transform: `rotate(${a}deg) scale(${1 / (Math.cos(r) + Math.sin(r))})` }; }), o);
-  svg.querySelectorAll('[data-t]').forEach(l => l.animate(steps.map(u => ({ transform: `rotate(${-from * (1 - glide(u))}deg)` })), o));
-  Sound.play('swish');
+function turnBoard() {
+  const left = swing ? -swing.from * (1 - glide(swinging())) : 0, from = -90 - left; $('.board').setAttribute('aria-label', T('Letters: {0}', round.letters.join(' '))); swing = Fx.still.matches ? null : { t: performance.now(), from };
+  if (round.told?.cls === 'live') say(''); pen?.turn([...round.letters], round.gold, from); if (round.quest) paintAim(); paintFight(); Sound.play('swish');
+}
+// The line of words follows a finger.
+function pullWords(el) {
+  let last = null, speed = 0; el.onpointerdown = e => { last = e; speed = 0; try { el.setPointerCapture(e.pointerId); } catch {} pen?.words.drag.down(); };
+  el.onpointermove = e => { if (!last || !pen) return; const d = pen.words.row ? e.clientX - last.clientX : e.clientY - last.clientY; speed = d / Math.max(1, e.timeStamp - last.timeStamp); last = e; pen.words.drag.by(d); };
+  el.onpointerup = el.onpointercancel = () => { if (last) pen?.words.drag.up(speed); last = null; };
 }
 /* ---------- Wool fight: on the phone ---------- */
 const tied = i => round?.mal?.kind === 'knots' && round.mal.cells.includes(i);
@@ -116,13 +142,13 @@ const playing = () => round.endAt - (round.extra || 0) - Date.now() > 1500;
 function deal() {
   if (round.offer || !round.owed) return;
   round.owed--; round.offer = Fight.offer({ rivals: rivals(), before: round.before, time: round.times, shield: round.shield, golden: round.golden }); round.before = round.offer;
-  const [x, y] = Fx.mid($('.board')); Fx.float(x, y, T('A power!'), 'praise p5'); Sound.play('unlock'); navigator.vibrate?.([30, 40, 30, 40, 80]);
+  pen?.float.praise(T('A power!'), 5); Sound.play('unlock'); navigator.vibrate?.([30, 40, 30, 40, 80]);
 }
 function usePower(kind) {
   if (!round?.offer?.includes(kind) || !playing()) return;
-  round.offer = null; (round.pw ||= []).push(kind); const [x, y] = Fx.mid($('.board')), told = (text, k = kind) => tell(text, k, 'good', 2600);
-  Fx.float(x, y, Art.power(kind), 'face'); Sound.play(Fight.tricks.includes(kind) ? 'swish' : 'join', myCat()); navigator.vibrate?.(30);
-  if (kind === 'time') { round.extra = (round.extra || 0) + Fight.MORE * 1000; round.times = (round.times || 0) + 1; round.endAt += Fight.MORE * 1000; Fx.anim($('#timer'), [{ transform: 'scale(1.35)' }, { transform: 'none' }], { duration: 500 }); told(T('5 more seconds at the end!')); }
+  round.offer = null; (round.pw ||= []).push(kind); const told = (text, k = kind) => tell(text, k, 'good', 2600);
+  pen?.float.power(kind); Sound.play(Fight.tricks.includes(kind) ? 'swish' : 'join', myCat()); navigator.vibrate?.(30);
+  if (kind === 'time') { round.extra = (round.extra || 0) + Fight.MORE * 1000; round.times = (round.times || 0) + 1; round.endAt += Fight.MORE * 1000; pen?.swell(); told(T('5 more seconds at the end!')); }
   else if (kind === 'shield') { round.shield = true; told(T('Your shield is up!')); }
   else if (kind === 'golden') { round.golden = true; told(T('Your next word counts double!')); }
   else if (kind === 'hint') hint(); else told(T('On its way!'));
@@ -138,71 +164,43 @@ function hint() {
 function tell(text, kind, cls = '', ms = 2600) { round.said = { text, kind, cls, until: Date.now() + ms }; paintFight(); }
 // Somebody's trick lands here. x: [id, to, from, kind, blocked, name]
 function trickOn([id, , from, kind, blocked, name]) {
-  round.hitAt = id; const who = esc(clean(String(name || '')) || T('Player')), n = round.letters.length, cat = Math.round(num(party.g.cats[party.g.seats.indexOf(from)], 0, Art.cats.length - 1, 0)), svg = $('.board'); if (!svg) return;
-  if (blocked) { round.shield = false; tell(who, 'shield', 'good', 3000); round.said.cat = cat; paintFight(); svg.insertAdjacentHTML('afterend', `<div class="guard">${Art.power('shield')}</div>`); const g = $('.guard'); setTimeout(() => g.remove(), 1300); Sound.play('laugh', myCat()); navigator.vibrate?.(40); return Local.set('live', live()); }
+  round.hitAt = id; const who = esc(clean(String(name || '')) || T('Player')), n = round.letters.length, cat = Math.round(num(party.g.cats[party.g.seats.indexOf(from)], 0, Art.cats.length - 1, 0)); if (!$('.play')) return;
+  if (blocked) { round.shield = false; tell(who, 'shield', 'good', 3000); round.said.cat = cat; paintFight(); pen?.fight.guard(); Sound.play('laugh', myCat()); navigator.vibrate?.(40); return Local.set('live', live()); }
   round.said = null; round.mal = { kind, who, cat, cells: Fight.cellsFor(kind, n), taps: 0, until: Date.now() + Fight.lasts[kind] * 1000 }; typed = '';
   if (round.sel.length) select([]);
-  mood($('.buddy .cat'), 'shock', 1200); if (party.g.big) Sound.play('bonk'); else { Sound.play('shout', langOf(party.g), Math.floor(Math.random() * 60), cat); setTimeout(() => Sound.play('bonk'), 700); } // the TV shouts for everyone navigator.vibrate?.([80, 40, 80]); Fx.shake($('.field-of-play'));
+  mood($('.buddy .cat'), 'shock', 1200); if (party.g.big) Sound.play('bonk'); else { Sound.play('shout', langOf(party.g), Math.floor(Math.random() * 60), cat); setTimeout(() => Sound.play('bonk'), 700); } // the TV shouts for everyone navigator.vibrate?.([80, 40, 80]); pen?.quake(8);
   if (kind === 'spin') { const mine = round.mal, turn = () => { if (round?.mal === mine && view === 'round') acts.rotate(); }; turn(); setTimeout(turn, 1500); setTimeout(turn, 3000); }
   paintFight(true); Local.set('live', live());
 }
 // Five taps and the visitor laughs so much that they leave.
 function tickle(e) {
-  const m = round.mal, cat = $('.mal .cat'); m.taps++; Sound.play('laugh', m.cat); navigator.vibrate?.(15); mood(cat, 'laugh', 1500); Fx.shake($('.mal')); Fx.burst(e.clientX, e.clientY, 6, ['#ffd84d', '#ffffff'], ['star', 'pom'], .5);
+  const m = round.mal; m.taps++; Sound.play('laugh', m.cat); navigator.vibrate?.(15); pen?.fight.tickle(); pen?.burst(e.clientX, e.clientY, 6, ['#ffd84d', '#ffffff'], ['star', 'pom'], .5);
   if (m.taps >= 5) endTrick(true);
 }
 function endTrick(won) {
-  const g = $('.mal'); round.mal = null; if (won) Sound.play('hop');
-  if (g) { g.classList.add('gone'); setTimeout(() => g.remove(), 450); } paintFight();
+  round.mal = null; if (won) Sound.play('hop'); paintFight();
 }
 function fightTick() {
   const now = Date.now(); if (round.mal?.until <= now) endTrick(); if (round.tip?.until <= now) { round.tip = null; paintFight(); }
   if (round.offer && !playing()) round.offer = null;
   paintFight();
 }
-// Whose trick it is, with their face. The one who sits on the board can be tickled away.
-const sent = (cls, cat, k, small, large) => `<span class="sent ${cls}" style="--c:${Art.at(cat).scarf}"><i>${Art.head(cat, cls ? 'sad' : 'laugh')}</i><span><em>${small}</em><b>${large}</b></span>${Art.power(k)}</span>`;
-// The patches reach down to the end of the screen, whatever the list of words leaves.
-const roomFor = pick => pick.style.setProperty('--low', Math.round(pick.parentNode.getBoundingClientRect().bottom - innerHeight + 14) + 'px');
-// The time that a trick has left: wool on the top cord of the board, which one animation pulls away.
-function paintWane(m) {
-  const el = $('#wane'), id = String(m?.until || ''), ms = m && Fight.lasts[m.kind] * 1000; if (!el) return;
-  if ((el.dataset.id || '') !== id) { el.dataset.id = id; el.innerHTML = m ? `<div><span style="animation:wane ${ms}ms ${Math.min(0, m.until - ms - Date.now())}ms linear both"><b></b></span></div>` : ''; }
-  const s = m && String(Math.max(1, Math.ceil((m.until - Date.now()) / 1000))), b = $('b', el); if (b && b.textContent !== s) b.textContent = s;
-}
 function paintFight(news) {
-  const bar = $('#fbar'); if (!bar || !round || round.special !== 'fight') return;
-  const now = Date.now(), m = round.mal; if (round.said?.until <= now) round.said = null;
-  const set = (el, html) => { if (el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html; return true; } };
-  const hit = (cls, k, text) => `<span class="hit ${cls}">${Art.power(k)}<b>${text}</b></span>`, run = round.run || 0;
-  const badges = `${round.shield ? Art.power('shield') : ''}${round.golden ? Art.power('golden') : ''}`;
-  set(bar, m ? m.kind === 'cat' ? sent('', m.cat, m.kind, T('{0} is napping', m.who), T('Tickle them!')) : sent('', m.cat, m.kind, T('{0} sends you', m.who), T('{0}!', T(Fight.names[m.kind]))) : round.said?.cat !== undefined ? sent('good', round.said.cat, 'shield', T('Your shield stops'), T('{0}!', round.said.text)) : round.said ? hit(round.said.cls, round.said.kind, round.said.text) : round.offer ? `<span class="hit good"><b>${T('Pick your power!')}</b></span>` : `<span class="beads" role="img" aria-label="${T('{0} of {1} words in a row', run, Fight.NEED)}">${Array.from({ length: Fight.NEED }, (_, i) => `<i class="${i < run ? 'f' : ''}"></i>`).join('')}</span>${badges}`);
-  paintWane(m); if (news) Fx.anim($('.sent', bar), [{ transform: 'scale(.6)' }, { transform: 'scale(1.06)', offset: .7 }, { transform: 'none' }], { duration: 360 });
-  const pick = $('#choose'); pick.hidden = !round.offer; pick.parentNode.classList.toggle('picking', !!round.offer);
-  if (set(pick, round.offer ? round.offer.map(k => `<button class="${Fight.tricks.includes(k) ? 'trick' : 'help'}" data-act="power" data-power="${k}">${Art.power(k)}<b>${T(Fight.names[k])}</b><span>${T(Fight.does[k])}</span><i>${T(Fight.tricks.includes(k) ? 'Attack' : 'Help')}</i></button>`).join('') : '') && round.offer) { roomFor(pick); Fx.anim(pick, [{ transform: 'scale(.7)' }, { transform: 'scale(1.04)', offset: .7 }, { transform: 'none' }], { duration: 320 }); }
-  const svg = $('.board'), old = $('.mal:not(.gone)', svg), at = i => [i % round.size, Math.floor(i / round.size)], NS = 'http://www.w3.org/2000/svg';
-  if (m && !old && m.kind !== 'spin') {
-    const g = document.createElementNS(NS, 'g'), s = round.size; g.setAttribute('class', `mal m-${m.kind} ${news ? 'new' : ''}`);
-    g.innerHTML = m.kind === 'cat' ? Art.cat(m.cat, 'happy').replace('<svg class="cat"', `<svg class="cat" x="${s * .19}" y="${s * .22}" width="${s * .62}" height="${s * .724}"`) : m.cells.map((c, i) => { const [x, y] = at(c); return `<g class="one" style="--i:${i};transform-origin:${x + .5}px ${y + .5}px">${m.kind === 'knots' ? `<rect x="${x + .06}" y="${y + .05}" width=".88" height=".88" rx=".24" fill="#4a2c35" opacity=".28"/>${Art.onCell('bow', x, y, .0104)}` : Art.onCell('fog', x, y, .0138)}</g>`; }).join('');
-    svg.append(g);
-  }
-  const tip = round.tip && String(round.tip.cell), ring = $('.tipring', svg);
-  if ((ring?.dataset.c || null) !== (tip || null)) { ring?.remove(); if (tip) { const [x, y] = at(+tip), r = document.createElementNS(NS, 'rect'); Object.entries({ class: 'ring tipring', x: x + .07, y: y + .06, width: .86, height: .86, rx: .24, 'data-c': tip }).forEach(([k, v]) => r.setAttribute(k, v)); svg.append(r); } }
-  svg.classList.toggle('goldnext', !!round.golden);
+  if (!round || round.special !== 'fight' || !$('#fbar')) return;
+  const now = Date.now(), m = round.mal; if (round.said?.until <= now) round.said = null; const said = round.said;
+  const bar = m ? { small: T(m.kind === 'cat' ? '{0} is napping' : '{0} sends you', m.who), large: m.kind === 'cat' ? T('Tickle them!') : T('{0}!', T(Fight.names[m.kind])), cat: m.cat } : said?.cat !== undefined ? { small: T('Your shield stops'), large: T('{0}!', said.text), cat: said.cat, good: true } : said ? { text: said.text, icon: said.kind, good: said.cls === 'good' } : round.offer ? { text: T('Pick your power!'), good: true } : { beads: round.run || 0, badges: [round.shield && 'shield', round.golden && 'golden'].filter(Boolean) };
+  const told = bar.beads !== undefined ? T('{0} of {1} words in a row', bar.beads, Fight.NEED) : bar.text || `${bar.small} ${bar.large}`; if ($('#fbar').textContent !== told) $('#fbar').textContent = told;
+  const pick = $('#choose'), list = round.offer || [], key = list.join(); pick.hidden = !key;
+  if (pick.dataset.h !== key) { pick.dataset.h = key; pick.innerHTML = list.map(k => `<button data-act="power" data-power="${k}">${T(Fight.names[k])}. ${T(Fight.does[k])}</button>`).join(''); }
+  if (m) $('.play').dataset.mal = m.kind; else delete $('.play').dataset.mal; if (!pen) return; const f = pen.fight; f.bar(bar, news || !!said || key); const ms = m && Fight.lasts[m.kind] * 1000; f.wane(m ? m.until : 0, ms); if (m) f.seconds(Math.max(1, Math.ceil((m.until - now) / 1000)));
+  const at = f.pick(list.map(k => ({ kind: k, trick: Fight.tricks.includes(k), name: T(Fight.names[k]), does: T(Fight.does[k]), label: T(Fight.tricks.includes(k) ? 'Attack' : 'Help') }))); [...pick.children].forEach((b, i) => Object.assign(b.style, { left: at[i].x - pen.at.pick.x + 'px', top: at[i].y - pen.at.pick.y + 'px', width: at[i].w + 'px', height: at[i].h + 'px' }));
+  f.mal(m && m.kind !== 'spin' ? { kind: m.kind, id: m.until, cells: m.cells, cat: m.cat } : null, news); f.tip(round.tip ? round.tip.cell : null); pen.glow(!!round.golden);
 }
 // Safari on iPhone ignores touch-action on a drawing (WebKit bug 200610) and scrolled the page under the finger, so the box around the board refuses too, and so do the touches themselves.
 const hold = (el, ...types) => types.forEach(t => el.addEventListener(t, e => { if (e.cancelable) e.preventDefault(); }, { passive: false }));
-// On a phone held upright the round fits the screen exactly: the board gives up what is missing.
-function fitRound() {
-  const f = $('.play .field-of-play'), pick = $('#choose'); if (view !== 'round' || !f) return; f.style.maxWidth = '';
-  if (innerWidth > 760 || innerWidth > innerHeight || document.body.classList.contains('tvbox')) return;
-  for (let k = 0; k < 2; k++) { const over = document.documentElement.scrollHeight - innerHeight; if (over > 0) f.style.maxWidth = Math.max(230, f.offsetWidth - over) + 'px'; }
-  if (pick && !pick.hidden) roomFor(pick);
-}
-addEventListener('resize', fitRound);
 function bindBoard() {
   const svg = $('.board');
-  hold(svg, 'touchstart', 'touchmove'); hold($('.play .field-of-play'), 'touchmove');
+  hold(svg, 'touchstart', 'touchmove'); hold($('.play'), 'touchmove'); hold($('#words'), 'touchstart'); pullWords($('#words'));
   let last = null;
   const place = (x, y) => { const b = svg.getBoundingClientRect(), unit = b.width / (round.size + .36); return [(x - b.left) / unit - .18, (y - b.top) / unit - .18]; };
   const at = (x, y) => {
@@ -212,13 +210,13 @@ function bindBoard() {
   };
   const touches = i => Core.neighbours(round.size)[round.sel.at(-1)].includes(i);
   svg.onpointerdown = e => {
-    if (last || swinging() < .6) return; // the letters are still on their way
+    if (!pen || last || swinging() < .6) return; // the letters are still on their way
     if (round.mal?.kind === 'cat') { e.preventDefault(); return tickle(e); }
     e.preventDefault(); try { svg.setPointerCapture(e.pointerId); } catch {}
     last = { id: e.pointerId, x: e.clientX, y: e.clientY };
     const i = at(e.clientX, e.clientY);
     round.moved = false; round.tap = false;
-    if (tied(i)) { Sound.play('again'); Fx.shake($('.mal')); return select([]); }
+    if (tied(i)) { Sound.play('again'); pen?.fight.tug(); return select([]); }
     if (i < 0) return select([]);
     if (round.sel.length && i === round.sel.at(-1)) round.tap = true;
     else if (round.sel.length && !round.sel.includes(i) && touches(i)) select([...round.sel, i]);
@@ -237,13 +235,13 @@ function bindBoard() {
     last.x = e.clientX; last.y = e.clientY;
     // The loose end of the yarn follows the finger.
     const [tx, ty] = place(last.x, last.y), [lx, ly] = [round.sel.at(-1) % round.size + .5, Math.floor(round.sel.at(-1) / round.size) + .5], far = Math.hypot(tx - lx, ty - ly), k = Math.min(1, .8 / (far || 1));
-    trace(svg, round.sel, round.size, far > .2 && [lx + (tx - lx) * k, ly + (ty - ly) * k]);
+    pen?.follow(round.sel, far > .2 && [lx + (tx - lx) * k, ly + (ty - ly) * k]);
   };
   const up = e => {
     if (!last || last.id !== e.pointerId) return;
     last = null;
     if (e.type === 'pointercancel') return select([]);
-    trace(svg, round.sel, round.size);
+    pen?.follow(round.sel);
     if (round.sel.length && (round.moved || round.tap)) submit(spell(round.sel), round.sel);
   };
   svg.onpointerup = up; svg.onpointercancel = up;
@@ -258,20 +256,19 @@ addEventListener('keydown', e => {
   else if (e.key === 'Enter' && typed) { e.preventDefault(); const w = typed; typed = ''; return submit(w, Core.pathFor(loose(), round.size, w)); }
   else return;
   round.sel = [];
-  trace($('.board'), typed ? Core.pathFor(loose(), round.size, typed) || [] : [], round.size);
+  pen?.follow(typed ? Core.pathFor(loose(), round.size, typed) || [] : []);
   Sound.play('letter', Math.max(0, typed.length - 1));
   say(typed.toUpperCase(), 'live');
 });
 function tickRound() {
-  if (!round || view !== 'round' || !$('#timer')) return;
-  const ms = Math.max(0, round.endAt - Date.now()), left = Math.ceil(ms / 1000), c = $('#clock');
-  if (c.textContent !== clockText(left)) { c.textContent = clockText(left); $('#timer').style.setProperty('--left', Math.min(1, ms / 1000 / round.secs).toFixed(3)); // the ball turns a notch each second
-    if (left && left <= 10) { Sound.play('tick', left); Fx.anim($('#timer'), [{ transform: 'scale(1.14)' }, { transform: 'none' }]); } }
-  $('#timer').classList.toggle('late', left <= 10); document.body.classList.toggle('hurry', left <= 10 && left > 0);
+  if (!round || view !== 'round' || !$('#clock')) return;
+  const ms = Math.max(0, round.endAt - Date.now()), left = Math.ceil(ms / 1000), c = $('#clock'), last = left <= 10;
+  if (c.textContent !== clockText(left)) { c.textContent = clockText(left); if (left && last) { Sound.play('tick', left); pen?.tick(); } }
+  pen?.clock(c.textContent, Math.min(1, ms / 1000 / round.secs), last); document.body.classList.toggle('hurry', last && left > 0);
   Sound.heat(left <= 10 ? 2 : left <= round.secs / 2 ? 1 : 0); Sound.rush(ms / 1000);
   if (round.special === 'fight') fightTick();
   if (view === 'round') cast.alone($('.buddy .cat'), left, round.lastAt || round.endAt - round.secs * 1000);
-  if (!left) endRound();
+  if (!left && (pen || round.kind === 'party')) endRound();
 }
 function record(r, extra = {}, shared = null, strike = false) {
   const more = w => (r.special && Core.boosted(r, w) ? 1 : 0) + (r.au?.includes(w) ? 1 : 0);
@@ -288,12 +285,10 @@ function record(r, extra = {}, shared = null, strike = false) {
 let lateUntil = 0;
 const LATE = 1500;
 function tooLate(w) {
-  const svg = $('.board'), W = w.toUpperCase(), [x, y] = Fx.mid(svg);
-  lateUntil = Date.now() + LATE;
+  const svg = $('.board'), W = w.toUpperCase(); lateUntil = Date.now() + LATE;
   svg.onpointerdown = svg.onpointermove = svg.onpointerup = svg.onpointercancel = null; $('.play').inert = true;
-  svg.classList.add('late'); $('#timer').classList.add('late'); $('#clock').textContent = mmss(0);
-  say(T('{0}: too late!', W), 'dupe late'); mood($('.buddy .cat'), 'shock', LATE); navigator.vibrate?.([70, 50, 140]);
-  hush(); Fx.float(x, y, `<b>${esc(W)}</b>${T('Too late!')}`, 'dupe late'); Fx.shake(svg);
+  pen?.release(round.sel, 'late'); pen?.clock(mmss(0), 0, true); $('#clock').textContent = mmss(0);
+  say(T('{0}: too late!', W), 'dupe late'); mood($('.buddy .cat'), 'shock', LATE); navigator.vibrate?.([70, 50, 140]); hush(); pen?.float.stamp(W, T('Too late!'), true);
 }
 // timeUp is false when the player chose to stop early.
 function endRound(timeUp = true) {

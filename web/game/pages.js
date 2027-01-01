@@ -31,11 +31,10 @@ let world = 0;
 function questNow(r) { const l = Quest.level(r.quest), n = Quest.progress(l, r.words, r.gold ?? -1, r.letters); return { l, n, stars: Quest.stars(l, n, Math.max(0, r.endAt - Date.now()) / 1000 / r.secs) }; }
 const questExtra = r => { const q = questNow(r); Quest.keep(r.quest, q.stars); return { quest: r.quest, stars: q.stars, reached: q.n }; };
 function paintAim() {
-  const { l, n } = questNow(round), next = l.goals.find(g => n < g) || l.goals.at(-1), got = l.goals.filter(g => n >= g).length, was = +($('#aim').dataset.got || 0);
-  $('#aim').dataset.got = got; $('#aim').classList.toggle('done', got > 0);
-  $('#aim').innerHTML = `<b>${Quest.goal(l, next)}</b><i style="--p:${Math.min(1, n / next).toFixed(3)}"></i><span>${n}/${next}</span>${l.type === 'cover' ? '' : [0, 1, 2].map(i => star(i < got)).join('')}`;
-  if (got > was && l.type !== 'cover') { Sound.play('chime'); const [x, y] = Fx.mid($('#aim')); Fx.burst(x, y, 16, ['#ffdf5e', '#fff6c4'], ['star'], .8); Fx.anim($('#aim'), [{ transform: 'scale(1.12)' }, { transform: 'none' }], { duration: 420 }); }
-  if (l.type === 'cover') { const used = new Set(round.words.flatMap(w => w[2] || [])); $('.board').querySelectorAll('[data-i]').forEach(g => g.classList.toggle('used', used.has(+g.dataset.i))); $('.board').querySelectorAll('[data-t]').forEach(g => g.classList.toggle('used', used.has(+g.dataset.t))); }
+  const { l, n } = questNow(round), next = l.goals.find(g => n < g) || l.goals.at(-1), got = l.goals.filter(g => n >= g).length, was = +($('#aim').dataset.got || got), more = got > was && l.type !== 'cover';
+  $('#aim').dataset.got = got; $('#aim').classList.toggle('done', got > 0); goalIs({ text: plain(Quest.goal(l, next)), n, of: next, stars: l.type === 'cover' ? null : got }, more);
+  if (more) { Sound.play('chime'); pen?.burst(...pen.aim.middle(), 16, ['#ffdf5e', '#fff6c4'], ['star'], .8); }
+  if (l.type === 'cover') { const used = new Set(round.words.flatMap(w => w[2] || [])); pen?.used(used); $('.board').querySelectorAll('[data-i]').forEach(g => g.classList.toggle('used', used.has(+g.dataset.i))); }
 }
 function questGo(id) {
   Core.use(lang); const l = Quest.level(id); goTo(Quest.worlds[+id[0]].id);

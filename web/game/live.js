@@ -47,7 +47,7 @@ const Live = (app, mood) => {
   const headOf = s => s && s.querySelector('.cat .head');
   function look(at, ms = 1500) { seats().forEach((s, i) => { if (i !== at) Fx.anim(headOf(s), [{ transform: 'none' }, { transform: `translateX(${i < at ? 5 : -5}px) rotate(${i < at ? 9 : -9}deg)`, offset: .2 }, { transform: `translateX(${i < at ? 5 : -5}px) rotate(${i < at ? 9 : -9}deg)`, offset: .8 }, { transform: 'none' }], { duration: ms, easing: 'ease-in-out' }); }); }
   // Paws come out for a moment. The poses themselves are in places.css.
-  function pose(cat, name, ms) { if (!cat) return; cat.dataset.paws = name; clearTimeout(cat.pawsBack); cat.pawsBack = setTimeout(() => { delete cat.dataset.paws; }, ms); }
+  function pose(cat, name, ms) { if (!cat) return; if (cat.closest('.play')) return pen?.pose(name, ms); cat.dataset.paws = name; clearTimeout(cat.pawsBack); cat.pawsBack = setTimeout(() => { delete cat.dataset.paws; }, ms); }
   // What one of them does without the others: these also suit the companion of someone who plays alone.
   const solos = {
     yawn(c) { mood(c, 'yawn', 1900, false); pose(c, 'yawn', 1900); Fx.anim(c, [{ transform: 'none' }, { transform: 'scale(.95,1.07)', offset: .4 }, { transform: 'scale(1.05,.95)', offset: .75 }, { transform: 'none' }], { duration: 1900, easing: 'ease-in-out' }); },

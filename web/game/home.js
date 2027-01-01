@@ -49,7 +49,7 @@ function home() {
       ${alone('solo', `<svg class="modeicon" viewBox="-9 -8.5 117 117" aria-hidden="true">${Art.ball()}</svg>`, T('Solo'), T('At your own pace'))}</div></section>${window.Install?.button() || ''}</div>
     ${small ? '' : perch}</div>`;
   openPaint(); openLook();
-  setTimeout(() => { if (view === 'home') earned(); }, 900);
+  setTimeout(() => { if (view === 'home') { earned(); readyRound(); } }, 900);
   // The board on the front page spells words by itself.
   clearInterval(demo);
   const words = (lang === 'fr' ? ['tangle', 'relation', 'plume', 'ongle', 'super', 'amuser', 'merle'] : ['tangle', 'super', 'tonsil', 'meld', 'grade', 'range', 'smile']).map(w => Core.pathFor(hero, 4, w)).filter(Boolean);

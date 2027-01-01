@@ -97,7 +97,7 @@ function phoneRoom() {
     }
     if (!round.over) round.endAt = g.sure ? endAt + (round.extra || 0) : Math.min(round.endAt, endAt + (round.extra || 0));
     if (!round.over && round.special === 'fight') g.hits.forEach(x => { if (x[1] === me.pid && x[0] > (round.hitAt || 0)) trickOn(x); });
-    if (g.coop && $('#aim')) { $('#aim').classList.toggle('done', g.have >= g.goal); const t = `<b>${T('Together')}</b><i style="--p:${Math.min(1, g.have / Math.max(1, g.goal)).toFixed(3)}"></i><span>${g.have}/${g.goal}</span>`; if ($('#aim').dataset.t !== t) { $('#aim').dataset.t = t; $('#aim').innerHTML = t; } }
+    if (g.coop && $('#aim')) goalIs({ text: T('Together'), n: g.have, of: g.goal });
     if (view === 'round') return;
   }
   if (g.phase === 'collect' && round && !round.over) return endRound();
@@ -127,7 +127,7 @@ function phoneView() {
   if (view === 'phone' && party.seen === key) return;
   party.seen = key; view = 'phone'; if (!['lobby', 'results', 'final'].includes(g?.phase)) $('#brag').hidden = true; document.body.classList.remove('hurry');
   scene(...({ results: ['party', 'none'], tally: ['night', 'none'], reveal: ['night', 'none'], final: ['party', 'none'], count: ['night', 'none'], play: ['night', 'none'], collect: ['night', 'none'] }[g?.phase] || ['day', 'none']));
-  if (!g) return seek(party.code);
+  if (!g) return seek(party.code); if (['lobby', 'count'].includes(g.phase)) readyRound();
   if (!g.seats.includes(me.pid)) return wait(g.seats.length >= 8 ? T('This party is full. Eight people can play.') : T('Joining…'));
   const asked = party.go === `${g.phase}:${g.round}:${g.t0}`;
   const go = t => `<button class="btn hot" data-act="go" ${asked ? 'disabled' : ''}>${t}</button>`;

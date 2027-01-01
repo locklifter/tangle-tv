@@ -39,7 +39,7 @@ function endShow() {
 // Parts of the game that only some screens need, each fetched once.
 const parts = {};
 const part = f => parts[f] ||= new Promise((ok, no) => { document.head.append(Object.assign(document.createElement('script'), { src: f, onload: ok, onerror() { this.remove(); delete parts[f]; no(Error(f)); } })); });
-const drawing = () => part('knit.js').then(() => part('count.js'));
+const drawing = (f = 'count.js') => part('knit.js').then(() => part(f));
 const warmUp = () => { drawing().then(() => Count.warm()).catch(() => {}); };
 // While a round is played, the big screen rehearses the count that comes after it (see count.js): the same players, and words made of this board's letters.
 function rehearse(players, map, l, title, last) {
@@ -103,7 +103,7 @@ function startShow(players, log, l, done, { kind = 'plain', title, maps, apart =
   const sync = d => { d.turn(s.at, 0); for (const p of players) { d.sum(p.pid, sum(p.pid)); d.under(p.pid, under(p.pid)); d.high(p.pid, height(p.pid), 0); } if (s.at === 'tell') { d.list(words.slice(0, Math.max(0, s.i - 1)).reverse()); d.told(s.i); d.goto(s.i / some, s.i > shared); } else if (s.at === 'award') d.award(); else for (const p of players) if (stopped[p.pid]) d.stop(p.pid, stopped[p.pid].total, under(p.pid), T('Place {0}', stopped[p.pid].place).replace('Place ', ''), stopped[p.pid].h); };
   async function redraw() {
     const mine = ++turn, as = drawnAs = mark(), still = () => show === s && mine === turn; if (s.draw) words = list.map(told); let d = null;
-    try { await drawing(); d = still() && await Count.open(model(), { still, lost: () => { if (still() && mine < 6) redraw(); } }); } catch (e) { console.warn('count', e); if (still()) { s.plain = true; $('.reveal')?.classList.remove('underlay'); } }
+    try { await drawing(); d = still() ? await Count.open(model(), { still, lost: () => { if (still() && mine < 6) redraw(); } }) : null; } catch (e) { console.warn('count', e); if (still()) { s.plain = true; $('.reveal')?.classList.remove('underlay'); } }
     if (!still()) return d?.close(); await (drapes?.shut || 0); if (!still()) return d?.close(); const old = s.draw; s.draw = d; if (d) { sync(d); d.show(); } old?.close();
   }
   s.again = () => { clearTimeout(s.look); s.look = setTimeout(() => { if (show === s && s.draw && mark() !== drawnAs) app.querySelector('.reveal') && redraw(); }, 200); };

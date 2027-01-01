@@ -79,7 +79,7 @@ const acts = {
     const n = round.size, turn = i => (i % n) * n + (n - 1 - Math.floor(i / n)); // where cell i lands
     round.letters = Core.rotate(round.letters, n); if (round.gold >= 0) round.gold = turn(round.gold);
     round.words.forEach(w => { w[2] = w[2].map(turn); }); if (round.mal) round.mal.cells = round.mal.cells.map(turn); if (round.tip) round.tip.cell = turn(round.tip.cell);
-    round.sel = []; Local.set('live', live()); const left = turning(); drawRound(); spin(-90 - left);
+    round.sel = []; typed = ''; Local.set('live', live()); turnBoard();
   },
   host: () => host(), resume: () => host(Local.get('host', null)), join: () => joinForm(), recode: () => { Local.del('joined'); joinForm(); },
   next: () => hostNext(), tune: () => { party.tune = !party.tune; party.more = false; hostPaint(); }, more: () => { party.more = !party.more; hostPaint(); },
