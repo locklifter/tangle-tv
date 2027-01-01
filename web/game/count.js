@@ -15,7 +15,8 @@ const Count = (() => {
   // spools or little height). Spools are in em: their own size. Gives, for each moment of the count, the place of each thing.
   const mix = (c, n, d) => `color-mix(in oklab,${c} ${n}%,${d})`, WOOL = ['#ff6f8e', '#ffae42', '#ffe066', '#4fc78f', '#43b4ea', '#a17cf2'], TONE = { n4: '#4fc78f', n5: '#43b4ea', n6: '#a17cf2' }, NAMES = ['#ee4f86', '#e58a00', '#12998a', '#3f7fe6', '#8f55e0'], DOTS = { n4: '#5cc78a', n5: '#58aef0', n6: '#a47df0' };
   const box = (x, y, w, h) => ({ x, y, w, h, cx: x + w / 2, cy: y + h / 2 }), mid = (cx, cy, w, h) => box(cx - w / 2, cy - h / 2, w, h), between = (v, a, b) => Math.max(a, Math.min(b, v));
-  function layout(m, W, H, [up, low, left], paints, apart) {
+  // It stops for breath now and then (yield), so that a rehearsal can do it little by little.
+  function* layout(m, W, H, [up, low, left], paints, apart) {
     const day = Knit.day(), ink = day ? '#234c56' : '#fff3e2', tile = day ? '#234c56' : '#3b2c70', glow = day ? Knit.css('--halo') : '#3f3179', F = (s, w) => P().font(s, w), M = (t, s, w) => P().measure(t, F(s, w)), fit = (t, s, room, w) => Math.min(s, s * room / Math.max(1, M(t, s, w)));
     const { players, wide } = m, k = players.length, tv = document.body.classList.contains('tvbox'), many = k > 4, team = Math.max(...players.map(p => p.cats?.length || 0)), charted = m.rounds.length > 0, lines = !wide && many ? 2 : 1, per = Math.ceil(k / lines);
     let em = wide ? Math.min(H / 40, W / 51) : W * .033; const lowest = lines > 1 ? 9.1 : wide ? 8.9 : 9.3, head = (lines > 1 ? 5 : 6.8) * 1.16 + .5; // head: a companion and its hat
@@ -63,7 +64,7 @@ const Count = (() => {
         if (!charted) { Object.assign(p, said(m.title(at), [W / 2, top + (wide ? .03 * H : 22), wide ? .034 * H : 21, W - 40])); continue; }
         Object.assign(p, { chart: over.chart, cord: c, cards: over.cards, column: wide, words: {}, looks: {}, got: over.got, line: { ...over.line, t: over.t, em: over.le } }, said(m.title(at), over.kick, wide ? 800 : undefined));
         for (const x of m.words) {
-          const n = x.letters.length, key = n + x.cls, f = Math.min(over.word[2], over.word[3] / Math.max(n, wide ? 7 : 1) / 1.17); p.words[key] ||= x.letters.map((_, i) => { const lost = x.cls === 'lost', w = x.cls === 'n7' ? WOOL[i % 6] : TONE[x.cls]; return { x: over.word[0] + (i - (n - 1) / 2) * 1.17 * f, y: over.word[1], w: 1.12 * f, f, bg: lost ? '#cdb7a6' : w ? mix(w, 78, '#fff') : '#ffffff', ink: lost ? '#6b4a55' : tile, edge: lost ? '#9b8172' : w ? mix(w, 65, '#2a1c4d') : '#ffd46a', r: .32 * f, cross: lost }; });
+          yield; const n = x.letters.length, key = n + x.cls, f = Math.min(over.word[2], over.word[3] / Math.max(n, wide ? 7 : 1) / 1.17); p.words[key] ||= x.letters.map((_, i) => { const lost = x.cls === 'lost', w = x.cls === 'n7' ? WOOL[i % 6] : TONE[x.cls]; return { x: over.word[0] + (i - (n - 1) / 2) * 1.17 * f, y: over.word[1], w: 1.12 * f, f, bg: lost ? '#cdb7a6' : w ? mix(w, 78, '#fff') : '#ffffff', ink: lost ? '#6b4a55' : tile, edge: lost ? '#9b8172' : w ? mix(w, 65, '#2a1c4d') : '#ffd46a', r: .32 * f, cross: lost }; });
           const q = x.got; if (q && over.got && !paints.got[q.key]) { const [cx, cy, s, room] = over.got, by = '×' + q.n, pw = M(by, s) + .95 * s, tw = q.text ? M(q.text, s) + .45 * s : 0, short = tw + pw > room, all = (short ? 0 : tw) + pw, h = 1.5 * s; paints.got[q.key] = { at: [cx, cy], w: all, h, paint: g => { if (!short && q.text) P().write(g, q.text, -all / 2 + tw / 2 - .2 * s, 0, F(s), ink, { glow }); const a = all / 2 - pw; P().shape(g, a, -h / 2 + .13 * s, pw, h, .6 * s); g.fillStyle = q.gold ? '#b57708' : '#7d1540'; g.fill(); P().shape(g, a, -h / 2, pw, h, .6 * s); g.fillStyle = q.gold ? '#ffc42e' : '#c22a63'; g.fill(); P().write(g, by, a + pw / 2, 0, F(s), q.gold ? '#46308f' : '#fff'); } }; }
           const w = TONE[x.tone], dead = x.tone === 'dead'; p.looks[x.tone] ||= wide ? { dot: DOTS[x.tone] || '#d9c8ae' } : { bg: dead ? '#efdcc6' : w ? mix(w, 72, '#fff') : day ? '#d9f0e2' : '#66549f', ink: dead ? '#7a626b' : w || x.tone === 'n7' ? '#2a1c4d' : ink, edge: dead ? '#0002' : x.tone === 'n7' ? '#7a4fc0' : w ? mix(w, 65, '#2a1c4d') : day ? '#a9d6bf' : '#3d2f6e', r: 12 };
         }
@@ -71,10 +72,10 @@ const Count = (() => {
         else { const [x, cy, wid] = over.rows; p.rows = { all: [box(x, cy - 15.6, 60, 31.2)], frame: box(x, cy - 17, wid - 60, 34), font: F(16, 800), size: 16, ink, alpha: .8, pad: 12, h: 31.2, gap: 8 }; p.told = { ...box(x + wid - 56, cy - 9, 56, 18), big: F(18), small: F(13, 800), size: 13, ink, line: 0, right: true }; }
         p.line.own = m.cut;
       }
-      if (at === 'award') { const to = wide ? base - (lowest + reach + head + 1) * em : end, span = [wide ? (tv ? .045 * H : 58) : top, Math.max(to, top + (wide ? .2 * H : 120))]; Object.assign(p, names(m.winners, ...span)); if (apart) p.each = players.map(x => names([x.pid], ...span)); } // whoever wins, the name is ready
+      if (at === 'award') { const to = wide ? base - (lowest + reach + head + 1) * em : end, span = [wide ? (tv ? .045 * H : 58) : top, Math.max(to, top + (wide ? .2 * H : 120))]; Object.assign(p, names(m.winners, ...span)); if (apart) { p.each = []; for (const x of players) { yield; p.each.push(names([x.pid], ...span)); } } } // whoever wins, the name is ready
       if (at === 'climb' || at === 'hush') {
         const t = m.title(at), big = staged(m), size = big ? (at === 'hush' ? .07 : .056) * H : wide ? .06 * H : 32, z = Math.min(size, size * (W * .94) / (M(t, size) + 2.6 * size)); p.kick = { cy: big ? (at === 'hush' ? .105 : .09) * H : top + (wide ? .05 * H : 30), size: z };
-        if (at === 'climb') { p.says = {}; for (const t of m.says) { const s = big ? .039 * H : 17, ls = P().lines(t, F(s), big ? W * .84 : W - 70), tw = Math.max(...ls.map(l => M(l, s))), h = (ls.length * 1.2 + .95) * s; p.says[t] = { ...mid(W / 2, big ? H * .975 - h / 2 : top + 92, tw + 2.5 * s, h), em: s, paint: g => ls.forEach((l, i) => P().write(g, l, 0, (i - (ls.length - 1) / 2) * 1.2 * s, F(s), big ? '#fff' : ink)) }; } }
+        if (at === 'climb') { p.says = {}; for (const t of m.says) { yield; const s = big ? .039 * H : 17, ls = P().lines(t, F(s), big ? W * .84 : W - 70), tw = Math.max(...ls.map(l => M(l, s))), h = (ls.length * 1.2 + .95) * s; p.says[t] = { ...mid(W / 2, big ? H * .975 - h / 2 : top + 92, tw + 2.5 * s, h), em: s, paint: g => ls.forEach((l, i) => P().write(g, l, 0, (i - (ls.length - 1) / 2) * 1.2 * s, F(s), big ? '#fff' : ink)) }; } }
         if (at === 'hush' && !big) { const s = 48; p.dots = [-1, 0, 1].map(i => ({ ...mid(W / 2 + i * .9 * s, top + (wide ? .17 * H : 96), s * .6, s), ink: '#fff' })); }
       }
     }
@@ -82,20 +83,26 @@ const Count = (() => {
   }
   const staged = m => m.wide && m.players.length > 1;
 
-  // A rehearsal: before the first count, while a round is played, the same screen is laid out and painted out of sight, a little at a time, with
-  // every letter of the board. The stage keeps its pieces, so that the real count has almost nothing left to paint. Resolves when the place is free.
+  // A rehearsal: while a round is played, the count that follows is laid out and painted out of sight on the same stage (S), a little at a time, with every
+  // letter of the board. The stage keeps its pieces, so that the real count has almost nothing left to paint. Tells how long it took, and the longest picture.
   let rehearsing = null, scene = null; // scene: the room as it was last painted
-  const rehearse = (m, still) => rehearsing ||= (async () => { const t0 = performance.now(); let w = t0, longest = 0, on = true; const f = t => { longest = Math.max(longest, t - w); w = t; if (on) requestAnimationFrame(f); }; requestAnimationFrame(f); try { const d = await open(m, { still, apart: true }); if (d && await d.aside.done()) { d.S.burst(-400, -400, 1); await wait(120); } d?.close(); } catch (e) { console.warn('rehearsal', e); } rehearsing = null; on = false; return `${Math.round(performance.now() - t0)}_longest-${Math.round(longest)}`; })();
+  const rehearse = (m, still, S) => rehearsing ||= (async () => {
+    const t0 = performance.now(); let w = t0, longest = 0, on = true; const f = t => { longest = Math.max(longest, t - w); w = t; if (on) requestAnimationFrame(f); }; requestAnimationFrame(f); let d = null;
+    try { d = await open(m, { still, apart: S }); if (d) { await d.aside.done(); d.close(); } } catch (e) { console.warn('rehearsal', e); d?.close(); } rehearsing = null; on = false; return `${Math.round(performance.now() - t0)}_longest-${Math.round(longest)}`;
+  })();
 
-  async function open(m, { lost, still, apart = false }) { // still(): is this count still wanted? apart: a rehearsal
-    const clock = { at: performance.now() }, lap = k => { const t = performance.now(); clock[k] = Math.round((clock[k] || 0) + t - clock.at); clock.at = t; }, pause = apart ? 45 : 0; if (!apart) await rehearsing; lap('wait');
+  async function open(m, { lost, still, apart = null }) { // still(): is this count still wanted? apart: the stage of a rehearsal
+    const clock = { at: performance.now() }, lap = k => { const t = performance.now(); clock[k] = Math.round((clock[k] || 0) + t - clock.at); clock.at = t; }; if (!apart) await rehearsing; lap('wait');
     await Knit.load(); await Knit.need(...files(m)); await document.fonts.ready; if (!still()) return null; lap('load');
-    const holder = document.createElement('div'); holder.id = 'stage'; holder.className = 'getting'; document.getElementById('room').after(holder);
+    const holder = document.createElement('div'); holder.id = 'stage'; holder.className = 'getting'; if (!apart) document.getElementById('room').after(holder);
     const leave = () => holder.remove(), W = innerWidth, H = innerHeight, day = Knit.day(), probe = Object.assign(document.createElement('i'), { style: 'position:fixed;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom) env(safe-area-inset-left)' }); document.body.append(probe); const safe = getComputedStyle(probe), edge = ['Top', 'Bottom', 'Left'].map(k => parseFloat(safe['padding' + k]) || 0); probe.remove();
-    const paints = { got: {} }, places = layout(m, W, H, edge, paints, apart), staged = m.wide && m.players.length > 1; lap('lay');
+    const paints = { got: {} }, staged = m.wide && m.players.length > 1, plans = layout(m, W, H, edge, paints, !!apart); let places, worked = performance.now();
+    for (;;) { const p = plans.next(); if (p.done) { places = p.value; break; } if (apart && performance.now() - worked > 5) { await wait(20); if (!still()) return null; worked = performance.now(); } } lap('lay');
 
     /* ---------- The stage and its pieces ---------- */
-    let S; try { S = await Knit.open(holder, { lost }); } catch (e) { leave(); throw e; } lap('stage'); const aside = apart && S.aside(still), gone = async () => { if (pause) await wait(pause); if (still()) return false; S.close(); leave(); return true; }; if (!still()) { S.close(); leave(); return null; }
+    let S = apart; if (!S) try { S = await Knit.open(holder, { lost }); } catch (e) { leave(); throw e; } lap('stage');
+    // Between two parts: a rehearsal lets the screen one is looking at have its turn. gone: nobody wants this count any more.
+    const aside = apart && S.aside(still), drop = () => { if (aside) aside.close(); else { S.close(); leave(); } }, gone = async () => { if (aside) { aside.leave(); await wait(45); } if (!still()) { drop(); return true; } aside?.enter(); return false; }; if (!still()) { drop(); return null; } aside?.enter(); try {
     const floor = (g, p) => { if (!m.wide) return; const t = p.towers, em = t[0].em, mid = (t[0].x + t.at(-1).x) / 2, w = Math.min(W * .96, (t.length * 10.2 + 1.6) * em), y = Math.round(t[0].y / 4) * 4; g.save(); g.translate(mid, y); g.scale(1, .75 * em / (w / 2)); const G = g.createRadialGradient(0, 0, 0, 0, 0, w / 2); G.addColorStop(0, '#2a163066'); G.addColorStop(.55, '#2a163066'); G.addColorStop(1, '#2a163000'); g.fillStyle = G; g.fillRect(-w / 2, -w / 2, w, w); g.restore(); };
     const veil = g => { let c = '#170d33'; if (m.wide) { c = g.createLinearGradient(0, 0, 0, H); if (day) { c.addColorStop(.38, '#e6f0e9'); c.addColorStop(.72, '#e6f0e900'); g.globalAlpha = .62; } else { c.addColorStop(.38, '#2c1f5cb0'); c.addColorStop(.72, '#170d3366'); } } else g.globalAlpha = day ? 0 : .4; g.fillStyle = c; g.fillRect(0, 0, W, H); g.globalAlpha = 1; };
     const dark = (g, to) => { const r = Math.hypot(W, H) / 2; g.save(); g.translate(W / 2, H / 2); g.scale(W / Math.hypot(W, H) * 1.414, H / Math.hypot(W, H) * 1.414); const G = g.createRadialGradient(0, 0, 0, 0, 0, r); G.addColorStop(.45, '#160c3600'); G.addColorStop(1, to); g.fillStyle = G; g.fillRect(-W, -H, 2 * W, 2 * H); g.restore(); };
@@ -142,7 +149,7 @@ const Count = (() => {
       word = S.group(front); const list = S.group(front), top = Math.max(0, ...m.words.map(x => x.letters.length));
       for (const r of m.rounds) { const c = tell.chart, b = S.board(front, c.x, c.y, c.w, { n: r.size, letters: r.letters, gold: r.gold ?? -1 }); b.box.visible = false; boards.set(r.n, b); if (await gone()) return null; }
       for (let i = 0; i < top; i++) { const o = S.group(word); tiles.push({ o, back: S.pic(o, S.app.stage.texture || PIXI.Texture.EMPTY), face: S.pic(o, PIXI.Texture.EMPTY) }); o.visible = false; }
-      if (await gone()) return null; for (const x of m.words) { if (apart && await gone()) return null; const set = tell.words[x.letters.length + x.cls]; x.letters.forEach((l, i) => { const b = set[i]; if (x.gilt.includes(i)) { leaf(b); glyph({ ...b, ink: goldInk }, l); } else { felt(b, b.f); glyph(b, l); } }); for (const pid of x.who) { const t = m.bub(x, pid); bubble(t.text, t.by, t.none, many); } }
+      if (await gone()) return null; for (const x of m.words) { if (aside && await gone()) return null; const set = tell.words[x.letters.length + x.cls]; x.letters.forEach((l, i) => { const b = set[i]; if (x.gilt.includes(i)) { leaf(b); glyph({ ...b, ink: goldInk }, l); } else { felt(b, b.f); glyph(b, l); } }); for (const pid of x.who) { const t = m.bub(x, pid); bubble(t.text, t.by, t.none, many); } }
       if (await gone()) return null; for (const [key, v] of Object.entries(paints.got)) v.tex = S.piece('got|' + key, [-v.w / 2 - 10, -v.h / 2 - 12, v.w + 20, v.h + 24], v.paint);
       got = S.pic(word, PIXI.Texture.EMPTY); got.visible = false; word.sparkle = S.pic(word, S.piece('spark', [-12, -12, 24, 24], g => { g.shadowColor = '#b87400'; g.shadowBlur = 3; spark(g, 11); })); word.sparkle.visible = false;
       if (tell.rows) { const r = tell.rows; list.alpha = r.alpha; if (!tell.column) for (const [tone, b] of Object.entries(tell.looks)) for (const part of [0, 1, 2]) pill(tone, b, part, r.h); const shown = tell.column ? Math.min(6, r.all.length) : 8; for (let i = 0; i < shown + 1; i++) { const o = S.group(list), row = { o, say: null, info: null }; row.pill = tell.column ? [S.pic(o, PIXI.Texture.EMPTY)] : [0, 1, 2].map(() => S.pic(o, PIXI.Texture.EMPTY)); row.word = {}; row.pts = {}; row.star = S.pic(o, star(Math.round(r.size * .85))); row.star.visible = false; o.visible = false; rows.push(row); } const letters = m.words.map(x => x.say).join(''); for (const ink of new Set(tell.column ? [r.ink] : Object.values(tell.looks).map(l => l.ink))) { typed(rows[0], ink, r).ready(letters + '0123456789'); } }
@@ -237,11 +244,11 @@ const Count = (() => {
       shock(ms) { for (const s of spools.values()) for (const c of s.cats) { c.feel('shock', ms); c.jolt(); } }, drum() { if (!quick) S.run(4600, v => { const i = Math.floor(v * 60); crowd.x = (i % 2 ? 1 : -1) * (.5 + i / 18); crowd.y = (i % 4 < 2 ? 1 : -1) * i / 40; }, { ease: 'line', done: () => { crowd.x = crowd.y = 0; } }); },
       goto(p, own) { run?.to(p, own, 1); }, button() { for (const [s, b] of Object.entries(buttons)) b.box.visible = s === at; const e = !apart && app.querySelector('.reveal [data-act=skip]'), r = here.row; if (e) Object.assign(e.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' }); if (e && buttons[at] && buttons[at].on !== e) { buttons[at].on = e; buttons[at].takes(e); } S.draw(); },
       show() { document.body.classList.add('drawn'); holder.className = ''; },
-      close() { me.undo?.forEach(f => f()); S.close(); leave(); if (!document.querySelector('#stage')) document.body.classList.remove('drawn'); },
+      close() { me.undo?.forEach(f => f()); drop(); if (!aside && !document.querySelector('#stage')) document.body.classList.remove('drawn'); },
     });
     function dot(tone, c, size) { const w = .5 * size, h = .95 * size; return S.piece('dot|' + tone, [0, -h / 2, w, h], g => { P().shape(g, 0, -h / 2, w, h, .2 * size); if (tone === 'n7') { c = g.createLinearGradient(0, -h / 2, 0, h / 2); ['#ff7d98', '#ffc861', '#5cc78a', '#58aef0', '#a47df0'].forEach((q, i) => c.addColorStop(i / 4, q)); } g.fillStyle = c; g.fill(); }); }
     if (tell?.column) for (const [tone, l] of Object.entries(tell.looks)) dot(tone, l.dot, tell.rows.size);
-    me.button(); lap('pieces'); me.clock = Object.entries(clock).filter(([k]) => k !== 'at').map(([k, v]) => `${k}-${v}`).join('_'); return me;
+    me.button(); lap('pieces'); me.clock = Object.entries(clock).filter(([k]) => k !== 'at').map(([k, v]) => `${k}-${v}`).join('_'); aside?.leave(); return me; } catch (e) { drop(); throw e; }
   }
   return { open, warm, rehearse };
 })();

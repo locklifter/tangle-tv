@@ -1,8 +1,6 @@
 /* The final climb, the meaning of a word, small messages, the settings on the TV, special rounds. */
 /* ---------- Batch 7: the final climb, the meaning of a word, small messages, the TV's settings, special rounds ---------- */
 /* 22. The climb: the crown to be won hangs under the title, a lamp for each player. Nothing lies over a face */
-@keyframes lampin{from{opacity:0}}
-@keyframes tempt{from{rotate:-8deg}to{rotate:8deg}}
 .rank{position:absolute;right:-.35em;top:1.25em;z-index:5;width:2.1em;height:2.1em;display:grid;place-items:center;border-radius:50%;font:400 1.15em/1 var(--round);color:#46308f!important;background:url(felt.webp) 0 0/90px #f1e7d6;-webkit-text-stroke:0!important;outline:2px dashed #a58f74;outline-offset:-.3em;box-shadow:0 .17em 0 #8d7a63}
 /* from the fourth place on: a linen label, like the spools */
 

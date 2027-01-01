@@ -133,7 +133,7 @@ const coopParts = h => { const s = shareOf(h), n = h.seats.length; return `<ul c
 const coopFinal = h => `<h1 class="slam">${h.reached?.level ? T('{0} done together!', plural(h.reached.level, 'level')) : T('Next time you’ll make it!')}</h1>${h.reached?.record ? `<p class="crownline"><b>${T('A new record for the house!')}</b></p>` : Coop.best() ? `<p>${T('The house record is {0}.', plural(Coop.best().level, 'level'))}</p>` : ''}<div class="crowd allin">${h.seats.map(p => `<div data-pid="${p}">${Art.cat(h.cats[p], 'love', crownsOf(p), h.looks?.[p])}<b>${esc(h.names[p])}</b><br>${plural(wordsOf(h, p), 'word')}</div>`).join('')}</div>`;
 function hostTick() {
   const { h } = party, now = Date.now();
-  if (h.phase === 'count' && now >= h.until) { h.phase = 'play'; h.until = (now - h.until < 1000 ? h.until : now) + h.secs * 1000; /* the phones started at that very instant, by themselves */ sendHost(); if (Net.tv) setTimeout(() => gauge('play'), 3000); if (!party.playing) Sound.play('go'); }
+  if (h.phase === 'count' && now >= h.until) { h.phase = 'play'; h.until = (now - h.until < 1000 ? h.until : now) + h.secs * 1000; /* the phones started at that very instant, by themselves */ sendHost(); if (!party.playing) Sound.play('go'); }
   else if (h.phase === 'play' && now >= h.until + overtime(h)) { h.phase = 'collect'; h.until = now + 4000; sendHost(); if (!party.playing) Sound.play('over'); document.body.classList.remove('hurry'); cast.stop(); return hostRoom(); }
   else if (h.phase === 'collect' && now >= h.until) return hostScore();
   else if ((h.phase === 'play' || h.phase === 'count') && now - (party.sent || 0) > 1000) { party.sent = now; sendHost(true); }

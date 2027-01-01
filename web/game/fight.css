@@ -31,18 +31,9 @@ body:not(.tvbox) .play:has(.sent) .say{transform:translateY(-9px)}
 @media(min-width:560px) and (max-height:480px){body:not(.tvbox) .play .wane{grid-column:1;grid-row:1;align-self:start}body:not(.tvbox) .play .fbar{grid-column:2}body:not(.tvbox) .play:has(.sent) .say{transform:none}.play .sent{gap:3px;padding:0 7px 0 44px;margin-left:4px;max-width:100%}.play .sent>i{left:-6px;width:46px;height:46px;top:0}.play .sent>i svg{width:40px;height:40px}.play .sent b{font-size:17px}.play .sent>span{font-size:11px}.play .fbar .sent.sent .power{display:none}}
 @media(max-width:359px){.sent b{font-size:19px}.fbar .sent .power{width:32px;height:32px}}
 /* The ball is fetched before it is needed */
-.wane,.fightsay{background:url(ball-coral.webp) 0 -999px no-repeat}
+.wane{background:url(ball-coral.webp) 0 -999px no-repeat}
 /* The TV: a pennant that says who does what to whom, on two strings */
-.at-play .stage .fightsay.fightsay{display:block;height:0;overflow:visible;container-type:inline-size;position:relative;z-index:3}
-.pennant{position:relative;width:min(100%,13em);margin:0 auto;transform-origin:50% -1.4em;filter:drop-shadow(0 .28em 0 #a33a26) drop-shadow(0 .4em .3em #1008)}.pennant.good{filter:drop-shadow(0 .28em 0 #3a9474) drop-shadow(0 .4em .3em #1008)}
-.pennant::before{content:'';position:absolute;left:14%;right:14%;top:-1.5em;height:2em;border:solid #fff4dc;border-width:0 .22em}
-.pennant>div{position:relative;rotate:-2deg;text-align:center;color:#34123f;text-shadow:none;font:400 1.3em/1.12 var(--round);padding:.75em .4em 1.9em;background:url(felt.webp) center/220px,#ff7f5e;background-blend-mode:multiply;clip-path:polygon(0 0,100% 0,100% 100%,83.3% calc(100% - 1.1em),66.6% 100%,50% calc(100% - 1.1em),33.3% 100%,16.6% calc(100% - 1.1em),0 100%)}.pennant.good>div{background-color:#86e2bd}
-.pennant>div::before{content:'';position:absolute;inset:.35em .35em auto;border-top:.12em dashed #fff9}
-.pennant b,.pennant span{display:block;white-space:nowrap}.pennant b{font:400 min(1.6em,calc(88cqw/var(--n)*1.62))/1.08 var(--round)}
+
 /* The thrower laughs and leans, the other one jumps, the rest step back for a moment */
-.wings .seat .cat{transition:scale .3s cubic-bezier(.3,1.5,.5,1),rotate .3s,opacity .3s;transform-origin:50% 96%}
-.wings .seat.from{z-index:3}.wings .seat.from .cat{scale:1.14;rotate:calc(var(--d)*6deg)}.wings .seat.to .cat{scale:1.05;rotate:calc(var(--d)*5deg)}.wings .seat.aside .cat{scale:.9;opacity:.6}
-.woolway{position:fixed;inset:0;z-index:18;pointer-events:none;overflow:hidden;animation:wayout .3s 2.7s both}@keyframes wayout{to{opacity:0}}
-.woolway .pane{position:absolute;inset:0;overflow:hidden;will-change:transform}.woolway .pane svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;will-change:transform}
-.woolway path{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke:#a83a26;stroke-width:11}.woolway .pane path+path{stroke:#ff8a6b;stroke-width:8}.woolway .pane path+path+path{stroke:#ffd0bd;stroke-width:6;stroke-dasharray:2 7;stroke-linecap:butt}
-.woolway .ball{position:absolute;left:0;top:0;will-change:transform}.woolway .ball i{position:absolute;inset:0;background:url(ball-coral.webp) center/100%}.woolway .ball svg{position:absolute;inset:0;overflow:visible;opacity:0}.woolway .ball path{stroke:#fff4dc;stroke-width:6}.woolway.landed .ball svg{opacity:1;transition:opacity .15s}
+
+

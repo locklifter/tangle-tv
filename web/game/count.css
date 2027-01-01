@@ -8,9 +8,8 @@
 .hit{display:inline-flex;align-items:center;gap:.45em;max-width:100%;background:#cf4468;color:#fff;border-radius:1.3em;padding:.3em .9em .38em;font:400 18px/1.1 var(--round);box-shadow:0 .2em 0 #8f2049;outline:2px dashed #ffffff8c;outline-offset:-5px;text-shadow:none}.hit b{font-weight:400}.hit .power{width:1.75em;height:1.75em;margin:-.3em 0}.hit.good{background:#226e76;box-shadow:0 .2em 0 #154b52}
 .choose{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}.choose[hidden]{display:none}.choose button{border:0;border-radius:20px;padding:8px 8px 12px;display:grid;justify-items:center;align-content:center;gap:1px;color:#fff;font:800 14px/1.15 var(--body,inherit);font-family:inherit;text-align:center;box-shadow:0 5px 0 #0004;outline:2px dashed #ffffff8c;outline-offset:-6px;touch-action:manipulation}.choose button b{font:400 21px/1.1 var(--round)}.choose .trick{background:#cf4468}.choose .help{background:#226e76}.choose .power{width:48px;height:48px}.choose button:focus-visible{outline:4px solid var(--gold)}
 .mal{pointer-events:none}.mal.new .one{animation:landed .4s calc(var(--i)*70ms) cubic-bezier(.3,1.6,.5,1) backwards}@keyframes landed{0%{transform:scale(0) rotate(-40deg)}}.m-fog .one{animation:fogdrift 2.4s calc(var(--i)*-.7s) ease-in-out infinite alternate}@keyframes fogdrift{0%{transform:translateX(-.05px)}to{transform:translateX(.05px)}}.mal.new.m-cat{animation:plop .5s cubic-bezier(.3,1.5,.5,1)}@keyframes plop{0%{transform:translateY(-3px)}}.mal.gone{opacity:0;transform:translateY(-.6px);transition:.4s}
-.guard{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:5;animation:guard 1.3s both}.guard .power{width:52%;height:auto}@keyframes guard{0%{opacity:0;transform:scale(.4)}20%{opacity:1;transform:scale(1.1)}75%{opacity:1;transform:none}to{opacity:0;transform:scale(1.3)}}.float.face>.power{width:84px;height:84px}
-.badges{position:absolute;right:-.6em;top:-.3em;display:grid;gap:.1em;z-index:3}.badges .power{width:2.7em;height:2.7em;filter:drop-shadow(0 .15em .15em #0004);animation:hop .35s}
-.fightsay{height:3.1em;display:grid;place-items:center;font-size:1.05em}.fightsay .hit{font-size:1.25em;white-space:nowrap}.at-play .stagetime:has(.fightsay) .giant{width:min(31vh,27vw);height:min(31vh,27vw)}.at-play .stagetime:has(.fightsay) .giant .clock{font-size:min(11.5vh,10vw)}.tvbox .stagetime.over>p,.stagetime.over>p,.stagetime.over>p *{background:#226e76!important;color:#fff!important;-webkit-text-fill-color:#fff}
+.guard{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:5;animation:guard 1.3s both}.guard .power{width:52%;height:auto}@keyframes guard{0%{opacity:0;transform:scale(.4)}20%{opacity:1;transform:scale(1.1)}75%{opacity:1;transform:none}to{opacity:0;transform:scale(1.3)}}
+
 /* The count: each present has its full height and is only moved, behind a clip at the floor, so nothing is laid out or painted again */
 .counting :is(.bob,.tail,.head,.lids,.cloud,.twinkle,.halo),.counting #room *{animation-play-state:paused!important}
 /* Moving parts inside a drawing mean drawing it again, which is slow on a TV box and drains a phone. So a companion breathes as a whole, and only one or two at a time wag, nod and blink. */
@@ -19,7 +18,6 @@
 .tvbox .cloud{animation-timing-function:steps(70)}.tvbox .twinkle{animation-timing-function:steps(6)} /* slow things that need no redrawing 60 times a second */
 /* What is written on the presents is embroidered into the wool (sew.js): the text itself is see-through, and a drawing of it in thread lies over it. Two ribbons leave room for it. --n: letters in the name */
 
-@keyframes tipring{to{stroke-width:.05;stroke:#fff0a8}}
 /* The choice of a power stays in view, at the bottom of a phone held upright */
 @media(max-width:760px) and (orientation:portrait){body:not(.tvbox) .choose{position:fixed;z-index:20;left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom));width:auto}body:not(.tvbox) .choose button{grid-template-columns:auto 1fr;justify-items:start;column-gap:6px;text-align:left;padding:7px 12px 9px 9px;box-shadow:0 5px 0 #0004,0 0 0 3px #fffaf0,0 6px 18px 4px #0005}body:not(.tvbox) .choose .power{grid-row:1/3;width:42px;height:42px;align-self:center}body:not(.tvbox) .choose button b{font-size:18px;align-self:end}body:not(.tvbox) .choose button span{font-size:12.5px}}
 @media(max-width:760px) and (max-height:700px) and (orientation:portrait){body:not(.tvbox) .choose button{padding:3px 8px 5px}body:not(.tvbox) .choose button b{align-self:center}body:not(.tvbox) .choose button span{display:none}body:not(.tvbox) .choose .power{width:34px;height:34px;grid-row:1}}
@@ -53,6 +51,6 @@ body.counting:not([data-lights]) #room::after{transition:opacity .6s;background:
 @keyframes glint{50%{transform:scale(.55) rotate(45deg)}}
 /* A round on a phone held upright takes the whole screen and nothing scrolls; the line of words keeps its place from the start */
 @media(max-width:760px) and (orientation:portrait){body:not(.tvbox) main:has(.play){padding-top:2px;padding-bottom:10px}body:not(.tvbox) .found .words{min-height:43px;overscroll-behavior-x:contain}}
-@media(max-width:760px) and (max-height:720px) and (orientation:portrait){body:not(.tvbox) .play .clock{font-size:24px}}
+
 /* Two on the podium stand larger: they step down a little, so that the tallest crowns clear the ribbon */
 

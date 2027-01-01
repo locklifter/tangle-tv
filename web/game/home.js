@@ -67,7 +67,6 @@ function home() {
 
 /* ---------- Settings pieces ---------- */
 // The clock: a ring of wool that winds up as the time goes by, its ball at the end.
-const woolRing = () => `<svg class="ring" viewBox="0 0 200 200" aria-hidden="true">${['wool', 'ply', 'hi', 'gone'].map(c => `<circle class="${c}" cx="100" cy="100" r="84" ${c === 'gone' ? 'pathLength="100"' : ''} transform="rotate(-90 100 100)"/>`).join('')}<g class="end"><image class="pink" href="ball-pink.webp" x="76" y="-8" width="48" height="48"/><image class="gold" href="ball-gold.webp" x="76" y="-8" width="48" height="48"/></g></svg>`;
 const clockText = left => left > 0 && left <= 10 ? String(left) : mmss(left);
 const seg = (key, value, list) => `<div class="seg" data-seg="${key}">${list.map(([v, l]) => `<button data-v="${v}" aria-pressed="${String(v) === String(value)}">${l}</button>`).join('')}</div>`;
 // The size and the time are chosen by their picture: a small board, a ball of wool that grows with the minutes.

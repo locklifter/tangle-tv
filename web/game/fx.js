@@ -21,7 +21,6 @@ const Fx = (() => {
   // A ball of wool on its way: thrown in an arc or rolled along the floor, with its thread behind it.
   let balls = [];
   const go = b => { if (still.matches) return b.done?.(); balls.push(b); if (!on) { on = true; last = performance.now(); requestAnimationFrame(frame); } };
-  const toss = (x, y, a, b, color, size, done) => go({ x, y, a, b, color, size, done, t: 0, ms: 620, up: 120 + Math.abs(b - y) * .25 });
   const roll = (x, y, a, b, color, size, done) => go({ x, y, a, b, color, size, done, t: 0, ms: 900, up: 0 });
   function drawBalls(dt) {
     balls = balls.filter(o => {
@@ -90,14 +89,11 @@ const Fx = (() => {
   const cannon = (side, n = 50) => add(Array.from({ length: n }, () => make(side < 0 ? -10 : innerWidth + 10, innerHeight * .85, side < 0 ? rnd(-1.35, -.7) : rnd(-2.44, -1.8), rnd(500, 1300), any(['pom', 'scrap', 'star']), any(Art.wools), { life: rnd(1.6, 3), size: rnd(18, 38) })));
   // A letter is measured by its felt square: its picture sheet would count as part of it.
   const mid = el => { const r = (el.matches('.board') ? el : el.querySelector('.drop') || el).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
-  const at = (el, ...a) => el && burst(...mid(el), ...a);
-  // A label or picture that floats up from a point and goes.
-  function float(x, y, html, cls = '') {
-    const d = document.createElement('div'); d.className = 'float ' + cls; d.innerHTML = html; d.style.left = x + 'px'; d.style.top = y + 'px'; d.setAttribute('aria-hidden', 'true');
-    document.body.append(d); setTimeout(() => d.remove(), 1900);
-  }
-  function anim(el, frames, o) { if (el && !still.matches && el.animate) return el.animate(frames, { easing: 'cubic-bezier(.3,1.6,.5,1)', duration: 300, ...o }); }
+  const at = (el, ...a) => el && (ink?.burst || burst)(...mid(el), ...a);
+  function anim(el, frames, o) { if (!el || still.matches) return; o = { easing: 'cubic-bezier(.3,1.6,.5,1)', duration: 300, ...o }; return el.knit ? el.knit(frames, o) : el.animate?.(frames, o); }
   const shake = (el, px = 8) => anim(el, [0, -px, px, -px * .6, px * .5, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 320, easing: 'linear' });
-  const clear = () => { bits = []; balls = []; document.querySelectorAll('.float').forEach(f => f.remove()); };
-  return { sprite, ring, trail, starring, rocket, toss, roll, clear, burst, confetti, cannon, at, float, mid, anim, shake, still };
+  // ink: a drawn screen that does all this itself (troupe.js), as long as it is there. An element with a `knit` passes its movements on to the drawing.
+  let ink = null; const inked = (name, f) => (...a) => ink ? ink[name](...a) : f(...a);
+  const clear = () => { bits = []; balls = []; };
+  return { sprite, ring, trail, starring, clear, at, mid, anim, shake, still, get ink() { return ink; }, set ink(i) { ink = i; }, ...Object.fromEntries(Object.entries({ rocket, roll, burst, confetti, cannon, toss() {}, float() {} }).map(([n, f]) => [n, inked(n, f)])) };
 })();

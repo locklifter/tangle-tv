@@ -73,6 +73,8 @@ function phoneRoom() {
     const mine = party; if (['tally', 'reveal'].includes(party.g.phase)) mine.alone = setTimeout(() => { if (party === mine && !hostState()) { mine.g = null; phoneView(); } }, 15000);
     return;
   }
+  // In the middle of a round, one plays on: after a restart of the server, the phones are often back before the TV.
+  if (!g && view === 'round' && round?.kind === 'party' && !round.over) { const mine = party; mine.alone = setTimeout(() => { if (party === mine && !hostState()) { mine.g = null; phoneView(); } }, 15000); return; }
   party.g = g;
   if (!g) return phoneView();
   // A phone that never chose a language speaks the party's.
@@ -123,6 +125,7 @@ function phoneView() {
   const g = party.g;
   if (view === 'over' && Date.now() < lateUntil - 20) return; // the "Too late!" tag is still up
   if (party.h && g && ['lobby', 'results', 'tally', 'reveal', 'final'].includes(g.phase)) return hostPaint();
+  if (g?.phase === 'play' && round?.tag && round.tag.round === g.round && !round.over && g.seats.includes(me.pid)) return view === 'round' ? undefined : drawRound(false); // back in the round that goes on
   const key = JSON.stringify(g ? [g.phase, g.round, g.seats.length, myCat(), lang, g.seats.includes(me.pid), g.res, g.teams, g.sides, g.phase === 'count' && Math.min(4, Math.ceil(g.rem / 1000)), g.coop, g.lives] : 'none') + (party.go || '');
   if (view === 'phone' && party.seen === key) return;
   const moment = { results: ['party', 'none'], tally: ['night', 'none'], reveal: ['night', 'none'], final: ['party', 'none'], count: ['night', 'none'], play: ['night', 'none'], collect: ['night', 'none'] }[g?.phase] || ['day', 'none'], at = party;

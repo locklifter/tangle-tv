@@ -11,7 +11,7 @@
 .seat b{position:relative;z-index:2;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--out);border-radius:.6em;padding:.15em .8em}
 .seat .n{font:400 1.150em var(--round);min-height:1.300em;-webkit-text-stroke:.2em var(--out);paint-order:stroke fill}.seat.empty{min-height:11em}.away{opacity:.45}
 .stage{display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;gap:5em}.stage .board{width:min(56vh,44vw);cursor:default}
-.stagetime{text-align:center;font-size:1.200em;display:grid;justify-items:center;gap:.4em}.timer.giant{width:min(38vh,30vw);height:min(38vh,30vw)}.giant .clock{font-size:min(14vh,11vw);-webkit-text-stroke-width:.14em}.giant.late .clock{font-size:min(17vh,13vw)}
+
 .countball{position:relative;width:min(46vh,70vw);aspect-ratio:1;display:grid;place-items:center}.countball>svg{position:absolute;inset:0}.count{position:relative;color:#fff;font-size:min(30vh,44vw);-webkit-text-stroke:.09em var(--out);paint-order:stroke fill}
 .huge1{font-size:clamp(64px,11vw,190px)!important}
 .crown{font-size:clamp(46px,6.500vw,120px);color:#fff;-webkit-text-stroke:.1em var(--out);paint-order:stroke fill;overflow-wrap:anywhere}
@@ -31,9 +31,9 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th{t
   .perch{order:-1;max-width:min(54vw,25vh);margin-top:min(16vw,8vh)}.modes{width:100%;gap:8px}.modes button{font-size:13.500px}.modes b{font-size:16px}
   .row .btn{flex:1 1 auto}.btn.huge{font-size:20px;min-height:56px}
   .catpick{grid-template-columns:repeat(6,minmax(0,1fr))}.catpick .cat{max-width:64px;margin:auto}
-  .play{gap:12px;align-items:start}.timer{width:88px;height:88px}.clock{font-size:29px}.buddy{width:76px}.score{font-size:44px}.say{height:56px;margin:2px 0 6px}.chip b{font-size:24px}
+  .play{gap:12px;align-items:start}.buddy{width:76px}.score{font-size:44px}.say{height:56px;margin:2px 0 6px}.chip b{font-size:24px}
   .found .words{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;order:-1}.found .words li{flex:none}
-  .ticket{flex-direction:column;text-align:center}.couch{flex-wrap:wrap}.seat{flex-basis:21%}.seat .cat{width:5em}.cushion{top:4.700em}.seat.empty{display:none}.stage{grid-template-columns:minmax(0,1fr);gap:1em}.stage .board{width:84vw}.stagetime{order:-1}
+  .ticket{flex-direction:column;text-align:center}.couch{flex-wrap:wrap}.seat{flex-basis:21%}.seat .cat{width:5em}.cushion{top:4.700em}.seat.empty{display:none}.stage{grid-template-columns:minmax(0,1fr);gap:1em}.stage .board{width:84vw}
   nav button{padding:8px 9px;font-size:16px}.icon{width:40px;padding:8px}main{padding-inline:14px}
 }
 @media(prefers-reduced-motion:no-preference){
@@ -75,7 +75,6 @@ nav .langs{border:2px solid currentColor;border-radius:12px;padding:4px 9px;marg
 .crownline{min-height:3em}
 /* The thread that runs behind a crown as it is passed on. */
 
-@keyframes unwind{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}@keyframes windin{to{stroke-dashoffset:-1}}
 /* A slow TV box keeps the game's own moves and drops the idle ones. */
 .calm :is(.bob,.tail,.head,.lids,.cloud,.twinkle,.halo){animation:none!important}.calm .twinkle{opacity:0}
 /* The TV app: only what a remote and a wall of people can use. */
@@ -110,14 +109,13 @@ nav .langs{border:2px solid currentColor;border-radius:12px;padding:4px 9px;marg
 .install{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-weight:800}.install .btn{font-size:16px;min-height:44px;padding:6px 16px 9px}
 /* A party on the big screen, read from the couch */
 .hosting:not([data-stage=day]) header :is([data-go],.langs){visibility:hidden}.hosting:not([data-stage=day]) header .icon{opacity:.55}.hosting header .icon:is(:hover,:focus){opacity:1}
-.stagetime>p,.at-results .stack>p:first-child,.at-count h2{font:400 1.500em/1.1 var(--round)}
-.at-play .seat .n{font-size:1.550em}.tv .seat b{font-size:1.150em}.at-play .couch,.at-count .couch,.at-collect .couch{gap:.9em}
-.cheer{position:fixed;z-index:22;left:50%;top:67.500%;translate:-50% -50%;max-width:92vw;white-space:nowrap;text-align:center;font:400 clamp(26px,4.600vw,90px)/1.05 var(--round);color:#ffdf5e;-webkit-text-stroke:.16em var(--out);paint-order:stroke fill;pointer-events:none;animation:cheering 2.600s both}
-.cheer.long{color:#7ff0e2}.cheer.run{color:#ffb0d0}
+.at-results .stack>p:first-child,.at-count h2{font:400 1.500em/1.1 var(--round)}
+.tv .seat b{font-size:1.150em}.at-count .couch,.at-collect .couch{gap:.9em}
+
 @keyframes cheering{0%{transform:scale(.2) rotate(-9deg);opacity:0}12%{transform:scale(1.120) rotate(-3deg);opacity:1}18%,78%{transform:scale(1) rotate(-3deg);opacity:1}to{transform:translateY(-60px) rotate(-3deg);opacity:0}}
-.float.zed{font-size:44px;color:#d9d2ff;animation:drift 2.200s ease-out both}
+
 /* The clock: the ball gets smaller and its wool piles up under it */
-.giant>.spool{transform:scale(calc(.42 + .58*var(--left))) rotate(calc(var(--left)*1440deg))}
+
 /* The last ten seconds */
 body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0;transition:opacity 1.200s;background:radial-gradient(ellipse at 50% 45%,#1b0f3a00 25%,#1b0f3ad9 100%)}
 .tense::before{opacity:1}

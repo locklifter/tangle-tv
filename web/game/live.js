@@ -26,10 +26,10 @@ const Live = (app, mood) => {
     });
   }
   function wave(m, ms = 1500, from = 0) { seats().forEach((s, i) => setTimeout(() => mood(catOf(s), m, ms), Math.abs(i - from) * 90)); }
-  function banner(html, cls = '') {
-    app.querySelectorAll('.cheer').forEach(e => e.remove());
-    const d = document.createElement('div'); d.className = 'cheer ' + cls; document.querySelectorAll('.float.streak').forEach(f => f.remove()); d.setAttribute('role', 'status'); d.innerHTML = html; app.querySelector('.tv')?.append(d);
-    saidAt = Date.now(); setTimeout(() => d.remove(), 2600);
+  const SHOUTS = { all: '#ffdf5e', long: '#7ff0e2', run: '#ffb0d0' };
+  function banner(text, cls) { // drawn; the page says it to a screen reader
+    app.querySelectorAll('.cheer').forEach(e => e.remove()); const d = document.createElement('p'); d.className = 'cheer'; d.setAttribute('role', 'status'); d.innerHTML = text; (app.querySelector('.round') || app).append(d);
+    table?.say(d.textContent, SHOUTS[cls]); saidAt = Date.now(); setTimeout(() => d.remove(), 2600);
   }
   // pid found a word of this many letters. words: how many everyone has now.
   function found({ pid, name, length, words, color }) {
@@ -47,7 +47,7 @@ const Live = (app, mood) => {
   const headOf = s => s && s.querySelector('.cat .head');
   function look(at, ms = 1500) { seats().forEach((s, i) => { if (i !== at) Fx.anim(headOf(s), [{ transform: 'none' }, { transform: `translateX(${i < at ? 5 : -5}px) rotate(${i < at ? 9 : -9}deg)`, offset: .2 }, { transform: `translateX(${i < at ? 5 : -5}px) rotate(${i < at ? 9 : -9}deg)`, offset: .8 }, { transform: 'none' }], { duration: ms, easing: 'ease-in-out' }); }); }
   // Paws come out for a moment. The poses themselves are in places.css.
-  function pose(cat, name, ms) { if (!cat) return; if (cat.closest('.play')) return pen?.pose(name, ms); cat.dataset.paws = name; clearTimeout(cat.pawsBack); cat.pawsBack = setTimeout(() => { delete cat.dataset.paws; }, ms); }
+  function pose(cat, name, ms) { if (!cat) return; if (cat.closest('.play')) return pen?.pose(name, ms); if (cat.drawn) return cat.drawn.pose(name, ms); cat.dataset.paws = name; clearTimeout(cat.pawsBack); cat.pawsBack = setTimeout(() => { delete cat.dataset.paws; }, ms); }
   // What one of them does without the others: these also suit the companion of someone who plays alone.
   const solos = {
     yawn(c) { mood(c, 'yawn', 1900, false); pose(c, 'yawn', 1900); Fx.anim(c, [{ transform: 'none' }, { transform: 'scale(.95,1.07)', offset: .4 }, { transform: 'scale(1.05,.95)', offset: .75 }, { transform: 'none' }], { duration: 1900, easing: 'ease-in-out' }); },

@@ -21,7 +21,7 @@ const Play = (() => {
   }
 
   /* ---------- Cloth of a round, by day and by night ---------- */
-  const DAY = { ink: '#234c56', paper: '#fffaf0', edge: '#dcc9a6', rim: '#fff', disc: ['#2f6b78', '#1d4650'], well: '#12333b', hoop: '#7fb8b0', halo: '#e4f2e2', chip: '#234c56' }, NIGHT = { ink: '#fff3e2', paper: '#4d3d86', edge: '#33265f', rim: '#ffffff30', disc: ['#58418f', '#3a2a6c'], well: '#1d1440', hoop: '#7a62c4', halo: '#3f3179', chip: '#3b2c70' };
+  const DAY = { ink: '#234c56', paper: '#fffaf0', edge: '#dcc9a6', rim: '#fff', halo: '#e4f2e2', chip: '#234c56' }, NIGHT = { ink: '#fff3e2', paper: '#4d3d86', edge: '#33265f', rim: '#ffffff30', halo: '#3f3179', chip: '#3b2c70' };
   const TONE = { 4: '#4fc78f', 5: '#43b4ea', 6: '#a17cf2' }, RAIN = ['#ff6f8e', '#ffae42', '#ffe066', '#4fc78f', '#43b4ea', '#a17cf2'], soft = c => `color-mix(in oklab, ${c} 76%, #fff)`, deep = c => `color-mix(in oklab, ${c} 65%, #2a1c4d)`;
 
   const starOn = (g, x, y, s, on) => { const p = new Path2D(STAR); g.save(); g.translate(x, y); g.scale(s / 24, s / 24); g.lineJoin = 'round'; g.lineWidth = 3; g.strokeStyle = on ? '#b5740a' : '#00000030'; g.stroke(p); g.fillStyle = on ? '#ffc83d' : '#ffffffb0'; g.fill(p); g.restore(); };
@@ -33,10 +33,7 @@ const Play = (() => {
     const at = layout(m, W, H, up + 54, low), { k } = at, C = Knit.day() ? DAY : NIGHT, still0 = () => calm.matches, root = S.root.box, shape = (...a) => P().shape(...a), F = (size, kind) => P().font(size, kind);
     const body = s => F(s, 800), run = (ms, f, o = {}) => { if (!calm.matches || o.held === undefined) return S.run(ms, f, o); f(o.held); S.draw(); const t = setTimeout(() => { o.done?.(); S.draw(); }, ms); return { stop: () => clearTimeout(t) }; }, // held: without movements, how it stands for as long as it would have moved
        alive = (o, f) => v => { if (!o.destroyed) f(v); }, pulse = (o, from = 1.3, ms = 320) => run(ms, alive(o, v => o.scale.set(from + (1 - from) * v)), { ease: 'bounce' }), shake = (o, far = 8, x = 0, ms = 320) => run(ms, alive(o, v => { o.x = x + Math.sin(v * Math.PI * 4) * far * (1 - v); }), { ease: 'line' });
-    // A drawing of art.js with its own frame, `size` wide, around its middle. mood: the face a head has.
-    const figure = (markup, size, mood) => { const svg = P().read(markup).firstElementChild, [vx, vy, vw, vh] = svg.getAttribute('viewBox').split(/[\s,]+/).map(Number), z = size / vw, a = P().art([...svg.children], z, [], n => mood && n.classList.contains('m') && !n.classList.contains('m-' + mood) ? false : null); return { w: size, h: vh * z, paint(g, x, y) { g.save(); g.translate(x - (vx + vw / 2) * z, y - (vy + vh / 2) * z); a?.paint(g); g.restore(); } }; };
-    // A piece of cloth around its middle: w, h, r(ound corners), c(olour), lip, e(dge), seam, rim, felt.
-    const cloth = (g, { w, h, r, c, lip = 4, e, seam, rim, felt = 160, drop }) => { const x = -w / 2, y = -h / 2; if (drop) P().shadow(g, drop, lip + 4, 9, () => { shape(g, x, y, w, h, r); g.fillStyle = e; g.fill(); }); if (e) { shape(g, x, y + lip, w, h, r); g.fillStyle = e; g.fill(); } P().felt(g, x, y, w, h, r, c, felt); if (rim) { shape(g, x + rim[1] / 2, y + rim[1] / 2, w - rim[1], h - rim[1], Math.max(0, r - rim[1] / 2)); g.strokeStyle = rim[0]; g.lineWidth = rim[1]; g.stroke(); } if (seam) P().seam(g, x, y, w, h, r, seam, 2, 4); };
+    const figure = (...a) => P().figure(...a), cloth = (...a) => P().cloth(...a);
     const around = (w, h, more = 16) => [-w / 2 - more, -h / 2 - more, w + 2 * more, h + 2 * more + 8], put = (to, name, w, h, paint, x = 0, y = 0, more) => S.pic(to, S.piece(name, around(w, h, more), paint), x, y);
 
     /* ---------- Behind ---------- */
@@ -45,23 +42,10 @@ const Play = (() => {
     const garland = S.garland(root, hung);
 
     /* ---------- Companion, board ---------- */
-    const cat = S.cat(root, at.cat.x, at.cat.y, at.cat.w, { i: m.cat, look: m.look, moods: ['idle', 'happy', 'love', 'laugh', 'shock', 'angry', 'nervous', 'yawn', 'sad'] }); let board = S.board(root, at.board.x, at.board.y, at.board.w, { n: m.size, letters: m.letters, gold: m.gold ?? -1, loose: true });
+    const cat = S.cat(root, at.cat.x, at.cat.y, at.cat.w, { i: m.cat, look: m.look, paws: true, moods: ['idle', 'happy', 'love', 'laugh', 'shock', 'angry', 'nervous', 'yawn', 'sad'] }); let board = S.board(root, at.board.x, at.board.y, at.board.w, { n: m.size, letters: m.letters, gold: m.gold ?? -1, loose: true });
     const spot = S.group(root), desk = S.group(root), front = S.group(root), sky = S.group(root), middle = [at.board.x + at.board.w / 2, at.board.y + at.board.w / 2]; // spot: what lies on the board. desk: clock, words, buttons. front: what flies
 
-    /* ---------- Clock: wool that is used up, its ball at the end ---------- */
-    const dial = (() => {
-      const { x, y, d } = at.clock, z = d / 200, box = S.group(desk, x, y), sets = {}; let now = null, said = '', goal = 1, held = 1;
-      S.pic(box, S.piece(`disc|${d}`, [-d / 2 - 4, -d / 2 - 4, d + 8, d * 1.06 + 12], g => { const r = d / 2, disc = (dy, rr, c) => { g.beginPath(); g.arc(0, dy, rr, 0, 7); g.fillStyle = c; g.fill(); }; disc(d * .055, r, C.well); disc(0, r + 2, C.hoop); const G = g.createRadialGradient(0, -d * .12, 0, 0, -d * .12, d * .8); G.addColorStop(0, C.disc[0]); G.addColorStop(.72, C.disc[1]); disc(0, r, G); }));
-      const make = last => {
-        const all = S.group(box), ring = [[last ? '#ffc65c' : '#f08fbb', 15, [], 1], [last ? '#d98222' : '#c9578f', 15, [1.6, 5.2], 1], [last ? '#fff0b8' : '#ffd0e3', 3, [3.4, 3.4], .75]], id = `${d}|${last}`;
-        S.pic(all, S.piece('dial|' + id, [-d / 2, -d / 2, d, d], g => { for (const [c, w, dash, a] of ring) { g.globalAlpha = a; g.beginPath(); g.arc(0, 0, 84 * z, -Math.PI / 2, Math.PI * 1.5); g.strokeStyle = c; g.lineWidth = w * z; g.setLineDash(dash.map(v => v * z)); g.stroke(); } }));
-        const hw = 9 * z, points = Array.from({ length: 73 }, () => ({ x: 0, y: -84 * z })), rope = all.addChild(new PIXI.MeshRope({ texture: S.piece('spent|' + id, [0, -hw - 1, 8, 2 * hw + 2], g => { g.fillStyle = C.well; g.fillRect(0, -hw, 8, 2 * hw); }), points, textureScale: 0 })), turn = S.group(all), b = 48 * z;
-        S.pic(turn, S.piece('dialball|' + id, [-b / 2, -b / 2, b, b], g => g.drawImage(P().im(last ? 'ball-gold' : 'ball-pink'), -b / 2, -b / 2, b, b)), 0, -84 * z); const size = d * (last ? .62 : .33), low1 = S.type(all, 0, size * .05, F(size), '#000', { align: 'center' }), top = S.type(all, 0, 0, F(size), last ? '#ffd65c' : '#fff6e6', { align: 'center' }); low1.box.alpha = .33; for (const t of [low1, top]) t.ready(last ? '0123456789' : '0123456789:');
-        return { all, text(t) { low1.set(t); top.set(t); }, turn(v) { const a = (1 - v) * Math.PI * 2; rope.visible = a > .01; points.forEach((p, i) => { const q = a * i / 72 - Math.PI / 2; p.x = Math.cos(q) * 84 * z; p.y = Math.sin(q) * 84 * z; }); turn.rotation = a; } };
-      };
-      for (const l of [false, true]) { sets[l] = make(l); sets[l].all.visible = false; }
-      return { box, set(text, left, last) { const s = sets[!!last], fresh = s !== now; if (fresh) { if (now) now.all.visible = false; now = s; s.all.visible = true; s.turn(held); } if (fresh || text !== said) { s.text(text); said = text; } if (left !== goal) { const a = held; goal = left; run(Math.abs(left - a) < .1 ? 950 : 1, v => { if (goal !== left) return; held = a + (left - a) * v; now.turn(held); }, { ease: 'line' }); } S.draw(); } }; // it runs on from one second to the next
-    })();
+    const dial = S.dial(desk, at.clock);
 
     /* ---------- How many words ---------- */
     const score = (() => { const box = S.group(desk), h = 43 * k, big = F(30 * k), small = body(15 * k), pill = S.group(box), num = S.type(S.group(box), 0, 0, big, C.ink, { align: 'center' }), word = S.type(S.group(box), 0, 2 * k, small, C.ink); num.ready('0123456789'); let wide = 0; return { box, set(n, unit, hop) { num.set(n); word.set(unit); const all = num.w + 6 * k + word.w + 30 * k, w = Math.ceil(all / 6) * 6, x = at.score.x - w / 2, y = at.score.y + h / 2; if (w !== wide) { wide = w; pill.removeChildren().forEach(o => o.destroy()); put(pill, `pill|${w}|${h}`, w, h, g => cloth(g, { w, h, r: 22 * k, c: C.paper, lip: 5 * k, e: C.edge, rim: [C.rim, 3], felt: Knit.day() ? 200 : 0, drop: Knit.day() ? '#3a2a5530' : null })); } box.position.set(S.snap(x), S.snap(y)); num.box.parent.x = S.snap(-all / 2 + 15 * k + num.w / 2); word.box.x = S.snap(all / 2 - 15 * k - word.w); if (hop) pulse(num.box.parent, 1.6, 380); S.draw(); } }; })();
@@ -166,7 +150,7 @@ const Play = (() => {
       release(path, how, to) { board.leave(path, how); const goal = how === true && words.where(to); if (!goal || still0()) return; const n = path.length; path.forEach((c, i) => { const o = board.copy(c, front), [x, y] = board.middle(c), a = goal[0] + (i - (n - 1) / 2) * Math.min(goal[2] / n, 14), b = goal[1], top = Math.min(.9, Math.abs(b - y) / H + .25) * u(); o.visible = false; run(430, alive(o, v => { o.visible = true; o.x = x + (a - x) * v; o.y = y + (b - y) * v * v - Math.sin(v * Math.PI) * top; o.scale.set(1 - .8 * v); o.rotation = Math.sin(v * Math.PI) * (i % 2 ? .3 : -.3); o.alpha = v > .85 ? (1 - v) / .15 : 1; }), { ease: 'line', wait: 60 + i * 30, done: () => { if (!o.destroyed) o.destroy({ children: true }); } }); }); },
       feel(mood, ms, hop) { cat.feel(mood, ms); if (!hop) return; if (/angry|shock/.test(mood)) cat.jolt(4); else if (mood === 'sad') cat.sink(); else cat.hop(at.cat.w * .26); },
       // What it does when nothing happens for a while.
-      pose(name, ms) { if (/think|scratch/.test(name)) cat.tilt(name === 'think' ? -.09 : .1, ms); else if (name === 'yawn') cat.sink(); else cat.jolt(1.5); },
+      pose(name, ms) { cat.pose(name, ms); if (/think|scratch/.test(name)) cat.tilt(name === 'think' ? -.09 : .1, ms); else if (name === 'yawn') cat.sink(); else cat.jolt(1.5); },
       burst: S.burst, rocket: S.rocket, quake: far => shake(root, far),
       cannon(side, n) { S.toss(Array.from({ length: n }, () => { const a = side < 0 ? -1.35 + Math.random() * .65 : -2.44 + Math.random() * .64, v = 500 + Math.random() * 800; return { x: side < 0 ? -10 : W + 10, y: H * .85, vx: Math.cos(a) * v, vy: Math.sin(a) * v, size: 18 + Math.random() * 20, life: 1.6 + Math.random() * 1.4, g: 900, drag: 1.2, sway: 0, spin: Math.random() * 12 - 6, kind: ['pom', 'scrap', 'star'][Math.floor(Math.random() * 3)], color: Art.wools[Math.floor(Math.random() * Art.wools.length)] }; })); },
       // The garland feels what goes off in the room.

@@ -43,7 +43,7 @@ body[data-scene=day] :is(.f-word .kick,.announce h1){-webkit-text-stroke:.2em va
 .board .used{filter:saturate(.55) brightness(.86)}.questend{gap:8px}.big3 .star{width:64px;height:64px}.prize{gap:6px;display:grid;justify-items:center;text-align:center}#place{width:100%;margin-bottom:10px}
 /* Everyone together */
 .colevel{display:grid;justify-items:center;gap:.4em;width:100%}.lives{display:inline-flex;gap:.3em}.lives svg{width:2.4em;height:2.4em;filter:drop-shadow(0 3px 0 #0003)}.lives .gone{opacity:.28;filter:grayscale(1)}
-.cowrap{width:min(100%,22em)}.allin{gap:1.2em}
+.allin{gap:1.2em}
 /* Showing off */
 .bragcard{position:fixed;inset:0;z-index:60;display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;gap:0;background:#1c123ab8;animation:fadein .25s;pointer-events:none;overflow:hidden}.bragcard.bye{opacity:0;transition:opacity .35s}@keyframes fadein{from{opacity:0}}
 .bragcard .rays{position:absolute;left:50%;top:50%;width:170vmax;height:170vmax;translate:-50% -50%;background:repeating-conic-gradient(var(--c) 0 12deg,transparent 12deg 24deg);opacity:.3;-webkit-mask:radial-gradient(#000,transparent 62%);mask:radial-gradient(#000,transparent 62%)}
@@ -57,7 +57,7 @@ body[data-scene=day] :is(.f-word .kick,.announce h1){-webkit-text-stroke:.2em va
 .wrapup .colevel{justify-items:start}.allin .cat{width:min(15vw,11em)}.allin b{font-size:1.3em}.at-final .allin{font-size:1.1em}
 @media(max-width:760px){.bragcard{grid-template-columns:minmax(0,1fr);justify-items:center}.bragcard .cat{width:52vw;margin:0 0 -2em}.bragcard .panel{max-width:90vw}}
 /* Room for the shared ball of wool under the timer */
-.at-play .stagetime:has(.colevel) .giant{width:min(27vh,24vw);height:min(27vh,24vw)}.at-play .stagetime:has(.colevel) .giant .clock{font-size:min(10vh,9vw)}.stagetime .colevel{margin-top:0;font-size:.92em;gap:.25em}
+
 .tv .crowd.allin .cat{width:min(14vw,8.5em)}.crowd.allin .cat{width:6em}
 .tv.at-lobby .plan ul{gap:.35em}.at-lobby .couch{margin-top:0}
 /* ---------- Home, tabs and leaving ---------- */
@@ -81,8 +81,8 @@ body[data-scene=day] :is(.f-word .kick,.announce h1){-webkit-text-stroke:.2em va
 .ways{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6em}.ways .modeicon{width:3em;height:3em}
 .tuning:not(.full) .couch{display:flex}.tuning.full .ways button{min-height:0;display:flex;align-items:center;justify-content:center;gap:.4em}.tuning.full .ways .modeicon{width:1.8em;height:1.8em}
 /* ---------- Reading from the sofa ---------- */
-.tv :is(.ticket p,.stagetime>p,.wrapup .stack>p,.missedword>span,.crowd>div>b,.stack.center>h2),.reactname,.stack>.revealbox+p.soft{background:color-mix(in srgb,var(--halo) 86%,transparent);color:var(--fg)!important;border-radius:.8em;padding:.25em .8em .3em;text-shadow:none!important;opacity:1;justify-self:start}
-.tv :is(.stagetime>p,.stack.center>h2,.missedword>span,.crowd>div>b),.reactname,.stack>.revealbox+p.soft{justify-self:center}.tv .ticket p{margin:.25em 0;width:fit-content}.stagetime .colevel{background:none}
+.tv :is(.ticket p,.wrapup .stack>p,.missedword>span,.crowd>div>b,.stack.center>h2),.reactname,.stack>.revealbox+p.soft{background:color-mix(in srgb,var(--halo) 86%,transparent);color:var(--fg)!important;border-radius:.8em;padding:.25em .8em .3em;text-shadow:none!important;opacity:1;justify-self:start}
+.tv :is(.stack.center>h2,.missedword>span,.crowd>div>b),.reactname,.stack>.revealbox+p.soft{justify-self:center}.tv .ticket p{margin:.25em 0;width:fit-content}
 .tvbox .house{font-size:.97em}.tvbox .house li small,.tvbox .house .soft{font-size:.95em;opacity:1}
 
 .tvbox [data-act=skip]:focus{outline:3px solid #fff9;box-shadow:none;scale:1}

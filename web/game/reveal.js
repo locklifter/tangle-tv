@@ -44,8 +44,8 @@ const warmUp = () => { drawing().then(() => Count.warm()).catch(() => {}); drawi
 function rehearse(players, map, l, title, last) {
   const { letters } = map, n = letters.length, ids = players.map(p => p.pid), log = []; for (const long of [3, 4, 5, 6, 7]) for (let i = 0; i < n; i += long) log.push([Array.from({ length: long }, (_, j) => letters[(i + j) % n]).join(''), ids, long - 2, 1]);
   if (ids.length > 1) for (const id of ids) log.push([letters.slice(0, 3).join(''), [id], 1, 1]); // found by all, then by one alone, and nobody ahead
-  const during = party, wanted = () => party === during && !show && !document.hidden;
-  drawing().then(async () => { for (const kind of last ? ['round', 'last'] : ['round']) if (wanted()) { const took = await Count.rehearse(startShow(players.map(p => ({ ...p, total: 9 })), log, l, () => {}, { kind, apart: true, title: kind === 'last' ? () => T('The big reveal') : title, maps: { 1: map } }), wanted); if (Net.tv && Store.saves) fetch(`health?fps=rehearsal-${kind}_took-${took}`).catch(() => {}); } }).catch(() => {});
+  const during = party, stage = table?.S, wanted = () => party === during && !show && !document.hidden && table?.S === stage; if (!stage) return;
+  drawing().then(async () => { for (const kind of last ? ['round', 'last'] : ['round']) if (wanted()) { const took = await Count.rehearse(startShow(players.map(p => ({ ...p, total: 9 })), log, l, () => {}, { kind, apart: true, title: kind === 'last' ? () => T('The big reveal') : title, maps: { 1: map } }), wanted, stage); if (Net.tv && Store.saves) fetch(`health?fps=rehearsal-${kind}_took-${took}`).catch(() => {}); } }).catch(() => {});
 }
 // What a round adds to the reveal.
 // Its last part names those for whom the word was golden: they get its plain points once more.

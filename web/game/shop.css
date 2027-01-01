@@ -40,7 +40,7 @@ body.prizing #earned{display:none}
 .tv.at-final{margin-top:-1.7em}.tv.at-final .row{margin-top:.2em}}
 .tvbox:not(.tabbed) main:not(:has(.reveal)){padding-bottom:10px}
 .tv .seat b.longname{font-size:.94em;padding-inline:.5em}
-.tvbox .tv.at-results{margin-top:-1.3em}.tvbox .tv.at-play{margin-top:-.3em}.tvbox .tv.at-lobby{margin-top:-.3em}.tvbox .home{margin-top:-20px}
+.tvbox .tv.at-results{margin-top:-1.3em}.tvbox .tv.at-lobby{margin-top:-.3em}.tvbox .home{margin-top:-20px}
 /* The Streamer's page is 1280 by 720: the count stands a little higher there, so that Passer and Continuer stay clear of the edge. */
 @media(min-width:1101px) and (min-height:621px){.tv.tv:is(.at-tally,.at-reveal){margin-top:-2.3vh}}
 /* A real TV app is a page of only 960 by 540: the count takes less height there, so that the spools and the thread on the floor are whole. */

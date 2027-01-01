@@ -90,25 +90,7 @@ main h1:not(.logo):not(.huge1):not([class*=sp-]){margin-inline:auto!important}
 @media(max-width:760px){.dressing #closet h2.h2,.dressing #closet .bar h2{flex:none;width:fit-content;margin:4px auto 0 4px;background:url(felt.webp) 0 0/220px #fff4dc;background-blend-mode:multiply;color:#46308f;text-shadow:none;border-radius:.42em;padding:.28em .8em .38em;outline:2.5px dashed #e0527f;outline-offset:-7px;box-shadow:0 .14em 0 #c9a876,0 .3em .4em #1b0f4466;rotate:-1.2deg;font-size:25px}[data-scene=day] .dressing #closet .bar h2{color:#1d434d}}
 /* ---------- Batch 4: the round, the winner's lamp, evening in the other places ---------- */
 /* The clock: a ring of wool around a cloth disc. In the last ten seconds, one big yellow number */
-.timer.timer{container-type:size;border-radius:50%;--disc:#58418f;--disc2:#3a2a6c;--well:#291c52;background:radial-gradient(circle at 50% 38%,var(--disc),var(--disc2) 72%);box-shadow:0 .3em 0 #1d1440,0 0 0 2px #7a62c4}
-body[data-scene=day] .timer.timer{--disc:#2f6b78;--disc2:#1d4650;--well:#12333b;box-shadow:0 .3em 0 #12333b,0 0 0 2px #7fb8b0}
-.timer>.ring.ring{position:absolute;inset:0;width:100%;height:100%;overflow:visible;transform:none;transition:none}
-.ring circle{fill:none}.ring .wool{stroke:#f08fbb;stroke-width:15}.ring .ply{stroke:#c9578f;stroke-width:15;stroke-dasharray:1.6 5.2}.ring .hi{stroke:#ffd0e3;stroke-width:3;stroke-dasharray:3.4 3.4;opacity:.75}
-.ring .gone{stroke:var(--well);stroke-width:18;stroke-dasharray:calc((1 - var(--left))*100) 200}
-.ring .end{transform-origin:100px 100px;transform:rotate(calc((1 - var(--left))*360deg))}
-.ring .gold,.late .ring .pink{display:none}.late .ring .gold{display:inline}.late .ring .wool{stroke:#ffc65c}.late .ring .ply{stroke:#d98222}.late .ring .hi{stroke:#fff0b8}
-.timer.timer .clock.clock.clock.clock{font-size:33cqw!important;-webkit-text-stroke:0;color:#fff6e6;text-shadow:0 .05em 0 #0005;line-height:1;position:relative;z-index:2;margin:0}
-.timer.timer.late .clock.clock.clock.clock{font-size:62cqw!important;color:#ffd65c}
-@media(min-width:761px){
-.tv.at-play{--side:min(calc(100dvh - 84px),47.5vw)}
-.at-play .stage .timer.giant.giant{grid-area:1/1/2/2;width:min(36vh,20.5vw);height:min(36vh,20.5vw);margin-top:4vh}
-.at-play .stage .stagetime>p.p,.at-play .stage .stagetime>p{grid-area:2/1;margin:4.6vh 0 0!important;font-size:1.15em;padding:.5em 1.1em .6em;z-index:1;white-space:nowrap}
-.at-play .stage .stagetime>p::after{content:"";position:absolute;bottom:100%;left:22%;right:22%;height:4.4vh;border:solid #f08fbb;border-width:0 3px}
-.at-play .stagetime>p .pips{display:none}
-.at-play .stage :is(.fightsay,.colevel){grid-area:1/3/3/4;margin-top:9vh}
-.at-play .stage:has(+.couch :is(.w3,.w4,.w5,.w6,.w7,.w8)) .timer.giant.giant{width:min(27vh,16vw);height:min(27vh,16vw);margin-top:1vh}
-.at-play .stage:has(+.couch :is(.w3,.w4,.w5,.w6,.w7,.w8)) .stagetime>p{margin-top:2.4vh!important;font-size:1em}.at-play .stage:has(+.couch :is(.w3,.w4,.w5,.w6,.w7,.w8)) .stagetime>p::after{height:2.2vh}
-}
+
 /* The round on the phone: the word in big felt letters, a calm shelf below, whole-cloth buttons */
 @media(max-width:760px){
 body:not(.tvbox) .play .say.say .chip b{font-size:min(35px,calc((100vw - 190px)/var(--long,6)/1.22));width:1.12em;line-height:1;padding:.12em 0 .18em;border-radius:.3em;box-shadow:0 4px 0 #0005,inset 0 0 0 2px #fff6}.play .say.say .chip{gap:4px}
@@ -117,7 +99,6 @@ body[data-scene=day] .play .found.found::before{background:linear-gradient(#f3e3
 }
 /* The winner's stage: one warm lamp from above, the room stays visible */
 
-@keyframes lampon{0%{opacity:0}30%{opacity:.5}42%{opacity:.15}100%{opacity:1}}
 
 /* Evening light in the four other places; it is in the pictures (tangle-wool/places.py) */
 body:is([data-place=forest],[data-place=beach],[data-place=chalet],[data-place=space]):is([data-scene=night],[data-scene=party]):not(.counting):not([data-lights]) #room::after{opacity:1;background:radial-gradient(75% 80% at 52% 66%,#0c0f3a1f 45%,#0c0f3a88 100%)}
