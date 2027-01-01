@@ -103,5 +103,5 @@ const Fx = (() => {
   function anim(el, frames, o) { if (el && !still.matches && el.animate) return el.animate(frames, { easing: 'cubic-bezier(.3,1.6,.5,1)', duration: 300, ...o }); }
   const shake = (el, px = 8) => anim(el, [0, -px, px, -px * .6, px * .5, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 320, easing: 'linear' });
   const clear = () => { bits = []; balls = []; document.querySelectorAll('.float,.flying,.thread').forEach(f => f.remove()); };
-  return { rocket, gleam, toss, roll, clear, burst, confetti, cannon, at, float, mid, anim, shake, still };
+  return { sprite, ring, trail, rocket, gleam, toss, roll, clear, burst, confetti, cannon, at, float, mid, anim, shake, still };
 })();

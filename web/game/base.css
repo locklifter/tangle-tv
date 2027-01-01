@@ -126,3 +126,8 @@ input[type=text]{height:56px;border-radius:16px;border:3px solid var(--ink);back
 @keyframes rise{0%{transform:scale(.3)}18%{transform:translateY(-14px) scale(1.250)}30%{transform:translateY(-20px)}75%{opacity:1}to{transform:translateY(-90px);opacity:0}}
 @keyframes praise{0%{transform:scale(.2) rotate(-16deg);opacity:0}22%{transform:scale(1.150) rotate(-7deg);opacity:1}32%,70%{transform:scale(1) rotate(-6deg);opacity:1}to{transform:scale(1.100) translateY(-50px) rotate(-4deg);opacity:0}}
 @keyframes drift{0%{transform:scale(.2)}18%{transform:translateY(-30px) scale(1.200) rotate(-8deg)}50%{transform:translate(10px,-90px) rotate(8deg);opacity:1}to{transform:translate(-8px,-190px) rotate(-8deg);opacity:0}}
+/* A screen drawn by knit.js: the picture, and the page's own buttons over it, see-through. */
+.drawnpage{position:fixed;inset:0;z-index:90;overflow:hidden;background:var(--halo)}.knit,.knitui{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
+.knitui button{position:absolute;min-height:0;padding:0;border-radius:0;opacity:0;overflow:hidden;white-space:nowrap}.knitui .zone{position:absolute;touch-action:none}.knitui .scroller{position:absolute;overflow:hidden auto;scrollbar-width:none;overscroll-behavior:contain}.knitui .scroller::-webkit-scrollbar{display:none}
+.drawnsay{position:absolute;margin:0;left:50%;translate:-50% 0;pointer-events:none;font-size:12px;font-weight:800;white-space:nowrap;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+body:has(.drawnpage)>:not(.drawnpage,script,style){visibility:hidden}

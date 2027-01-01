@@ -91,7 +91,7 @@ const acts = {
   lang: () => setLang(lang === 'fr' ? 'en' : 'fr'),
   sound: () => $('#mixer').hidden ? openMixer() : closeMixer(),
   mixed: () => closeMixer(),
-  engines: () => { if (!party && !busyNow() && !document.getElementById('eng')) document.head.append(Object.assign(document.createElement('script'), { src: 'engine-trial.js?' + Date.now() })); },
+  pieces: async () => { if (party || busyNow() || $('.drawnpage')) return; for (const f of ['knit.js', 'pieces.js']) if (!$(`script[src="${f}"]`)) await new Promise((ok, no) => document.head.append(Object.assign(document.createElement('script'), { src: f, onload: ok, onerror() { this.remove(); no(Error(f)); } }))); closeMixer(); Pieces.open(); },
   quieter: b => setVolume(b.dataset.kind, Sound.volume[b.dataset.kind] - 1), louder: b => setVolume(b.dataset.kind, Sound.volume[b.dataset.kind] + 1),
   music: () => { Sound.setMusic(!Sound.musicOn); paintSound(); }, amb: () => { Sound.setAmb(!Sound.ambOn); paintSound(); },
   sfx: () => { Sound.setSfx(!Sound.sfxOn); paintSound(); Sound.play('word', 1); },

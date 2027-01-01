@@ -36,5 +36,5 @@ const Sew = (() => {
     const s = getComputedStyle(el), k = Math.min(2, Math.max(1, devicePixelRatio || 1)), px = parseFloat(s.fontSize) * k, font = s.fontFamily, thread = threadOn(color, label);
     return [...letters].map(l => () => letter(l, font, px, k, thread));
   }
-  return { on, ready };
+  return { on, ready, letter, threadOn };
 })();

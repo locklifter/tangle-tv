@@ -8,13 +8,15 @@ const Remote = (() => {
   let spot = '', last = '', moved = false, asked = 0, scene = '';
   // During a party the header's page links are left out, because they would end it.
   const mixer = document.getElementById('mixer');
-  const all = () => [...(!mixer.hidden ? mixer.querySelectorAll('button') : document.querySelectorAll(Playing().party ? 'header nav button, #app button, #app input' : 'header button, #app button, #app input'))].filter(b => !b.disabled && b.offsetParent && getComputedStyle(b).visibility !== 'hidden');
+  const drawn = () => document.querySelector('.drawnpage'); // a screen drawn by knit.js, over the page
+  const all = () => [...(drawn() ? drawn().querySelectorAll('button') : !mixer.hidden ? mixer.querySelectorAll('button') : document.querySelectorAll(Playing().party ? 'header nav button, #app button, #app input' : 'header button, #app button, #app input'))].filter(b => !b.disabled && b.offsetParent && getComputedStyle(b).visibility !== 'hidden');
   // Screens are drawn again while people join, so a button is remembered by what it does.
   const name = b => { const seg = b.closest('[data-seg]')?.dataset.seg || ''; if (b.dataset.turn) return seg + b.dataset.turn; return seg + '|' + ['act', 'go', 'v', 'word', 'mean', 'cat', 'kind', 'light', 'place', 'page', 'num'].map(k => b.dataset[k] ?? '').join('|') + '|' + b.id; };
   const chosen = () => { const b = document.activeElement; return b && b !== document.body && b.offsetParent && !b.disabled ? b : null; };
   function choose(b) { if (!b) return; b.focus({ preventScroll: true }); last = name(b); b.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
   let rules = false;
   function settle() {
+    if (drawn()) { if (!drawn().contains(chosen())) choose(all()[0]); return; }
     if (!mixer.hidden) { if (!mixer.contains(chosen())) choose(all()[1]); return; }
     // The statistics are one screen, whichever tab is open; a round looked at from there comes back to the button that opened it.
     const now = String(app.firstElementChild?.className).replace(' full', '').replace(/(tvs) at-\w+/, '$1') + document.body.dataset.stage;
@@ -43,7 +45,7 @@ const Remote = (() => {
   function openSoon(b) { clearTimeout(opening); if (b.matches('.tvp .pages button, .tvs>.topline .faces button') && b.ariaPressed !== 'true') opening = setTimeout(() => { if (b.isConnected && chosen() === b) b.click(); }, 160); }
   function move(dir) {
     const from = chosen(); if (!from) return settle();
-    if (mixer.hidden && app.querySelector('.tvs')) { const b = floors(from, dir); if (b) { moved = true; choose(b); openSoon(b); Sound.play('letter', 0); } return; }
+    if (!drawn() && mixer.hidden && app.querySelector('.tvs')) { const b = floors(from, dir); if (b) { moved = true; choose(b); openSoon(b); Sound.play('letter', 0); } return; }
     const a = from.getBoundingClientRect(), across = dir === 'left' || dir === 'right', sign = dir === 'right' || dir === 'down' ? 1 : -1;
     let best = null, least = Infinity;
     for (const b of all()) {
@@ -59,7 +61,7 @@ const Remote = (() => {
     // A long page, such as the statistics, scrolls when the next button is far away or there is none.
     const page = document.scrollingElement, next = best?.getBoundingClientRect();
     const more = sign > 0 ? page.scrollHeight - innerHeight - page.scrollTop > 4 : page.scrollTop > 4;
-    if (!across && more && (!best || next.top > innerHeight * 1.3 || next.bottom < -innerHeight * .3)) return page.scrollBy({ top: sign * innerHeight * .6, behavior: 'smooth' });
+    if (!across && more && !drawn() && (!best || next.top > innerHeight * 1.3 || next.bottom < -innerHeight * .3)) return page.scrollBy({ top: sign * innerHeight * .6, behavior: 'smooth' });
     if (best) { moved = true; choose(best); openSoon(best); Sound.play('letter', 0); }
   }
   // Leaving a party takes two presses, so that a stray one does not end the game for everyone.
@@ -69,6 +71,7 @@ const Remote = (() => {
     how = by; asked = Date.now(); sure.textContent = text; sure.hidden = false; clearTimeout(sure.timer); sure.timer = setTimeout(() => { sure.hidden = true; }, 3500); return true;
   }
   function back() {
+    if (drawn()) { drawn().querySelector('[data-out]').click(); return 'closed'; }
     if (!mixer.hidden) { mixer.querySelector('[data-act=mixed]').click(); return 'closed'; }
     if (!document.getElementById('meaning').hidden) { document.querySelector('#meaning [data-act=meaningdone]').click(); return 'closed'; }
     if (Playing().view === 'stats' && app.querySelector('[data-num=back]')) { app.querySelector('[data-num=back]').click(); return 'closed'; }
