@@ -18,7 +18,12 @@ const Knit = (() => {
   const need = (...names) => Promise.all(names.flat().map(n => picture(n).ready)), im = n => picture(n).im;
   const sheetsIn = markup => [...new Set([...markup.matchAll(/href="([^"]+)\.webp"/g)].map(m => m[1]))];
   const shape = (g, x, y, w, h, r) => { r = Math.min(r, w / 2, h / 2); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
-  const weave = (g, name, x, y, size) => { const p = g.createPattern(im(name), 'repeat'), k = size / im(name).naturalWidth; p.setTransform(new DOMMatrix([k, 0, 0, k, x, y])); return p; };
+  // A cloth that repeats: its picture is brought to this size once, then laid dot for dot, which costs a slow processor far less.
+  const bolts = new Map(), weave = (g, name, x, y, size) => {
+    const i = im(name), k = Math.hypot(g.getTransform().a, g.getTransform().b), w = Math.max(1, Math.round(size * k)), h = Math.max(1, Math.round(w * i.naturalHeight / i.naturalWidth)), id = `${name}|${w}`; let c = bolts.get(id);
+    if (!c) { c = document.createElement('canvas'); c.width = w; c.height = h; const b = c.getContext('2d'); b.imageSmoothingQuality = 'high'; b.drawImage(i, 0, 0, w, h); if (bolts.size > 23) bolts.delete(bolts.keys().next().value); bolts.set(id, c); }
+    const p = g.createPattern(c, 'repeat'); p.setTransform(new DOMMatrix([size / w, 0, 0, size / w, x, y])); return p;
+  };
   const multiply = (g, draw) => { g.save(); g.globalCompositeOperation = 'multiply'; draw(); g.restore(); };
   const felt = (g, x, y, w, h, r, color, size = 200) => { shape(g, x, y, w, h, r); g.fillStyle = color; g.fill(); if (size) multiply(g, () => { g.fillStyle = weave(g, 'felt', x, y, size); g.fill(); }); };
   const shadow = (g, color, dy, blur, draw) => { const k = g.getTransform().a; g.save(); g.shadowColor = color; g.shadowOffsetY = dy * k; g.shadowBlur = blur * k; draw(); g.restore(); };
@@ -37,21 +42,23 @@ const Knit = (() => {
   // A drawing of art.js, from its text: nothing of it has to be on the page. skip: classes left out.
   const dress = { ground: { fill: '#3a2050', a: .2 }, drop: { fill: '#3a2050', a: .3 }, ring: { fill: '#ffcb4559', stroke: '#ffb52e', line: .075 }, spark: { fill: '#fff6c4', stroke: '#e39a1d', line: .015 } };
   const read = markup => { const t = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); t.innerHTML = markup; return t; };
-  function each(node, m, see, skip = []) {
-    if (node.nodeType !== 1 || skip.some(c => node.classList.contains(c))) return; const n = a => parseFloat(node.getAttribute(a)) || 0, tag = node.tagName; let t = m;
-    const own = node.transform?.baseVal; if (own?.numberOfItems) for (let i = 0; i < own.numberOfItems; i++) { const o = own.getItem(i).matrix; t = t.multiply(new DOMMatrix([o.a, o.b, o.c, o.d, o.e, o.f])); }
-    if (tag === 'g') { for (const c of node.children) each(c, t, see, skip); return; }
-    if (tag === 'svg') { const v = (node.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number), p = node.querySelector('image'); if (p && v.length === 4) see({ m: t, box: [n('x'), n('y'), n('width'), n('height')], draw: (g, [x, y, w, h]) => g.drawImage(im(p.getAttribute('href').slice(0, -5)), ...v, x, y, w, h) }); else for (const c of node.children) each(c, t, see, skip); return; }
+  // hook: for a drawing that is on the page, what its styles do to a part: false leaves it out, { m, a, fill } moves, fades or fills it.
+  function each(node, m, see, skip = [], hook, clips = [], fade = 1) {
+    if (node.nodeType !== 1 || skip.some(c => node.classList.contains(c)) || ['defs', 'clipPath'].includes(node.tagName)) return; const own1 = hook?.(node); if (own1 === false) return; if (own1?.a !== undefined) fade *= own1.a; const n = a => parseFloat(node.getAttribute(a)) || 0, tag = node.tagName; let t = m;
+    const own = node.transform?.baseVal; if (own?.numberOfItems) for (let i = 0; i < own.numberOfItems; i++) { const o = own.getItem(i).matrix; t = t.multiply(new DOMMatrix([o.a, o.b, o.c, o.d, o.e, o.f])); } if (own1?.m) t = t.multiply(own1.m);
+    const byId = v => node.ownerSVGElement?.querySelector(v.match(/#[\w-]+/)[0]), cut = node.getAttribute('clip-path'); if (cut) clips = [...clips, [t, byId(cut).firstElementChild.getAttribute('d')]]; const tell = see; see = clips.length || fade < 1 ? p => tell({ ...p, clips: p.clips || clips, fade: p.fade ?? fade }) : tell;
+    if (tag === 'g') { for (const c of node.children) each(c, t, tell, skip, hook, clips, fade); return; }
+    if (tag === 'svg') { const v = (node.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number), p = node.querySelector('image'); if (p && v.length === 4) see({ m: t, box: [n('x'), n('y'), n('width'), n('height')], draw: (g, [x, y, w, h]) => g.drawImage(im(p.getAttribute('href').slice(0, -5)), ...v, x, y, w, h) }); else for (const c of node.children) each(c, t, tell, skip, hook, clips, fade); return; }
     if (tag === 'image') return see({ m: t, box: [n('x'), n('y'), n('width'), n('height')], draw: (g, [x, y, w, h]) => g.drawImage(im(node.getAttribute('href').slice(0, -5)), x, y, w, h) });
-    const d = dress[node.classList[0]] || {}, fill = d.fill || node.getAttribute('fill') || '#000', stroke = d.stroke || node.getAttribute('stroke'), line = d.line || n('stroke-width') || 1; let box, path;
+    const d = dress[node.classList[0]] || {}, fill = own1?.fill || d.fill || node.getAttribute('fill') || '#000', stroke = d.stroke || node.getAttribute('stroke'), line = d.line || n('stroke-width') || 1; let box, path;
     if (tag === 'rect') { box = [n('x'), n('y'), n('width'), n('height')]; path = g => shape(g, ...box, n('rx')); } else if (tag === 'ellipse' || tag === 'circle') { const rx = n('rx') || n('r'), ry = n('ry') || n('r'); box = [n('cx') - rx, n('cy') - ry, 2 * rx, 2 * ry]; path = g => { g.beginPath(); g.ellipse(n('cx'), n('cy'), rx, ry, 0, 0, TAU); }; } else if (tag === 'path') { const P = new Path2D(node.getAttribute('d')); box = [0, 0, 64, 64]; path = () => P; } else return;
-    see({ m: t, box, draw: g => { const P = path(g); g.globalAlpha = d.a ?? (+node.getAttribute('opacity') || 1); g.lineWidth = line; g.lineCap = node.getAttribute('stroke-linecap') || 'butt'; g.lineJoin = node.getAttribute('stroke-linejoin') || 'miter'; g.setLineDash((node.getAttribute('stroke-dasharray') || '').split(/[\s,]+/).filter(Boolean).map(Number)); if (fill !== 'none' && !fill.startsWith('url')) { g.fillStyle = fill; P ? g.fill(P) : g.fill(); } if (stroke && stroke !== 'none') { g.strokeStyle = stroke; P ? g.stroke(P) : g.stroke(); } } });
+    see({ m: t, box, draw: g => { const P = path(g); g.globalAlpha *= d.a ?? (+node.getAttribute('opacity') || 1); g.lineWidth = line; g.lineCap = node.getAttribute('stroke-linecap') || 'butt'; g.lineJoin = node.getAttribute('stroke-linejoin') || 'miter'; g.setLineDash((node.getAttribute('stroke-dasharray') || '').split(/[\s,]+/).filter(Boolean).map(Number)); if (fill.startsWith('url') && byId(fill)) { const [x, y, w, h] = box, G = g.createRadialGradient(x + w / 2, y + h / 2, 0, x + w / 2, y + h / 2, w / 2); for (const q of byId(fill).children) { const o = q.getAttribute('stop-opacity'), c = hex(q.getAttribute('stop-color')); G.addColorStop(+q.getAttribute('offset') || 0, `rgba(${c >> 16},${c >> 8 & 255},${c & 255},${o ?? 1})`); } g.fillStyle = G; g.fill(); } else if (fill !== 'none' && !fill.startsWith('url')) { g.fillStyle = fill; P ? g.fill(P) : g.fill(); } if (stroke && stroke !== 'none') { g.strokeStyle = stroke; P ? g.stroke(P) : g.stroke(); } } });
   }
   // Everything a list of drawings covers, and how to paint it, k page units to one of its own.
-  function art(nodes, k = 1, skip) {
-    const all = []; for (const n of nodes) if (n) each(n, new DOMMatrix([k, 0, 0, k, 0, 0]), s => all.push(s), skip); if (!all.length) return null; let a = 1e9, b = 1e9, c = -1e9, d = -1e9;
+  function art(nodes, k = 1, skip, hook) {
+    const all = []; for (const n of nodes) if (n) each(n, new DOMMatrix([k, 0, 0, k, 0, 0]), s => all.push(s), skip, hook); if (!all.length) return null; let a = 1e9, b = 1e9, c = -1e9, d = -1e9;
     for (const { m, box: [x, y, w, h] } of all) for (const [p, q] of [[x, y], [x + w, y], [x, y + h], [x + w, y + h]]) { const X = m.a * p + m.c * q + m.e, Y = m.b * p + m.d * q + m.f; a = Math.min(a, X); b = Math.min(b, Y); c = Math.max(c, X); d = Math.max(d, Y); }
-    return { box: [a, b, c - a, d - b], paint: g => { for (const s of all) { g.save(); g.transform(s.m.a, s.m.b, s.m.c, s.m.d, s.m.e, s.m.f); s.draw(g, s.box); g.restore(); } } };
+    return { box: [a, b, c - a, d - b], paint: g => { for (const s of all) { g.save(); if (s.fade < 1) g.globalAlpha = s.fade; for (const [c, d] of s.clips || []) { const b = g.getTransform(); g.transform(c.a, c.b, c.c, c.d, c.e, c.f); g.clip(new Path2D(d)); g.setTransform(b); } g.transform(s.m.a, s.m.b, s.m.c, s.m.d, s.m.e, s.m.f); s.draw(g, s.box); g.restore(); } } };
   }
   // Thread of a spool, w wide and h long, in a colour or one of the shop's.
   const ROUND = [[0, '#1a0a3e99'], [.11, '#1a0a3e33'], [.24, '#1a0a3e00'], [.24, '#ffffff00'], [.33, '#ffffff44'], [.45, '#ffffff00'], [.45, '#1a0a3e00'], [.66, '#1a0a3e22'], [.91, '#1a0a3e88'], [.965, '#1a0a3e00'], [.965, '#ffd9a000'], [.98, '#ffd9a044'], [1, '#ffd9a044']], SKINS = ['', 'spool-stripe', 'spool-dots', 'spool-rainbow', 'spool-gold'];
@@ -60,13 +67,19 @@ const Knit = (() => {
     if (skin < 3) { all(`color-mix(in oklab, ${c}, #fff 20%)`); all(weave(g, 'spool', 0, 0, w), 'multiply'); } if (skin) all(weave(g, SKINS[skin], 0, 0, w)); all(side);
   }
   const linen = (g, w, h, c) => { g.drawImage(im('tag'), 0, 0, w, h); g.save(); g.scale(w / 400, h / 250); g.strokeStyle = `color-mix(in oklab, ${c}, #33245e 25%)`; g.lineWidth = 4; g.lineCap = 'round'; g.setLineDash([12, 7]); g.stroke(new Path2D('M13 15Q200 40 387 15V219Q200 244 13 219Z')); g.restore(); };
-  const paint = { shape, felt, shadow, seam, write, lines, frame, art, read, weave, multiply, font, measure, im };
+  // The words of an element of the page, where the page put them, in its own letters: the styles lay out, the canvas paints.
+  function words(el, x0 = 0, y0 = 0) {
+    const all = [], walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), range = document.createRange(); while (walk.nextNode()) { const n = walk.currentNode, s = getComputedStyle(n.parentNode); if (s.visibility === 'hidden' || n.parentNode.closest('.sr')) continue; for (const w of n.data.matchAll(/\S+/g)) { range.setStart(n, w.index); range.setEnd(n, w.index + w[0].length); const r = range.getBoundingClientRect(); if (r.width) all.push({ text: s.textTransform === 'uppercase' ? w[0].toUpperCase() : w[0], x: r.left - x0, y: r.top - y0, w: r.width, h: r.height, font: `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`, color: s.color, line: s.webkitTextStrokeColor !== s.color && parseFloat(s.webkitTextStrokeWidth) || 0, edge: s.webkitTextStrokeColor, glow: s.textShadow === 'none' ? [] : [...s.textShadow.matchAll(/(rgba?\([^)]*\)|color\([^)]*\)) (\S+)px (\S+)px (\S+)px/g)].map(m => [m[1], +m[3], +m[4]]) }); } }
+    return g => { const k = g.getTransform().a; g.save(); g.textBaseline = 'alphabetic'; g.lineJoin = 'round'; for (const t of all) { g.font = t.font; const m = g.measureText(t.text), up = m.fontBoundingBoxAscent, at = t.y + (t.h - up - m.fontBoundingBoxDescent) / 2 + up; for (const [c, dy, blur] of t.glow) { g.shadowColor = c; g.shadowOffsetY = dy * k; g.shadowBlur = blur * k; g.fillStyle = t.color; g.fillText(t.text, t.x, at); } g.shadowColor = 'transparent'; if (t.line) { g.strokeStyle = t.edge; g.lineWidth = t.line; g.strokeText(t.text, t.x, at); } g.fillStyle = t.color; g.fillText(t.text, t.x, at); } g.restore(); };
+  }
+  const paint = { words, shape, felt, shadow, seam, write, lines, frame, art, read, weave, multiply, font, measure, im };
 
   /* ---------- The stage ---------- */
   let loading = null;
   const load = () => loading ||= new Promise((ok, no) => { if (window.PIXI) return ok(); const s = document.createElement('script'); s.src = 'pixi.min.js'; s.onload = ok; s.onerror = () => { loading = null; no(Error('pixi.min.js')); }; document.head.append(s); });
   // The picture behind everything covers the whole screen: it is copied as it is, with nothing to mix.
   const COPY = { vertex: 'attribute vec2 aPosition; attribute vec2 aUV; varying highp vec2 vUV; uniform mat3 uProjectionMatrix; uniform mat3 uWorldTransformMatrix; uniform mat3 uTransformMatrix; void main() { gl_Position = vec4((uProjectionMatrix * uWorldTransformMatrix * uTransformMatrix * vec3(aPosition, 1.0)).xy, 0.0, 1.0); vUV = aUV; }', fragment: 'precision mediump float; uniform sampler2D uTexture; varying highp vec2 vUV; void main() { gl_FragColor = vec4(texture2D(uTexture, vUV).rgb, 1.0); }' };
+  const FADE = { ...COPY, fragment: 'precision mediump float; uniform sampler2D uTexture; uniform float uMix; varying highp vec2 vUV; void main() { gl_FragColor = vec4(texture2D(uTexture, vUV).rgb * uMix, uMix); }' };
   // holder: a box of the page that the stage fills. lost: called if the screen drops its graphics; the stage must then be opened again.
   async function open(holder, { lost } = {}) {
     await load(); await document.fonts.ready; const P = window.PIXI, W = holder.clientWidth, H = holder.clientHeight, k = Math.min(3, devicePixelRatio || 1), app = new P.Application(), ui = document.createElement('div');
@@ -91,7 +104,7 @@ const Knit = (() => {
     function run(ms, f, { ease = 'out', wait = 0, loop, back, idle, done } = {}) { if (calm.matches) { if (!loop) { f(1); done?.(); } draw(); return { stop() {} }; } const m = { at: now + wait, ms, f, ease: eases[ease] || ease, loop, back, idle, done, stop() { m.over = true; } }; moves.push(m); wake(); return m; }
     // Takes something from where it is to { x, y, alpha, rotation, scale… }. A new movement of the same thing replaces the one before.
     const get = (o, p) => p === 'scale' ? o.scale.x : p === 'wide' ? o.scale.x : p === 'high' ? o.scale.y : o[p], set = (o, p, v) => { if (p === 'scale') o.scale.set(v); else if (p === 'wide') o.scale.x = v; else if (p === 'high') o.scale.y = v; else o[p] = v; };
-    function to(o, goal, ms, opt = {}) { o.ways ||= {}; let from = null, m = null; const list = Object.entries(goal); m = run(ms, v => { from ||= list.map(([p]) => get(o, p)); list.forEach(([p, b], i) => { if (!m || o.ways[p] === m) set(o, p, from[i] + (b - from[i]) * v); }); opt.each?.(); }, opt); if (m.ms) for (const [p] of list) { o.ways[p] = m; } return m; }
+    function to(o, goal, ms, opt = {}) { o.ways ||= {}; let from = null, m = null; const list = Object.entries(goal); m = run(ms, v => { if (o.destroyed) return; from ||= list.map(([p]) => get(o, p)); list.forEach(([p, b], i) => { if (!m || o.ways[p] === m) set(o, p, from[i] + (b - from[i]) * v); }); opt.each?.(); }, opt); if (m.ms) for (const [p] of list) { o.ways[p] = m; } return m; }
 
     /* The sheets: pieces side by side on big pictures. A piece is painted at its size on this screen and sent once. */
     let pages = [], pieces = new Map(), x = 0, y = 0, tall = 0, painted = 0; // painted: how many pieces so far. None should be added while things move: each one holds up an image or two on a TV
@@ -110,15 +123,21 @@ const Knit = (() => {
     const group = (parent, px = 0, py = 0) => parent.addChild(new P.Container({ x: px, y: py }));
 
     /* The place things are put in: the drawing and, over it, the page's own buttons. */
-    let root = null, rear = null, off = [];
-    function clear() { turn++; for (const f of off) f(); off = []; moves = []; later = []; ui.replaceChildren(); root?.box.destroy({ children: true }); rear?.destroy(); rear = null; for (const s of pages) { s.unload(); s.destroy(); } for (const t of pieces.values()) t.destroy(); pages = []; pieces = new Map(); spot.now = null; root = S.root = { box: new P.Container(), ui }; app.stage.addChild(root.box); draw(); }
-    // What does not move, painted once behind everything.
-    function back(paints) {
+    let root = null, rear = null, rears = new Map(), off = [];
+    function clear() { turn++; for (const f of off) f(); off = []; moves = []; later = []; ui.replaceChildren(); root?.box.destroy({ children: true }); rears.forEach(r => r.destroy()); rears.clear(); rear = null; for (const s of pages) { s.unload(); s.destroy(); } for (const t of pieces.values()) t.destroy(); pages = []; pieces = new Map(); spot.now = null; root = S.root = { box: new P.Container(), ui }; app.stage.addChild(root.box); draw(); }
+    // What does not move, painted once behind everything. A screen that changes paints several, each under its name, and turns to them later.
+    const sheetOn = (s, y0 = 0, y1 = H, glsl = COPY) => new P.Mesh({ geometry: new P.MeshGeometry({ positions: new Float32Array([0, y0, W, y0, W, y1, 0, y1]), uvs: new Float32Array([0, y0 / H, 1, y0 / H, 1, y1 / H, 0, y1 / H]), indices: new Uint32Array([0, 1, 2, 0, 2, 3]) }), shader: P.Shader.from({ gl: glsl, resources: { uTexture: s, mixing: { uMix: { value: 1, type: 'f32' } } } }) });
+    function back(paints, name = '') {
       scratch.width = Math.round(W * k); scratch.height = Math.round(H * k); const g = scratch.getContext('2d'); g.imageSmoothingQuality = 'high'; g.setTransform(k, 0, 0, k, 0, 0); paints(g, W, H); const s = page(scratch.width, scratch.height); send(s, scratch, 0, 0); scratch.width = scratch.height = 1;
-      if (rear) { rear.destroy(); const old = pages.indexOf(rear.sheet); if (old >= 0) { pages.splice(old, 1); rear.sheet.unload(); rear.sheet.destroy(); } } rear = new P.Mesh({ geometry: new P.MeshGeometry({ positions: new Float32Array([0, 0, W, 0, W, H, 0, H]), uvs: new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), indices: new Uint32Array([0, 1, 2, 0, 2, 3]) }), shader: P.Shader.from({ gl: COPY, resources: { uTexture: s } }) }); rear.sheet = s; rear.blendMode = 'none'; app.stage.addChildAt(rear, 0); draw();
+      const old = rears.get(name); if (old) { if (rear === old) rear = null; old.destroy(); const i = pages.indexOf(old.sheet); if (i >= 0) { pages.splice(i, 1); old.sheet.unload(); old.sheet.destroy(); } } const m = sheetOn(s); m.sheet = s; m.blendMode = 'none'; m.visible = false; rears.set(name, m); app.stage.addChildAt(m, 0); if (!rear) turnTo(name); draw();
+    }
+    // Turns to another picture, at once or, in ms, as one fades into the other.
+    function turnTo(name, ms = 0) {
+      const next = rears.get(name), was = rear; if (!next || next === was) return; rear = next; next.visible = true; if (!was || !ms || calm.matches) { if (was) was.visible = false; draw(); return; }
+      const veil = sheetOn(next.sheet, 0, H, FADE); next.visible = false; app.stage.addChildAt(veil, app.stage.getChildIndex(was) + 1); veil.shader.resources.mixing.uniforms.uMix = 0; run(ms, v => { veil.shader.resources.mixing.uniforms.uMix = v; }, { ease: 'sine', done: () => { veil.destroy(); was.visible = false; rear.visible = true; } });
     }
     // The same picture again, over what has been drawn so far, between y0 and y1: a list slides under it.
-    function cover(at, y0, y1) { const o = new P.Mesh({ geometry: new P.MeshGeometry({ positions: new Float32Array([0, y0, W, y0, W, y1, 0, y1]), uvs: new Float32Array([0, y0 / H, 1, y0 / H, 1, y1 / H, 0, y1 / H]), indices: new Uint32Array([0, 1, 2, 0, 2, 3]) }), shader: P.Shader.from({ gl: COPY, resources: { uTexture: rear.sheet } }) }); o.blendMode = 'none'; at.box.addChild(o); draw(); }
+    function cover(at, y0, y1) { const o = sheetOn(rear.sheet, y0, y1); o.blendMode = 'none'; at.box.addChild(o); draw(); }
     const lay = (el, x, y, w, h) => { el.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`; return el; }, on = (el, type, f, o) => el.addEventListener(type, f, o);
 
     /* ---------- Buttons ---------- */
@@ -130,8 +149,9 @@ const Knit = (() => {
       label: { c: '#fff4df', felt: 160, ink: '#23465a', r: 10, lip: 4, e: '#cdb48f', sh: ['#3a2a5540', 6, 7], seam: ['#f0705a', 2, 3], f: 800 },
       gold: { c: '#ffd45c', felt: 200, ink: '#24414d', lip: .3 * size, e: '#b06f08', rim: ['#fff', 4] },
     })[kind];
-    function button(at, { x, y, w, h, text = '', icon, kind = 'line', size = 18, act, name = text, data = {} }) {
-      const box = group(at.box, snap(x + w / 2), snap(y + h / 2)), el = lay(document.createElement('button'), x, y, w, h), own = looks(kind, size), id = `b|${kind}|${w}|${h}|${size}|${text}|${icon ? icon.length + icon.slice(-60) : ''}|${day()}`; el.type = 'button'; el.textContent = text; el.setAttribute('aria-label', name); Object.assign(el.dataset, data); at.ui.append(el); let dark = false, down = false;
+    function button(at, { x, y, w, h, text = '', icon, kind = 'line', size = 18, act, name = text, data = {}, el = null }) { // el: a button that is already on the page; see also `takes`
+      const mine = !el;
+      const box = group(at.box, snap(x + w / 2), snap(y + h / 2)), own = looks(kind, size), id = `b|${kind}|${w}|${h}|${size}|${text}|${icon ? icon.length + icon.slice(-60) : ''}|${day()}`; if (mine) { el = lay(document.createElement('button'), x, y, w, h); el.type = 'button'; el.textContent = text; el.setAttribute('aria-label', name); Object.assign(el.dataset, data); at.ui.append(el); } let dark = false, down = false;
       const paints = (look, lit) => { const r = look.r ?? own.r ?? 999, l = look.lip || 0, m = 14 + (look.sh ? look.sh[1] + look.sh[2] : 0), all = [-w / 2 - m, -h / 2 - m, w + 2 * m, h + 2 * m], X = -w / 2, Y = -h / 2, suffix = (lit ? 'g' : '') + (dark ? 'x' : ''), grey = g => { if (!dark) return; const d = g.getImageData(0, 0, scratch.width, scratch.height), a = d.data; for (let i = 0; i < a.length; i += 4) { const v = .213 * a[i] + .715 * a[i + 1] + .072 * a[i + 2]; for (let j = 0; j < 3; j++) a[i + j] = (a[i + j] * .3 + v * .7) * .9; } g.putImageData(d, 0, 0); };
         return [l ? piece(id + 'u' + suffix, all, g => { if (look.sh) shadow(g, look.sh[0], look.sh[1], look.sh[2], () => { shape(g, X, Y, w, h, r); g.fillStyle = look.e; g.fill(); }); shape(g, X, Y + l, w, h, r); g.fillStyle = look.e; g.fill(); grey(g); }) : null,
           piece(id + 'f' + suffix, [X - 1, Y - 1, w + 2, h + 2], g => { felt(g, X, Y, w, h, r, look.c, look.felt || 0); if (look.top) { g.save(); shape(g, X, Y, w, h, r); g.clip(); g.beginPath(); g.rect(X - 9, Y - 9, w + 18, h + 18); const d = .12 * size, R = Math.min(r, h / 2); g.moveTo(X + R, Y + d); g.arcTo(X, Y + d, X, Y + d + h, R); g.arcTo(X, Y + d + h, X + w, Y + d + h, R); g.arcTo(X + w, Y + d + h, X + w, Y + d, R); g.arcTo(X + w, Y + d, X, Y + d, R); g.closePath(); g.fillStyle = look.top; g.fill('evenodd'); g.restore(); }
@@ -140,9 +160,9 @@ const Knit = (() => {
       if (window.Remote) { const g = looks('gold', size); paints({ ...g, lip: g.lip || 4 }, true); } // the remote may come here at any moment
       const low = pic(box, P.Texture.EMPTY), top = pic(box, P.Texture.EMPTY), lit = () => document.activeElement === el && (window.Remote || el.matches(':focus-visible')); let was = '';
       const show = () => { const gold = lit() && !dark, key = gold + '|' + dark; if (key !== was) { was = key; const look = gold ? looks('gold', size) : own, [a, b] = paints(gold ? { ...look, lip: look.lip || 4 } : look, gold); low.visible = !!a; if (a) face(low, a); face(top, b); } const sink = Math.max(3, (own.lip || 0) - 1); top.y = down ? sink : 0; if (!own.lip) low.y = 0; draw(); };
-      for (const [t, v] of [['pointerdown', 1], ['pointerup', 0], ['pointercancel', 0], ['pointerleave', 0]]) on(el, t, () => { down = !!v && !dark; show(); }); on(el, 'focus', show); on(el, 'blur', show);
-      on(el, 'click', e => { if (!e.detail) { down = true; show(); after(90, () => { down = false; if (!box.destroyed) show(); }); } act?.(el); }); show();
-      return { el, box, off(v) { dark = el.disabled = !!v; show(); } };
+      const takes = it => { el = it; for (const [t, v] of [['pointerdown', 1], ['pointerup', 0], ['pointercancel', 0], ['pointerleave', 0]]) on(el, t, () => { down = !!v && !dark; if (!box.destroyed) show(); }); for (const t of ['focus', 'blur']) on(el, t, () => { if (!box.destroyed) show(); });
+      on(el, 'click', e => { if (!e.detail) { down = true; show(); after(90, () => { down = false; if (!box.destroyed) show(); }); } act?.(el); }); show(); }; takes(el);
+      return { el, box, takes, off(v) { dark = el.disabled = !!v; show(); } };
     }
 
     /* ---------- Cloth ---------- */
@@ -155,15 +175,32 @@ const Knit = (() => {
       return { box, get text() { return said; }, ready(letters) { for (const l of new Set(letters)) one(l); }, set(text, hop) { text = String(text); if (text === said) return; said = text; const set = [...text].map(one), long = set.reduce((n, [, step]) => n + step, 0); let at = -long / 2; set.forEach(([t, step], i) => { const o = all[i] ||= pic(box, t); face(o, t); o.visible = true; o.x = Math.round(at) / k; at += step; }); all.slice(set.length).forEach(o => { o.visible = false; }); if (hop && !calm.matches) { box.scale.set(1.35); to(box, { scale: 1 }, 300, { ease: 'out' }); } draw(); } };
     }
 
+    // Writing in an ordinary letter, one piece a letter, so that words nobody knows yet cost nothing. size in the font; left end at x, middle of the line at y.
+    function type(parent, x, y, f, color, { align = 'left' } = {}) {
+      const box = group(parent, x, y), tint = hex(color), size = parseFloat(f.match(/([\d.]+)px/)[1]), all = []; let long = 0;
+      const one = l => { const id = `t|${f}|${l}`, w = measure(l, f); return [piece(id, [-size * .2, -size * .8, w + size * .4, size * 1.6], g => write2(g, l, f)), w]; };
+      return { box, get w() { return long; }, ready(letters) { for (const l of new Set(letters)) one(l); }, set(text) { const set = [...String(text)].map(one); long = set.reduce((n, [, w]) => n + w, 0); let at = align === 'left' ? 0 : align === 'right' ? -long : -long / 2; set.forEach(([t, w], i) => { const o = all[i] ||= pic(box, t, 0, 0, tint); face(o, t); o.visible = true; o.x = snap(at); at += w; }); all.slice(set.length).forEach(o => { o.visible = false; }); draw(); } };
+    }
+    const write2 = (g, l, f) => { g.font = f; g.textBaseline = 'alphabetic'; const m = g.measureText('Hx'); g.fillStyle = '#fff'; g.fillText(l, 0, (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2); };
+    // A thread that runs along a way, its end catching up with its head. way(0 to 1) gives [x, y].
+    function strand(parent, name, color, way, ms = 620) {
+      if (calm.matches) return; const t = piece('strand|' + name, [0, -7, 24, 14], g => { g.lineCap = 'butt'; for (const [c, w] of [['#1a0a3e66', 9], [color, 6], ['#ffffff70', 2]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(0, 0); g.lineTo(24, 0); g.stroke(); } }), N = 22, points = Array.from({ length: N }, () => { const [x, y] = way(0); return { x, y }; }), rope = new P.MeshRope({ texture: t, points, textureScale: 0 }); rope.visible = false; parent.addChild(rope);
+      run(ms, v => { rope.visible = true; const head = Math.min(1, v / .55), tail = Math.max(0, (v - .55) / .45); points.forEach((p, i) => { [p.x, p.y] = way(tail + (head - tail) * i / (N - 1)); }); }, { ease: 'soft', done: () => rope.destroy() });
+    }
+
     /* ---------- Companions ---------- */
     // Held by the feet, w wide (its drawing is 120 by 140). look and wins: as in Art.cat.
-    function cat(parent, x, y, w, { i = 0, look = null, mood = 'idle', wins = 0, live = true, moods = [] } = {}) { // moods: those it will have, painted now
+    function cat(parent, x, y, w, { i = 0, look = null, mood = 'idle', wins = 0, live = true, moods = [], paws = false } = {}) { // moods: those it will have, painted now. paws: it may clap
       const u = w / 120, id = `c|${i}|${w}|${look || ''}|${wins}|`, top = read(Art.cat(i, 'idle', wins, look)).firstElementChild, kid = (e, c) => [...e.children].find(n => n.classList.contains(c)), bob = kid(top, 'bob'), tail = kid(bob, 'tail'), head = kid(bob, 'head'), parts = [...bob.children], t = parts.indexOf(tail), h = parts.indexOf(head), heads = [...head.children], first = heads.findIndex(n => n.classList.contains('m')), last = heads.findLastIndex(n => n.classList.contains('m'));
       const part = (name, nodes, px, py, skip) => { const a = art(nodes, u, skip); return a && piece(id + name, [a.box[0] - px * u, a.box[1] - py * u, a.box[2], a.box[3]], g => { g.translate(-px * u, -py * u); a.paint(g); }); }, put = (to, t) => t && pic(to, t);
       const all = group(parent, snap(x), snap(y)), hold = (to, px, py, qx, qy) => group(to, (px - qx) * u, (py - qy) * u); put(all, part('ground', [kid(top, 'ground')], 60, 138)); const jump = group(all), body = hold(jump, 60, 134, 60, 138);
       put(body, part('back', parts.slice(0, t), 60, 134)); const wag = hold(body, 84, 130, 60, 134); put(wag, part('tail', [tail], 84, 130)); put(body, part('body', parts.slice(t + 1, h), 60, 134)); const nod = hold(body, 60, 96, 60, 134); put(nod, part('head', heads.slice(0, first), 60, 96));
       const look1 = hold(nod, 60, 66, 60, 96), eyes = pic(look1, P.Texture.EMPTY), rest = pic(look1, P.Texture.EMPTY); put(nod, part('over', heads.slice(last + 1), 60, 96)); const crown = kid(bob, 'hat'); if (crown) put(nod, part('crown', [crown], 60, 96, ['twinkle', 'halo']));
+      const hands = paws && !calm.matches ? [...kid(bob, 'paws').children].map((n, j) => { const a = art([...n.children], u), t = a && piece(`paw|${i}|${w}|${j}`, a.box, a.paint), o = t && pic(body, t); if (o) o.visible = false; return o; }) : []; let clapping = null;
       const me = { box: all, i, mood: '', jump }; let calmTo = null;
+      me.clap = ms => { clapping?.stop(); clapping = run(170, v => hands.forEach((o, j) => { const s = j ? -1 : 1; o.visible = true; o.position.set((60 - s * (22 - 13 * v) - 60) * u, (104 - 7 * v - 134) * u); o.rotation = s * (16 + 8 * v) * Math.PI / 180; }), { loop: true, back: true, ease: 'in' }); after(ms, () => { clapping.stop(); if (!all.destroyed) for (const o of hands) o.visible = false; draw(); }); };
+      me.jolt = (far = 5) => run(520, v => { jump.x = Math.sin(v * TAU * 2.5) * far * u * (1 - v); }, { ease: 'line', done: () => { jump.x = 0; } });
+      me.sink = () => run(520, v => { const q = Math.sin(v * Math.PI); jump.scale.set(1 + .08 * q, 1 - .14 * q); }, { ease: 'line', done: () => jump.scale.set(1) });
       const faces = m => { const e = heads.find(n => n.classList.contains('m-' + m)) || heads[first], lids = [...e.children].find(n => n.classList.contains('lids')); return [lids && part('eyes', [lids], 60, 66), part('m' + m, [...e.children], 60, 66, ['lids'])]; }; moods.forEach(faces);
       me.feel = (m, ms) => { if (ms) { calmTo?.(); const was = calmTo ? me.home : me.mood; me.home = was; calmTo = after(ms, () => { calmTo = null; if (!all.destroyed) me.feel(was); }); } if (m === me.mood) return; me.mood = m; const [a, b] = faces(m); eyes.visible = !!a; if (a) face(eyes, a); rest.visible = !!b; if (b) face(rest, b); draw(); };
       me.hop = (far = 16) => { if (calm.matches) return; run(500, v => { const p = v < .35 ? v / .35 : v < .7 ? 1 - (v - .35) / .35 : 0, s = v < .35 ? p : v < .7 ? p - (1 - p) : -(1 - (v - .7) / .3); jump.y = -far * eases.up(p); jump.scale.set(1 - .02 * p + (s < 0 ? -.04 * s : 0), 1 + .04 * p + (s < 0 ? .05 * s : 0)); }, { ease: 'line', done: () => { jump.y = 0; jump.scale.set(1); } }); };
@@ -175,14 +212,22 @@ const Knit = (() => {
 
     /* ---------- Spools ---------- */
     // Sizes in em, as in the styles: 9.5 wide, its foot on y. set(h): how full it is, from 0 to 1; that adds up to `range`.
-    function spool(parent, x, y, em, { c = '#63c5b5', skin = 0, name = '', who = null, low = 8.9, range = 4.6, metal = skin === 4 ? '-gold' : '', letters = '' } = {}) { // letters: those of the small line under the name
-      const E = v => v * em, w = E(9.5), inner = w * .83, full = low + range - .7 - .88, all = group(parent, snap(x), snap(y)), id = `sp|${em}|${c}|${skin}|${full}|`; pic(all, piece(`shade|${em}`, [-w * .6, -E(1.4), w * 1.24, E(2)], g => { const r = w * .6; g.translate(w * .02, -E(.4)); g.scale(1, E(.95) / r); const f = g.createRadialGradient(0, 0, 0, 0, 0, r); f.addColorStop(0, '#0a0420b0'); f.addColorStop(.6, '#0a042066'); f.addColorStop(1, '#0a042000'); g.fillStyle = f; g.fillRect(-r, -r, 2 * r, 2 * r); }));
+    // plan: a screen laid out by its styles gives the places itself, in page units, down from the top of the spool: { w, low, range, long, tag: [y, w, h], sum, name, count: [y, size], riders: [{ x, y, w, i, look, wins }], won: [y, size, number, from, one more to come] }.
+    function spool(parent, x, y, em, { c = '#63c5b5', skin = 0, name = '', who = null, low = 8.9, range = 4.6, metal = skin === 4 ? '-gold' : '', letters = '', digits = '0123456789', gild = false, moods, paws, plan } = {}) { // letters: those of the small line under the name. gild: it may turn to gold
+      const E = v => v * em, n = plan || { w: E(9.5), low: E(low), range: E(range), tag: [E(1.85), E(9.5) * .81, E(5.57)], sum: [E(3.45), E(2)], name: [E(5.05), E(Math.min(1.45, 11.3 / Math.max(1, [...name].length)))], count: [E(6.35), E(.95)], riders: who ? [{ x: 0, y: E(.38), w: E(6.8), ...who }] : [] }, w = n.w, inner = w * .83, over = E(1.58), full = (n.long || n.low + n.range) - over, all = group(parent, snap(x), snap(y)), id = `sp|${em}|${Math.round(w)}|${c}|${skin}|${Math.round(full)}|`; let base = n.low, more = n.range;
+      pic(all, piece(`shade|${em}|${Math.round(w)}`, [-w * .6, -E(1.4), w * 1.24, E(2)], g => { const r = w * .6; g.translate(w * .02, -E(.4)); g.scale(1, E(.95) / r); const f = g.createRadialGradient(0, 0, 0, 0, 0, r); f.addColorStop(0, '#0a0420b0'); f.addColorStop(.6, '#0a042066'); f.addColorStop(1, '#0a042000'); g.fillStyle = f; g.fillRect(-r, -r, 2 * r, 2 * r); }));
       // The whole thread is painted once; only as much of it as the spool holds is shown.
-      const lift = group(all), whole = piece(id + 'wool', [-inner / 2, 0, inner, E(full)], g => { g.translate(-inner / 2, 0); thread(g, inner, E(full), c, skin); }), part = new P.Texture({ source: whole.source, frame: whole.frame.clone(), defaultAnchor: whole.defaultAnchor, dynamic: true }), wool = pic(lift, part, 0, E(.7)); off.push(() => part.destroy());
-      const wood = (n, h) => piece(`${n}|${em}`, [-w * .52, 0, w * 1.04, E(h)], g => g.drawImage(im(n), -w * .52, 0, w * 1.04, E(h))); pic(lift, wood('rim' + metal, 2.3), 0, -E(.4)); pic(lift, piece(id + 'tag', [-w * .405, 0, w * .81, E(5.57)], g => { g.translate(-w * .405, 0); linen(g, w * .81, E(5.57), c); }), 0, E(1.85));
-      const sum = sewn(lift, 0, E(3.45), E(2), c), label = sewn(lift, 0, E(5.05), E(Math.min(1.45, 11.3 / Math.max(1, [...name].length))), c), count = sewn(lift, 0, E(6.35), E(.95), c); label.set(name); sum.ready('0123456789'); count.ready('0123456789' + letters); const rider = who && cat(lift, 0, E(.38), E(6.8), who); pic(all, wood('foot' + metal, 2.2), 0, -E(2.2));
-      const me = { box: all, lift, cat: rider, h: 0, top: () => all.y + lift.y }; const place = h => { me.h = h; lift.y = -E(low + h * range); wool.scale.x = .88 + .12 * h; part.frame.height = Math.max(1, E(low + h * range - .7 - .88)); part.update(); wool.anchor.y = 0; };
-      me.set = (h, ms = 0, opt) => { me.goal = h; if (!ms || calm.matches) { place(h); draw(); return; } me.go?.stop?.(); const a = me.h; me.go = run(ms, v => place(a + (h - a) * v), { ease: 'spring', ...opt }); }; me.say = (n, hop) => sum.set(n, hop); me.words = t => count.set(t); place(0); return me;
+      const lift = group(all), wound = s => piece(`${id}wool${s}`, [-inner / 2, 0, inner, full], g => { g.translate(-inner / 2, 0); thread(g, inner, full, c, s); }), whole = wound(skin), shown = t => { const q = new P.Texture({ source: t.source, frame: t.frame.clone(), defaultAnchor: t.defaultAnchor, dynamic: true }); off.push(() => q.destroy()); return q; }, wool = pic(lift, shown(whole), 0, E(.7));
+      const wood = (n, h) => piece(`${n}|${em}|${Math.round(w)}`, [-w * .52, 0, w * 1.04, E(h)], g => g.drawImage(im(n), -w * .52, 0, w * 1.04, E(h))), rim = pic(lift, wood('rim' + metal, 2.3), 0, -E(.4)); pic(lift, piece(id + 'tag', [-n.tag[1] / 2, 0, n.tag[1], n.tag[2]], g => { g.translate(-n.tag[1] / 2, 0); linen(g, n.tag[1], n.tag[2], c); }), 0, n.tag[0]);
+      const sum = sewn(lift, 0, n.sum[0], n.sum[1], c), label = sewn(lift, 0, n.name[0], n.name[1], c), count = sewn(lift, 0, n.count[0], n.count[1], c); label.set(name); sum.ready(digits); count.ready(letters && digits + letters);
+      const head = Math.min(4, n.won?.[2] || 0), size = n.won?.[1], won = group(lift, 0, n.won?.[0] || 0); for (let i = 0; i < head; i++) pic(won, piece(`scs|${size}`, [-size / 2, -size * .55, size, size * 1.15], g => shadow(g, '#0005', size * .06, size * .06, () => g.drawImage(im('sceptre'), im('sceptre').naturalWidth * 10 / 110, im('sceptre').naturalHeight * 4 / 244, im('sceptre').naturalWidth * 90 / 110, im('sceptre').naturalHeight * 96 / 244, -size * .47, -size / 2, size * .94, size)))); const rowed = (n, of) => won.children.forEach((o, i) => { o.visible = i < n; o.x = (i - (n - 1) / 2) * size * 1.02; }); rowed(n.won?.[4] && n.won[2] <= 4 ? head - 1 : head);
+      const riders = n.riders.map(r => cat(lift, r.x, r.y, r.w, { moods, paws, ...r })), foot = pic(all, wood('foot' + metal, 2.2), 0, -E(2.2)); let gold = null; if (gild) gold = [skin === 3 ? null : wound(4), wood('rim-gold', 2.3), wood('foot-gold', 2.2)];
+      const me = { box: all, lift, cat: riders[0], cats: riders, h: 0, get high() { return base + me.h * more; }, top: () => all.y + lift.y };
+      const place = h => { me.h = h; const high = base + h * more; lift.y = -high; wool.scale.x = .88 + .12 * h; wool.texture.frame.height = Math.max(1, Math.min(full, high - over)); wool.texture.update(); wool.anchor.y = 0; if (head) won.alpha = Math.max(0, Math.min(1, (h - (n.won[3] ?? 0)) * 30)); };
+      me.set = (h, ms = 0, opt) => { me.goal = h; me.go?.stop?.(); if (!ms || calm.matches) { place(h); draw(); return; } const a = me.h; me.go = run(ms, v => place(a + (h - a) * v), { ease: 'spring', ...opt }); }; me.say = (n, hop) => sum.set(n, hop); me.words = t => count.set(t);
+      // The screen has changed: another place, and another height for the same filling.
+      me.move = (px, py, low, range, sc, ms = 450) => { const b = base, r = more; if (n.won) n.won[3] = sc; to(all, { x: snap(px), y: snap(py) }, ms, { ease: 'sine' }); me.go?.stop?.(); run(ms, v => { base = b + (low - b) * v; more = r + (range - r) * v; place(me.h); }, { ease: 'sine' }); };
+      me.add = () => rowed(head); me.gild = () => { if (!gold) return; if (gold[0]) { wool.texture = shown(gold[0]); } face(rim, gold[1]); face(foot, gold[2]); place(me.h); draw(); }; place(0); return me;
     }
 
     /* ---------- The board ---------- */
@@ -205,6 +250,7 @@ const Knit = (() => {
       me.trace = (next, tip = null) => { const had = new Set(path); path = [...next]; tipAt = tip && [tip[0] - all.x, tip[1] - all.y]; for (const [i, two] of lit) if (!path.includes(i)) for (const o of two) o.visible = false; for (const i of path) for (const o of cell(i)) { o.visible = true; if (!had.has(i) && !calm.matches) { o.scale.set(1); to(o, { scale: 1.12 }, 60, { ease: 'line', loop: false, done: () => to(o, { scale: 1 }, 90) }); } } strand.alpha = 1; string(); draw(); };
       // The letter under a point of the stage. Only near its middle: a finger that goes across a corner means the next one.
       me.at = (px, py, near = .42) => { const a = (px - all.x) / u, b = (py - all.y) / u, c = Math.floor(a), r = Math.floor(b); return c < 0 || r < 0 || c >= n || r >= n || Math.hypot(a - c - .5, b - r - .5) > near ? -1 : r * n + c; };
+      me.strike = () => { if (gold < 0) return; const on = [...cell(gold), ...rings.children]; run(700, v => { const q = 1 + .14 * (v < .4 ? eases.sine(v / .4) : 1 - eases.sine((v - .4) / .6)); for (const o of on) o.scale.set(q); }, { ease: 'line' }); };
       me.good = () => { const was = path; was.forEach((i, j) => run(300, v => { const s = Math.sin(v * Math.PI); for (const o of cell(i)) { o.scale.set(1 + .16 * s); o.rotation = .07 * s; } }, { ease: 'line', wait: j * 35 })); to(strand, { alpha: 0 }, 420, { ease: 'in', wait: 260, done: () => { if (path === was) me.trace([]); } }); };
       me.bad = () => { const was = path; run(220, v => { all.pivot.x = Math.sin(v * TAU * 1.5) * .05 * u * (1 - v); }, { ease: 'line', done: () => { if (path === was) me.trace([]); } }); };
       me.middle = i => { const [p, q] = mid(i); return [all.x + p, all.y + q]; }; return me;
@@ -236,7 +282,7 @@ const Knit = (() => {
     // A list longer than the screen. The page scrolls it, with its own feel; the drawing follows. Rows out of sight are not drawn.
     function scroller(at, x, y, w, h, long) { const el = lay(document.createElement('div'), x, y, w, h), inner = document.createElement('div'), box = group(at.box, x, y), rows = []; el.className = 'scroller'; inner.style.cssText = `position:relative;height:${long}px`; el.append(inner); at.ui.append(el); const see = () => { const s = el.scrollTop; box.y = snap(y - s); for (const [o, a, b] of rows) o.visible = b > s - y - 40 && a < s + H - y + 40; draw(); }; on(el, 'scroll', see, { passive: true }); return { box, ui: inner, el, row(a, b) { const o = group(box); rows.push([o, a, b]); o.visible = b > 0 && a < h + 40; return { box: o, ui: inner }; } }; }
 
-    const S = { W, H, k, root: null, gl, app, ui, to, run, after, draw, clear, back, cover, piece, raw, pic, face, group, button, panel, sewn, cat, spool, board, burst, confetti, toss, ready, rocket, zone, scroller, snap, watch: f => { seen = f; }, sheets: () => pages.length, painted: () => painted, get now() { return now; }, lost: () => gl.isContextLost(),
+    const S = { W, H, k, root: null, gl, app, ui, to, run, after, draw, clear, back, cover, piece, raw, pic, face, group, type, strand, turnTo, button, panel, sewn, cat, spool, board, burst, confetti, toss, ready, rocket, zone, scroller, snap, watch: f => { seen = f; }, sheets: () => pages.length, painted: () => painted, get now() { return now; }, lost: () => gl.isContextLost(),
       close() { if (over) return; clear(); over = true; cancelAnimationFrame(asked); clearTimeout(alarm); eye.disconnect(); ui.remove(); app.destroy({ removeView: true }, { children: true }); } };
     clear(); return S;
   }
@@ -253,9 +299,18 @@ const Knit = (() => {
     for (const at of [.16 * w, .84 * w - 3]) for (let v = 0; v < 1.1 * size; v += 6) { g.fillStyle = '#fff3dc'; g.fillRect(at, v - .94 * size, 3, 4); g.fillStyle = '#d9b98a'; g.fillRect(at, v + 4 - .94 * size, 3, 2); }
     shadow(g, '#1b0f4466', .3 * size, .4 * size, () => { shape(g, 0, 0, w, h, r); g.fillStyle = '#c9a876'; g.fill(); }); shape(g, 0, .14 * size, w, h, r); g.fillStyle = '#c9a876'; g.fill(); felt(g, 0, 0, w, h, r, '#fff4dc', 220); seam(g, 0, 0, w, h, r, '#e0527f', 2.5, 4.5); write(g, text, w / 2, h / 2 - .05 * size, f, day() ? '#1d434d' : '#46308f'); g.restore(); return [w, h];
   }
+  // The place behind the game as it stands now, with what lives in it, from the page itself. places(): the pictures it takes.
+  const lays = () => { const now = document.body.dataset.scene; return [...document.querySelectorAll('#room > .lay')].filter(e => e.classList.contains(now)); }, living = () => [...document.querySelectorAll(`#room > .alive > .lay.${document.body.dataset.scene} img`)], fileOf = e => getComputedStyle(e).backgroundImage.match(/([\w-]+)\.webp/)?.[1];
+  const sceneryFiles = () => [...lays().map(fileOf), ...living().map(e => e.getAttribute('src').slice(0, -5)), ...sheetsIn(document.querySelector('#room > .sky')?.innerHTML || '')].filter(Boolean);
+  function scenery(g, W, H) {
+    const now = document.body.dataset.scene; for (const e of lays()) { const p = im(fileOf(e)), z = Math.max(W / p.naturalWidth, H / p.naturalHeight); g.drawImage(p, (W - p.naturalWidth * z) / 2, H - p.naturalHeight * z, p.naturalWidth * z, p.naturalHeight * z); }
+    for (const e of living()) { const r = e.getBoundingClientRect(), o = +getComputedStyle(e).opacity; if (r.width && o) { g.globalAlpha = o; g.drawImage(im(e.getAttribute('src').slice(0, -5)), r.left, r.top + H - innerHeight, r.width, r.height); } } g.globalAlpha = 1;
+    const sky = document.querySelector('#room > .sky'); if (!sky) return; const [, , vw, vh] = sky.getAttribute('viewBox').split(' ').map(Number), z = Math.max(W / vw, H / vh);
+    g.save(); g.translate((W - vw * z) / 2, H - vh * z); art([...sky.children], z, ['twinkle'], n => { const c = n.classList; if (c.contains('lay')) return c.contains(now) ? null : false; const s = getComputedStyle(n); if (c.contains('snowhill')) return { fill: s.fill, a: +s.opacity }; if (c.contains('firlights')) return now === 'day' ? false : { a: 1 }; if (c.contains('cloud') || c.contains('fall') || c.contains('flutter')) return s.transform === 'none' ? null : { m: new DOMMatrix(s.transform) }; return null; })?.paint(g); g.restore();
+  }
   // The room, as it stands behind every screen.
   const room = (g, W, H) => { const p = im(room.file(W, H)), z = Math.max(W / p.naturalWidth, H / p.naturalHeight), w = p.naturalWidth * z, h = p.naturalHeight * z; g.drawImage(p, (W - w) / 2, H - h, w, h); if (!day()) { g.fillStyle = '#170d3366'; g.fillRect(0, 0, W, H); } };
   room.file = (W, H) => `room-${day() ? 'day' : 'night'}-${H > W ? 'tall' : 'wide'}`;
-  return { open, load, need, sheetsIn, paint: { ...paint, card, title, room }, css, day, hex };
+  return { open, load, need, sheetsIn, paint: { ...paint, card, title, room, scenery, sceneryFiles }, css, day, hex };
 })();
 window.Knit = Knit;

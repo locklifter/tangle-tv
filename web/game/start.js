@@ -91,7 +91,7 @@ const acts = {
   lang: () => setLang(lang === 'fr' ? 'en' : 'fr'),
   sound: () => $('#mixer').hidden ? openMixer() : closeMixer(),
   mixed: () => closeMixer(),
-  pieces: async () => { if (party || busyNow() || $('.drawnpage')) return; for (const f of ['knit.js', 'pieces.js']) if (!$(`script[src="${f}"]`)) await new Promise((ok, no) => document.head.append(Object.assign(document.createElement('script'), { src: f, onload: ok, onerror() { this.remove(); no(Error(f)); } }))); closeMixer(); Pieces.open(); },
+  pieces: async () => { if (party || busyNow() || $('.drawnpage')) return; await part('knit.js'); await part('pieces.js'); closeMixer(); Pieces.open(); },
   quieter: b => setVolume(b.dataset.kind, Sound.volume[b.dataset.kind] - 1), louder: b => setVolume(b.dataset.kind, Sound.volume[b.dataset.kind] + 1),
   music: () => { Sound.setMusic(!Sound.musicOn); paintSound(); }, amb: () => { Sound.setAmb(!Sound.ambOn); paintSound(); },
   sfx: () => { Sound.setSfx(!Sound.sfxOn); paintSound(); Sound.play('word', 1); },
@@ -231,15 +231,13 @@ document.body.classList.add('easy');
 setInterval(() => { if (document.hidden || document.body.matches('.counting,.dozing') || (!Net.tv && (view === 'round' || Math.random() < .6))) return; // on a phone, not while someone looks for words: a found word makes the companion move anyway
   const list = [...app.querySelectorAll('.cat:not(.awake)')], c = list[Math.floor(Math.random() * list.length)]; if (c) { c.classList.add('awake'); setTimeout(() => c.classList.remove('awake'), 4500); } }, 2400);
 // On a TV: how long each picture took for ten seconds, in the home server's own log, since a computer can't tell how smooth a TV is.
-function gauge(what) {
-  if (!Net.tv || gauge.on) return; gauge.on = true; const all = []; let was = 0;
+function gauge(what, more) { // more: what else to tell, of a drawn screen; those report from phones too
+  if (!Net.tv && !more || gauge.on) return; gauge.on = true; const all = []; let was = 0;
   const step = t => { if (was) all.push(t - was); was = t; if (all.length < 1200 && t - gauge.t0 < 11000) return requestAnimationFrame(step); gauge.on = false; if (all.length < 9) return; all.sort((a, b) => a - b);
     const mean = all.reduce((a, b) => a + b, 0) / all.length; gauge[what] = Math.round(1000 / mean); if (what === 'play') document.body.classList.toggle('calm', mean > 45);
-    if (Store.saves) fetch(`health?fps=${what}_${gauge[what]}_slow-${Math.round(all[Math.floor(all.length * .95)])}_${innerWidth}x${innerHeight}x${devicePixelRatio}`).catch(() => {}); };
+    if (Store.saves) fetch(`health?fps=${what}_${gauge[what]}_slow-${Math.round(all[Math.floor(all.length * .95)])}${more ? `_worst-${Math.round(all.at(-1))}_${more()}` : ''}_${innerWidth}x${innerHeight}x${devicePixelRatio}`).catch(() => {}); };
   requestAnimationFrame(t => { gauge.t0 = t; step(t); });
 }
-// Everything written on a spool is sewn again as soon as it changes.
-new MutationObserver(() => app.querySelectorAll('.tower .block > :is(.sum,.sewn,.count-w):not(:has(> canvas))').forEach(el => el.textContent && Sew.on(el, getComputedStyle(el).getPropertyValue('--c'), true))).observe(app, { childList: true, subtree: true });
 // Watch the first seconds: if pictures are drawn slower than about 25 a second, stop the idle movements.
 Art.ready.then(() => setTimeout(() => {
   let n = 0, t0 = 0;

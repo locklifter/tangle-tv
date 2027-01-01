@@ -42,17 +42,17 @@
 @media(min-width:761px) and (max-height:500px){.reveal .bigword{margin-top:.5em}.reveal .kick{font-size:1.5em;line-height:1.2}}
 @media(min-width:761px) and (max-height:500px){.at-results .couch{margin-top:2.2em}}
 /* The big reveal: the steps of those who found the word light up */
-.tower{position:relative}.tower .cat{transition:filter .15s,translate .15s}.tower .block{transition:height .45s cubic-bezier(.3,1.400,.5,1),background .12s,filter .15s}
-.tower.on .cat{translate:0 -.5em}.tower.on .block{background:var(--c);border-top-color:#fffaf0;box-shadow:0 .5em 0 #0005,0 0 0 .22em #fffaf0,0 0 1.8em .4em var(--c)}
+.tower{position:relative}
+.tower.on .cat{translate:0 -.5em}.tower.on .block{border-top-color:#fffaf0}
 .tower.on .block>*{color:#fff;-webkit-text-stroke:.2em #2a1c4d;paint-order:stroke fill}
-.bub{position:absolute;z-index:5;left:50%;top:-1.75em;translate:-50% 0;font:400 2.3em/1 var(--round);background:#ffdf5e;color:#3b2340;border-radius:.6em;padding:.18em .5em .24em;box-shadow:0 .12em 0 #b06f08;white-space:nowrap;animation:bubin .22s cubic-bezier(.3,1.7,.5,1)}
-.bub:after{content:"";position:absolute;left:50%;top:98%;margin-left:-.25em;border:.25em solid transparent;border-top-color:#ffdf5e}.bub i{font-style:normal}.bub.none{background:#cdb7a6;box-shadow:0 .12em 0 #8d7566}.bub.none:after{border-top-color:#cdb7a6}
-@keyframes bubin{from{transform:scale(.3) translateY(.6em)}}.towers.many .bub{font-size:1.8em}
+
+
+
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.bub i{position:absolute;right:-1.05em;top:-.62em;rotate:10deg;font-size:.62em;color:#fff;background:#c22a63;border-radius:1em;padding:.22em .45em .28em;box-shadow:0 .14em 0 #7d1540}
+
 @media(max-width:760px){.towers.many{gap:2.9em .3em;margin-top:1.7em}.towers.many .block .big{font-size:2em}}
 /* Fireworks behind the page */
-#sky{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}#near{position:fixed;inset:0;overflow:hidden;z-index:20;pointer-events:none}#sky canvas,#near canvas{position:absolute;left:0;top:0;will-change:transform,opacity}#sky{overflow:hidden}
+#sky{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}#sky canvas,#near canvas{position:absolute;left:0;top:0;will-change:transform,opacity}#sky{overflow:hidden}
 /* A word has the colour its thread has on the board: the plain one up to three letters, then one for each length, every colour from seven */
 .n4{--w:#4fc78f}.n5{--w:#43b4ea}.n6{--w:#a17cf2}
 .chip.n7 b:nth-child(6n+1){--w:#ff6f8e}.chip.n7 b:nth-child(6n+2){--w:#ffae42}.chip.n7 b:nth-child(6n+3){--w:#ffe066}.chip.n7 b:nth-child(6n+4){--w:#4fc78f}.chip.n7 b:nth-child(6n+5){--w:#43b4ea}.chip.n7 b:nth-child(6n){--w:#a17cf2}
@@ -70,7 +70,7 @@
 .tower .block>.sum:before,.plate .pts:before{content:"";position:absolute;inset:6.5%;border-radius:50%;border:.09rem dashed var(--c);border-width:max(1.5px,.07em)}
 .tower .block>.sewn.sewn,.plate b{box-sizing:border-box;width:88%;margin-top:-.28em;display:grid;place-items:center;text-align:center;background:url(band.webp) 0 0/100% 100%;z-index:1}
 .wind{position:absolute!important;z-index:-1;left:5.5%;right:5.5%;top:1.6em;height:1.15em;border-radius:.5em;background:url(spool.webp) 50% 0/100% auto,color-mix(in oklab,var(--c),#fff 78%);background-blend-mode:multiply;box-shadow:0 .15em .1em #0003;opacity:0}
-.tower.on .wind{animation:wind .5s ease-in both}.towers.rising .tower.on .wind{animation:wind .42s linear infinite}@keyframes wind{0%{opacity:0;transform:none}12%,80%{opacity:1}to{opacity:0;transform:translateY(calc(var(--b)*.95))}}.calm .wind{display:none}@media(prefers-reduced-motion:reduce){.wind{display:none}}
+@keyframes wind{0%{opacity:0;transform:none}12%,80%{opacity:1}to{opacity:0;transform:translateY(calc(var(--b)*.95))}}.calm .wind{display:none}@media(prefers-reduced-motion:reduce){.wind{display:none}}
 .podium .step{--c:#f0915a;--k:2}.podium .step.s1{--c:#ffc02e;--k:0}.podium .step.s2{--c:#b9c4ea;--k:1}
 .podium .step.step .block{min-height:10.2em}.podium .step.s1 .block{min-height:12.2em}.podium .step.s2 .block{min-height:11.2em}
 .plate{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 .3em;width:100%;min-width:0}.plate .pts{order:-1;margin:0 20%;box-sizing:border-box;flex:none;width:5em;height:5em;font:400 1em/1 var(--round);color:#b8323f}.plate .sum{font-size:2.5em;line-height:.95;color:var(--paperink)}

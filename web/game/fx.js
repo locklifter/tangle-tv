@@ -69,12 +69,8 @@ const Fx = (() => {
     fly(ring(color, color2), r * 2.6 * 1.1, open, OPEN, wait + UP);
   }
   // Stars around the golden letter of the count: one picture that opens above the page, where burst would wake the canvas of the whole screen.
-  const near = document.createElement('div'); near.id = 'near'; near.setAttribute('aria-hidden', 'true'); document.body.append(near); let stars;
-  function gleam(x, y) {
-    if (still.matches) return;
-    if (!stars) { stars = document.createElement('canvas'); stars.width = stars.height = 260; const g = stars.getContext('2d'); for (let i = 0; i < 11; i++) { const a = i / 11 * 6.283 + (i % 3) * .12, d = [112, 78, 98][i % 3], w = [22, 30, 18][i % 3]; g.save(); g.translate(130 + Math.cos(a) * d, 130 + Math.sin(a) * d); g.rotate(i * 1.3); g.drawImage(sprite('star', ['#ffdf5e', '#fff6c4', '#ffb800'][i % 3]), -w / 2, -w / 2, w, w); g.restore(); } }
-    fly(stars, 260, Array.from({ length: 9 }, (_, i) => { const t = i / 8, out = 1 - (1 - t) ** 3; return { transform: `translate(${x}px,${(y + t * t * 30).toFixed(1)}px) rotate(${(out * .5).toFixed(3)}rad) scale(${(.2 + .8 * out).toFixed(3)})`, opacity: t < .5 ? 1 : 2 - 2 * t }; }), 850, 0, near);
-  }
+  let stars;
+  function starring() { if (!stars) { stars = document.createElement('canvas'); stars.width = stars.height = 260; const g = stars.getContext('2d'); for (let i = 0; i < 11; i++) { const a = i / 11 * 6.283 + (i % 3) * .12, d = [112, 78, 98][i % 3], w = [22, 30, 18][i % 3]; g.save(); g.translate(130 + Math.cos(a) * d, 130 + Math.sin(a) * d); g.rotate(i * 1.3); g.drawImage(sprite('star', ['#ffdf5e', '#fff6c4', '#ffb800'][i % 3]), -w / 2, -w / 2, w, w); g.restore(); } } return stars; }
   function frame(now) {
     const dt = Math.min(.04, (now - last) / 1000); last = now;
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
@@ -103,5 +99,5 @@ const Fx = (() => {
   function anim(el, frames, o) { if (el && !still.matches && el.animate) return el.animate(frames, { easing: 'cubic-bezier(.3,1.6,.5,1)', duration: 300, ...o }); }
   const shake = (el, px = 8) => anim(el, [0, -px, px, -px * .6, px * .5, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 320, easing: 'linear' });
   const clear = () => { bits = []; balls = []; document.querySelectorAll('.float,.flying,.thread').forEach(f => f.remove()); };
-  return { sprite, ring, trail, rocket, gleam, toss, roll, clear, burst, confetti, cannon, at, float, mid, anim, shake, still };
+  return { sprite, ring, trail, starring, rocket, toss, roll, clear, burst, confetti, cannon, at, float, mid, anim, shake, still };
 })();

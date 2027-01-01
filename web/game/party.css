@@ -76,7 +76,7 @@ nav .langs{border:2px solid currentColor;border-radius:12px;padding:4px 9px;marg
 .trail{justify-content:center;flex-wrap:nowrap;overflow:hidden;width:min(100%,900px);align-items:center;height:2.600em;opacity:.8;mask-image:linear-gradient(90deg,#000 60%,transparent)}
 .towers{display:flex;align-items:flex-end;justify-content:center;gap:.7em;width:100%}
 .tower{flex:0 1 9.500em;display:grid;justify-items:center}.tower .cat{width:min(6.800em,100%);margin-bottom:-.5em;position:relative;z-index:1}
-.tower .block{min-height:0;border-top:.5em solid var(--c);padding:.35em .4em;box-shadow:0 .5em 0 var(--lip)}.tower .sum{display:inline-block}
+.tower .block{min-height:0;border-top:.5em solid var(--c);padding:.35em .4em}.tower .sum{display:inline-block}
 .hush .towers,.hush .row{opacity:.25;transition:opacity .5s}.hush .kick{font-size:clamp(36px,6vw,92px);-webkit-text-stroke:.14em var(--out);paint-order:stroke fill}.dots{color:#fff;font-size:3em}.dots i{font-style:normal;margin:0 .15em}
 .stack .crownline.crownline{text-shadow:none}.crownline{color:var(--ink);background:var(--cream);border-radius:2em;padding:.1em 1.100em .1em .7em;box-shadow:0 .25em 0 var(--lip);display:flex;align-items:center;justify-content:center;gap:.5em;font-size:1.200em}.crownicon{width:3.400em;flex:none}td .crownicon{width:34px;vertical-align:middle}.tv .reveal{position:relative}.tv .reveal .row{position:absolute;right:0;top:0}
 .lastround{margin:28px 0 12px;text-align:center}

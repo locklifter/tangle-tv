@@ -4,9 +4,10 @@ const bg = document.getElementById('room');
 // The place behind the game: the living room, or one of those won on the journey. A new picture shows once it has loaded.
 const known = p => Sprites.live[p] ? p : ''; // an unknown place is the living room
 let place = known(Local.get('place', '')), placeNow = place, roomKey = '';
+const again = () => bg.dispatchEvent(new Event('changed')); // a drawn screen is made again when its light or its place changes
 const drawRoom = () => {
   const tall = innerHeight > innerWidth, key = tall + placeNow; if (roomKey === key) return;
-  roomKey = key; const show = () => { if (roomKey === key) { bg.innerHTML = Art.room(tall, placeNow); document.body.dataset.place = placeNow; } };
+  roomKey = key; const show = () => { if (roomKey === key) { bg.innerHTML = Art.room(tall, placeNow); document.body.dataset.place = placeNow; again(); } };
   if (!placeNow) return show();
   const im = new Image(); im.onload = show; im.onerror = () => { if (roomKey === key) { placeNow = ''; drawRoom(); } };
   Promise.all(Art.liveFiles(placeNow, tall, isDay() ? 'day' : 'night').map(Art.load)).then(() => { im.src = `place-${placeNow}-${isDay() ? 'day' : 'night'}-${tall ? 'tall' : 'wide'}.webp`; });
@@ -34,7 +35,7 @@ function setLight(v) {
 // Changes the light at once, also in the middle of a round: the letters keep their places and only change colour.
 function paintLight() {
   const now = lightOf(document.body.dataset.stage), [from, to] = now === 'day' ? ['night', 'day'] : ['day', 'night'];
-  document.body.dataset.scene = now; Sound.place(placeNow, now !== 'day');
+  document.body.dataset.scene = now; again(); Sound.place(placeNow, now !== 'day');
   app.querySelectorAll('image').forEach(i => { const h = i.getAttribute('href'); if (h.startsWith('tiles-')) i.setAttribute('href', h.replace(from, to)); else if (h.startsWith('tray')) i.setAttribute('href', h.replace(/[dn]\.webp/, to[0] + '.webp')); });
   document.querySelectorAll('#mixer [data-light]').forEach(b => b.setAttribute('aria-pressed', b.dataset.light === light));
 }
@@ -48,13 +49,18 @@ function curtain() {
   const box = document.createElement('div'), old = app.cloneNode(true), at = app.getBoundingClientRect(), cut = (el, x) => el.animate([{ transform: `translateX(${x}%)` }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.4,0,.7,1)', fill: 'both' });
   box.id = 'drapes'; box.setAttribute('aria-hidden', 'true'); box.inert = true; old.removeAttribute('id'); old.className = 'before'; old.querySelectorAll('[id]').forEach(e => e.removeAttribute('id'));
   Object.assign(old.style, { left: at.left + 'px', top: at.top + 'px', width: at.width + 'px', height: at.height + 'px' }); box.append(old); box.insertAdjacentHTML('beforeend', '<i class="half"></i><i class="half r"></i>'); document.body.append(box);
-  const [l, r] = box.querySelectorAll('.half'), mine = drapes = { end() { clearTimeout(mine.t); box.remove(); app.classList.remove('behind'); if (drapes === mine) drapes = null; } };
+  let met; const [l, r] = box.querySelectorAll('.half'), mine = drapes = { shut: new Promise(ok => { met = ok; }), until: null, end() { met(); clearTimeout(mine.t); box.remove(); app.classList.remove('behind'); if (drapes === mine) drapes = null; } };
   app.classList.add('behind'); cut(l, -104); cut(r, -104); Sound.play('swish');
-  mine.t = setTimeout(() => {
-    old.remove(); app.classList.remove('behind');
+  mine.t = setTimeout(async () => {
+    old.remove(); app.classList.remove('behind'); met(); await mine.until; if (drapes !== mine) return;
     for (const [el, x] of [[l, -104], [r, -104]]) el.animate([{ transform: 'none' }, { transform: `translateX(${x}%)` }], { duration: 420, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'both' });
     mine.t = setTimeout(mine.end, 430);
   }, 340);
+}
+// A drawn screen takes a moment to get ready. Until then the curtain stays closed or, without one, what was there stays in sight.
+function holdScreen(ready) {
+  if (drapes) { drapes.until = ready; return; } if (!app.firstElementChild) return;
+  const box = document.createElement('div'), old = app.cloneNode(true), at = app.getBoundingClientRect(); box.id = 'holding'; box.setAttribute('aria-hidden', 'true'); box.inert = true; old.removeAttribute('id'); old.className = 'before'; old.querySelectorAll('[id]').forEach(e => e.removeAttribute('id')); Object.assign(old.style, { left: at.left + 'px', top: at.top + 'px', width: at.width + 'px', height: at.height + 'px' }); box.append(old); document.body.append(box); ready.then(() => box.remove());
 }
 // The same curtain waits on both sides while a round counts down, then opens on the board.
 function sides(on) {
