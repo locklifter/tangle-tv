@@ -92,19 +92,13 @@
 @media(min-width:761px) and (min-height:501px){
   .tv.at-final:has(.finale){min-height:70vh}
   .finale.finale.finale{--u:min(100vw/960,100vh/540);position:fixed;left:50%;top:50%;width:calc(960*var(--u));height:calc(540*var(--u));translate:-50% -50%;margin:0;display:block;font-size:calc(15*var(--u))}
-  .finale>.big.crown.wools{position:absolute;left:0;right:0;top:calc(12*var(--u));margin:0;font-size:min(calc(56*var(--u)),calc(1180*var(--u)/var(--all)))!important;z-index:5;text-align:center}
   .finale>.crownline.crownline{position:absolute;left:50%;bottom:calc(62*var(--u));translate:-50% 0;margin:0!important;font-size:calc(15.5*var(--u));min-height:0;z-index:6;width:max-content;max-width:calc(560*var(--u))}
-  .finale>.podium.podium.podium.podium{position:absolute;left:0;right:0;bottom:calc(84*var(--u));margin:0;display:flex;justify-content:center;align-items:flex-end;gap:calc(20*var(--u));font-size:calc(14*var(--u));width:auto}
-  .finale>.podium.podium .step.step{flex:none;width:calc(150*var(--u));max-width:none}.finale>.podium.podium .step.step .cat.cat{width:calc(108*var(--u))}
-  .finale>.podium.podium .step.s1.s1{width:calc(184*var(--u));font-size:calc(16*var(--u));z-index:2}.finale>.podium.podium .step.s1.s1 .cat.cat{width:calc(130*var(--u))}
-  .finale>.podium.podium:has(.s1~.s1,.s2+.s1+.s2) .step.s1.s1{width:calc(162*var(--u));font-size:calc(14.5*var(--u))}
+  
+  
   .finale.finale>.row{position:absolute;left:0;right:0;bottom:calc(16*var(--u));justify-content:center;margin:0;gap:calc(14*var(--u))}.finale>.row .btn{font-size:calc(16*var(--u));min-height:0}
-  .finale>.crowd.rest.rest{position:static;margin:0;display:block}.finale>.crowd.rest>div{position:absolute;right:calc(26*var(--u));bottom:calc(88*var(--u));width:calc(128*var(--u));display:block;text-align:center;font-size:calc(13*var(--u))}
-  .finale>.crowd.rest .cat.cat{width:calc(96*var(--u));display:block;margin:0 auto calc(-7*var(--u))}.finale>.crowd.rest>div>div{position:relative;text-align:center;padding:.35em .8em .5em;line-height:1.2}
-  .finale>.crowd.rest>div:nth-child(2n){right:auto;left:calc(26*var(--u))}
-  .finale>.crowd.rest:has(>:nth-child(3))>div{width:calc(112*var(--u));font-size:calc(11.5*var(--u))}.finale>.crowd.rest:has(>:nth-child(3)) .cat.cat{width:calc(70*var(--u))}.finale>.crowd.rest:has(>:nth-child(3)) br+small,.finale>.crowd.rest:has(>:nth-child(3)) br:nth-of-type(2){display:none}
-  .finale>.crowd.rest>div:nth-child(n+3){bottom:calc(204*var(--u))}.finale>.crowd.rest>div:nth-child(5){bottom:calc(320*var(--u))}
-  .finale>.podium.podium.podium.duo{font-size:calc(15.5*var(--u));gap:calc(44*var(--u));bottom:calc(74*var(--u))}.finale>.podium.podium.duo .step.step.step{width:calc(350*var(--u));font-size:inherit}.finale>.podium.podium.podium.duo .step.step .pack .cat.cat.cat{width:100%}.finale>.podium.duo .pack>div{flex:0 1 calc(118*var(--u))!important}
+  
+  
+  
   /* The count: the word stands on a felt stage */
 }
 /* The phone at the end of a game: your own podium */

@@ -6,13 +6,6 @@ const specials = {
   fight: { name: 'Wool fight', long: 'A word of 6 letters, or 6 good words in a row, gives you a power!', short: 'Wool fight' },
   big: { name: 'Giant board', long: 'Five by five letters, for longer words!', short: 'Giant board' },
 };
-// Two teams: every crown comes down on the winning side at once.
-function duelCheer() {
-  app.querySelectorAll('.won .hat').forEach(g => Fx.anim(g, [{ transform: 'translateY(-160px) scale(1.8)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 1200, delay: 500, fill: 'backwards' }));
-  const won = [...app.querySelectorAll('.won .cat')]; if (!won.length) return lights('');
-  spotlights([won[0], won.at(-1)]); setTimeout(() => { if (won[0].isConnected) salute(rows().find(r => sideOf(party.h, r.pid) === sideOfWinner())?.cat ?? 0, onStage().filter(c => !won.includes(c))); }, 2400);
-}
-const sideOfWinner = () => { const t = party.h.totals; return (t.t1 || 0) > (t.t0 || 0) ? 1 : 0; };
 const teams = [{ name: 'Sun team', color: '#ffb52e' }, { name: 'Moon team', color: '#7f8cff' }];
 const roundLine = h => h.coop ? T('Level {0}', h.level) : T('Round {0} of {1}', h.round, h.rounds);
 const duel = h => !!h.duel, sideOf = (h, p) => h.sides?.[p] ? 1 : 0, bothSides = h => h.teams && new Set(h.seats.map(p => sideOf(h, p))).size > 1;

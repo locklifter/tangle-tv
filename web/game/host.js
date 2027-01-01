@@ -57,7 +57,7 @@ function hostRoom() {
   hostPaint();
 }
 function hostNext() {
-  document.querySelectorAll('.flying').forEach(f => f.remove()); cast.stop();
+  cast.stop();
   const { h } = party;
   if (h.phase === 'lobby' && !h.seats.length) return;
   party.tune = false;
@@ -143,10 +143,6 @@ const countWords = (log, pid) => (log || []).reduce((n, x) => n + x[1].includes(
 const rows = () => { const { h } = party; return h.seats.map(p => ({ pid: p, name: h.names[p] || T('Player'), total: totalOf(h, p), score: h.res[p]?.score || 0, got: h.got?.[p] || 0, n: wordsOf(h, p), cat: h.cats?.[p] ?? 0, look: h.looks?.[p], wore: h.wore?.[p] ?? crownsOf(p) })); };
 // In a team game the reveal and the end show two teams in place of the players.
 const teamRows = () => { const { h } = party; return teams.map((t, k) => { const who = rows().filter(r => sideOf(h, r.pid) === k); return { pid: 't' + k, name: T(t.name), color: t.color, cat: who[0]?.cat ?? 0, cats: who.map(r => [r.cat, r.wore, r.look]), who, total: h.totals['t' + k] || 0, got: h.got?.['t' + k] || 0, n: countWords(h.log, 't' + k) }; }); };
-function teamFinal() {
-  const [a, b] = teamRows(), top = Math.max(a.total, b.total), tie = a.total === b.total;
-  return `${banner1(!top ? T('Nobody scored') : tie ? T('The two teams tie') : T('{0} wins', a.total === top ? a.name : b.name))}<div class="podium duo">${[a, b].map(t => { const first = t.total === top && top; return `<div class="step s${first ? 1 : 2} sidebox ${first ? 'won' : ''}" style="--c:${t.color}"><div class="pack">${t.who.map(r => `<div data-pid="${r.pid}">${Art.cat(r.cat, first ? 'love' : 'idle', first ? Math.max(1, winsOf(r)) : 0, r.look)}<b>${esc(r.name)}</b></div>`).join('')}</div><div class="block"><span class="medal">${first ? 1 : 2}</span><i class="turn"><i></i></i><div class="plate"><span class="sum" aria-label="${plural(t.total, 'point')}">${t.total}</span><b style="--l:${t.name.length}">${t.name}</b><span class="wordn">${plural(t.n, 'word')}</span>${sceptres(t.got)}</div></div></div>`; }).join('')}</div>`;
-}
 const goWord = h => !h.lives ? T('See how far you got') : h.passed ? T('Next level') : T('Try again');
 function qr(text) { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); }
 // A player found a word: their cat jumps on the big screen. The word itself stays secret.

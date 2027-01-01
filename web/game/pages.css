@@ -17,7 +17,7 @@
 .tvbox[data-stage=night] :is(.fall,.flutter){animation-play-state:paused} /* the board and the companions come first on a slow TV box */
 #mixer .seg{margin:4px 0 14px}#mixer .seg button{background:var(--tint)}#mixer .seg [aria-pressed=true]{background:var(--ink);color:var(--cream)}
 /* In daylight the texts of the show are dark on a light halo, or keep a thick dark outline. */
-body[data-scene=day] :is(.f-word h1,.dots,.crowd,.sidebox .pack>div){color:var(--ink);text-shadow:0 0 4px var(--halo),0 0 8px var(--halo),0 0 12px var(--halo)}
+body[data-scene=day] :is(.f-word h1,.dots,.crowd){color:var(--ink);text-shadow:0 0 4px var(--halo),0 0 8px var(--halo),0 0 12px var(--halo)}
 body[data-scene=day] :is(.f-word .kick,.announce h1){-webkit-text-stroke:.2em var(--out);paint-order:stroke fill;text-shadow:none}body[data-scene=day] :is(.f-word .kick){color:#ffdf5e}
 .wearables em{font:800 11px/1 Nunito,sans-serif;letter-spacing:.05em;text-transform:uppercase;padding:4px 8px;border-radius:9px;background:#cfe0ff;color:#26407c}.wearables .tier2 em{background:linear-gradient(90deg,#ffd45c,#ffb0d0,#c3b5f2);color:#4a2560}
 .wearables .tier2{box-shadow:inset 0 0 0 3px #ffd46a,0 4px 0 #e0b347}.wearables .tier2:disabled{box-shadow:inset 0 0 0 3px #ffd46a99}
@@ -84,13 +84,12 @@ body[data-scene=day] :is(.f-word .kick,.announce h1){-webkit-text-stroke:.2em va
 .tv :is(.ticket p,.stagetime>p,.wrapup .stack>p,.missedword>span,.crowd>div>b,.stack.center>h2),.reactname,.stack>.revealbox+p.soft{background:color-mix(in srgb,var(--halo) 86%,transparent);color:var(--fg)!important;border-radius:.8em;padding:.25em .8em .3em;text-shadow:none!important;opacity:1;justify-self:start}
 .tv :is(.stagetime>p,.stack.center>h2,.missedword>span,.crowd>div>b),.reactname,.stack>.revealbox+p.soft{justify-self:center}.tv .ticket p{margin:.25em 0;width:fit-content}.stagetime .colevel{background:none}
 .tvbox .house{font-size:.97em}.tvbox .house li small,.tvbox .house .soft{font-size:.95em;opacity:1}
-@media(min-width:761px){.tv .podium.small{font-size:.92em}.tv .podium.small .cat{width:7em}.tv .podium.small .s1 .cat{width:8em}.tv .podium .block{font-size:1.02em}}
+
 .tvbox [data-act=skip]:focus{outline:3px solid #fff9;box-shadow:none;scale:1}
 .home .modes button{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}.home .modes button>*{grid-column:1;text-align:center}
 @media(max-width:760px){.fresh .hero .perch{order:0;flex:none;width:112px;max-width:112px;margin:26px 0 0}.home .lead{font-size:15.500px}}
-.crowd.rest>div{display:flex;align-items:center;gap:.4em}.crowd.rest>div>div{background:var(--cream);color:var(--ink);border-radius:.8em;padding:.3em .8em;text-shadow:none;font-weight:700;text-align:left;box-shadow:0 .2em 0 var(--lip)}.crowd.rest b{font:400 1.15em/1.1 var(--round)}.pts{font:400 1.35em/1.15 var(--round);color:var(--ink)}
-@media(min-width:761px){.tv.at-final .crowd.rest .cat{width:3.2em}}
-@media(max-width:760px){.crowd.rest{flex-wrap:wrap;gap:.6em}}
+.pts{font:400 1.35em/1.15 var(--round);color:var(--ink)}
+
 .tvbox #places button{font-size:15px}.tvbox .records{grid-template-columns:1fr 1fr;gap:.9em}
 @media(min-width:761px){body:not(.tvbox) .home{align-items:start;gap:clamp(24px,4vw,64px)}body:not(.tvbox) .home .intro{gap:12px}body:not(.tvbox) .home .hero .logo{max-width:360px}body:not(.tvbox) .home .hero .bigcat{width:84px}body:not(.tvbox) .home .lead{font-size:17px;max-width:none;margin:0!important}
   body:not(.tvbox) .together{padding:14px 20px 18px;gap:10px}body:not(.tvbox) .together .row{gap:10px}body:not(.tvbox) .together .huge{font-size:19px;min-height:54px;padding:12px 18px 14px}body:not(.tvbox) .perch{width:min(100%,62vh);justify-self:center}
@@ -118,7 +117,7 @@ body[data-scene=day] :is(.f-word .kick,.announce h1){-webkit-text-stroke:.2em va
 .tvbox .pastlist{grid-template-columns:repeat(3,minmax(0,1fr))}
 .tvbox .curve text{font-size:16px}.duel>p{margin-top:12px}.past .row{margin-top:14px;justify-content:center}.tvbox .versus{margin-top:8px}.tvbox .stats .versus :is(td,th){padding:4px}
 /* ---------- Light surfaces keep dark writing at night ---------- */
-:is(.chip b,.wearables [aria-pressed=true],.words.best li,.words .twice,.s1 .block,.flag.beaten,.sidebox.won .block,.league .first,.knot b,.knot.done b,.aim.done,input[type=text]){--ink:var(--paperink);--soft:var(--papersoft);color:var(--paperink)}
+:is(.chip b,.wearables [aria-pressed=true],.words.best li,.words .twice,.flag.beaten,.league .first,.knot b,.knot.done b,.aim.done,input[type=text]){--ink:var(--paperink);--soft:var(--papersoft);color:var(--paperink)}
 body:not([data-scene=day]) .btn.line::before{border-color:#ffffff59}body:not([data-scene=day]) .panel::before{opacity:.75}
 body:not([data-scene=day]) .wearables :disabled .wearicon{filter:grayscale(1) brightness(1.35) opacity(.6)}
 .tabbed #closet{bottom:calc(80px + env(safe-area-inset-bottom))}

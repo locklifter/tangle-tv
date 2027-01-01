@@ -5,7 +5,7 @@
 @keyframes tempt{from{rotate:-8deg}to{rotate:8deg}}
 .rank{position:absolute;right:-.35em;top:1.25em;z-index:5;width:2.1em;height:2.1em;display:grid;place-items:center;border-radius:50%;font:400 1.15em/1 var(--round);color:#46308f!important;background:url(felt.webp) 0 0/90px #f1e7d6;-webkit-text-stroke:0!important;outline:2px dashed #a58f74;outline-offset:-.3em;box-shadow:0 .17em 0 #8d7a63}
 /* from the fourth place on: a linen label, like the spools */
-.crowd.rest.rest>div>div{background:url(felt.webp) 0 0/200px #f7edd9;background-blend-mode:multiply;border-radius:.6em;outline:1.5px dashed #b59b78;outline-offset:-5px;box-shadow:0 .22em 0 #b48a55;padding:.7em 1.1em .8em}.crowd.rest.rest>div>div,.tv .crowd.rest.rest>div>div>*{color:#33245e!important;text-shadow:none!important;background-color:#0000}.crowd.rest.rest>div>div{background-color:#f7edd9}
+
 /* 23. The meaning of a word: a linen card, the word in felt letters */
 #meaning#meaning{background:url(felt.webp) 0 0/220px #fff4dc;background-blend-mode:multiply;color:#3b2c70;--ink:#3b2c70;--soft:#75668f;border-radius:28px;outline:2px dashed #e0527f;outline-offset:-10px;box-shadow:inset 0 0 0 3px #fffaf0,0 6px 0 #c9a876,0 -6px 26px #1b0f4466;padding:0 22px 20px;max-height:min(56vh,520px);gap:0;overflow:visible}#meaning::before,#meaning::after{display:none!important}#meaning[hidden]{display:none!important}
 body[data-scene=day] #meaning#meaning{color:#1d434d;--ink:#1d434d;--soft:#5b7078}.reading #app{padding-bottom:60vh}

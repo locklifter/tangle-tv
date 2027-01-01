@@ -2,7 +2,7 @@
 // It never shows a word, a letter that was used, or a score: those stay secret until the reveal.
 const Live = (app, mood) => {
   const rnd = (a, b) => a + Math.random() * (b - a), any = a => a[Math.floor(Math.random() * a.length)];
-  const seats = () => [...app.querySelectorAll('.couch .seat[data-pid]:not(.away), .podium [data-pid], .crowd [data-pid], .pack [data-pid]')], catOf = s => s?.querySelector('.cat');
+  const seats = () => [...app.querySelectorAll('.couch .seat[data-pid]:not(.away), .crowd [data-pid]')], catOf = s => s?.querySelector('.cat');
   const free = s => { const c = catOf(s); return c && (!c.dataset.rest || c.dataset.mood === c.dataset.rest); };
   let key = '', nextAct = 0, total = 0, last = {}, runs = {}, saidAt = 0, stage = 0, time = 0, notes = {};
   const calm = () => document.body.classList.contains('calm');
@@ -124,7 +124,7 @@ const Live = (app, mood) => {
   let nextMill = 0, millAt = '';
   function mill(phase) {
     const now = Date.now(); if (millAt !== phase) { millAt = phase; nextMill = now + (phase === 'final' ? 7000 : 2500); return; }
-    if (now < nextMill || Fx.still.matches || document.hidden || document.querySelector('.bragcard, .flying')) return;
+    if (now < nextMill || Fx.still.matches || document.hidden || document.querySelector('.bragcard')) return;
     nextMill = now + rnd(3200, 5600) * (calm() ? 1.6 : 1);
     const all = seats(), list = all.filter(free); if (!list.length) return; const s = any(list);
     acts[any(all.length < 2 ? ['spin', 'yawn', 'scratch'] : calm() ? ['leap', 'clap', 'glance', 'tease'] : phase === 'final' ? ['dance', 'dance', 'ola', 'clap'] : ['dance', 'ola', 'leap', 'clap', 'envy', 'envy', 'tease', 'play', 'glance', 'scratch', 'yawn'])](s, all.indexOf(s), all);

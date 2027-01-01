@@ -1,27 +1,21 @@
 /* The spools of the count and of the podium. */
 /* ---------- Spools of turned wood (pictures: tangle-tests/design/bobines/make.py) ----------
    The thread is grey and takes the player's colour (--c), rounded by a shade over it. The foot is a rim with a hole, in front of the thread, and the label is linen. */
-.podium .step,.onspool{--seam1:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 250' preserveAspectRatio='none'%3E%3Cpath d='M13 15Q200 40 387 15V219Q200 244 13 219Z' fill='none' stroke='%23000' stroke-width='4' stroke-dasharray='12 7' stroke-linecap='round'/%3E%3C/svg%3E") 0 0/100% 100%;--round1:linear-gradient(90deg,#1a0a3e99,#1a0a3e33 11%,#fff0 24%,#fff4 33%,#fff0 45%,#1a0a3e22 66%,#1a0a3e88 91%,#ffd9a044 98%)}
-.podium .step .block:after,.spool::after{background:var(--round1),url(spool.webp) 50% 0/100% auto,color-mix(in oklab,var(--c),#fff 20%);background-blend-mode:normal,multiply,normal}
-.podium .step.sp1 .block:after,.onspool.sp1 .spool::after{background-image:var(--round1),url(spool-stripe.webp),url(spool.webp);background-size:100% 100%,100% auto,100% auto;background-position:50% 0;background-repeat:repeat;background-blend-mode:normal,normal,multiply}
-.podium .step.sp2 .block:after,.onspool.sp2 .spool::after{background-image:var(--round1),url(spool-dots.webp),url(spool.webp);background-size:100% 100%,100% auto,100% auto;background-position:50% 0;background-repeat:repeat;background-blend-mode:normal,normal,multiply}
-.podium .step.sp3 .block:after,.onspool.sp3 .spool::after{background:var(--round1),url(spool-rainbow.webp) 50% 0/100% auto;background-blend-mode:normal}
-.podium .step.sp4 .block:after,.onspool.sp4 .spool::after{background:var(--round1),url(spool-gold.webp) 50% 0/100% auto;background-blend-mode:normal}
+.onspool{--seam1:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 250' preserveAspectRatio='none'%3E%3Cpath d='M13 15Q200 40 387 15V219Q200 244 13 219Z' fill='none' stroke='%23000' stroke-width='4' stroke-dasharray='12 7' stroke-linecap='round'/%3E%3C/svg%3E") 0 0/100% 100%;--round1:linear-gradient(90deg,#1a0a3e99,#1a0a3e33 11%,#fff0 24%,#fff4 33%,#fff0 45%,#1a0a3e22 66%,#1a0a3e88 91%,#ffd9a044 98%)}
+.spool::after{background:var(--round1),url(spool.webp) 50% 0/100% auto,color-mix(in oklab,var(--c),#fff 20%);background-blend-mode:normal,multiply,normal}
+.onspool.sp1 .spool::after{background-image:var(--round1),url(spool-stripe.webp),url(spool.webp);background-size:100% 100%,100% auto,100% auto;background-position:50% 0;background-repeat:repeat;background-blend-mode:normal,normal,multiply}
+.onspool.sp2 .spool::after{background-image:var(--round1),url(spool-dots.webp),url(spool.webp);background-size:100% 100%,100% auto,100% auto;background-position:50% 0;background-repeat:repeat;background-blend-mode:normal,normal,multiply}
+.onspool.sp3 .spool::after{background:var(--round1),url(spool-rainbow.webp) 50% 0/100% auto;background-blend-mode:normal}
+.onspool.sp4 .spool::after{background:var(--round1),url(spool-gold.webp) 50% 0/100% auto;background-blend-mode:normal}
 /* the count: .well hides what is under the foot, along the foot's own curve. It ends in the middle of the wood: the picture's wood stops at 90% of its height,
    and a clip drawn at 100% let the thread show under it */
 .well{width:100%;clip-path:polygon(-900% -900%,1000% -900%,1000% 100%,100% calc(100% - 0.800*var(--foot)),95% calc(100% - 0.538*var(--foot)),90% calc(100% - 0.440*var(--foot)),85% calc(100% - 0.372*var(--foot)),80% calc(100% - 0.320*var(--foot)),75% calc(100% - 0.280*var(--foot)),70% calc(100% - 0.250*var(--foot)),65% calc(100% - 0.228*var(--foot)),60% calc(100% - 0.212*var(--foot)),55% calc(100% - 0.203*var(--foot)),50% calc(100% - 0.200*var(--foot)),45% calc(100% - 0.203*var(--foot)),40% calc(100% - 0.212*var(--foot)),35% calc(100% - 0.228*var(--foot)),30% calc(100% - 0.250*var(--foot)),25% calc(100% - 0.280*var(--foot)),20% calc(100% - 0.320*var(--foot)),15% calc(100% - 0.372*var(--foot)),10% calc(100% - 0.440*var(--foot)),5% calc(100% - 0.538*var(--foot)),0% calc(100% - 0.800*var(--foot)),-900% 100%)}
-.podium .step::after{content:"";position:absolute;z-index:-1;left:-8%;right:-12%;bottom:-.55em;height:1.9em;border-radius:50%;background:radial-gradient(closest-side,#0a0420b0,#0a042066 60%,#0a042000);pointer-events:none}
-.podium .step .block:before{left:-2%;right:-2%;height:2.3em;top:-.4em}
-.podium .plate,.nums{background:url(tag.webp) 0 0/100% 100%}
-.podium .plate::after,.nums::after{content:"";position:absolute;inset:0;background:color-mix(in oklab,var(--c),#33245e 25%);-webkit-mask:var(--seam1);mask:var(--seam1);pointer-events:none}
+
+.nums{background:url(tag.webp) 0 0/100% 100%}
+.nums::after{content:"";position:absolute;inset:0;background:color-mix(in oklab,var(--c),#33245e 25%);-webkit-mask:var(--seam1);mask:var(--seam1);pointer-events:none}
 /* A sceptre won before shows only once the spool is high enough to hold it above the foot */
 /* the podium: gold, silver and bronze */
-.podium .step.step .block{background:none;padding:2.4em 0 2.5em}.podium .step .block:after{bottom:1.1em}.podium .step{--foot:2.5em;position:relative}
-.podium .step.step .block::before{background-image:url(rim-bronze.webp)}.podium .step.s1 .block.block::before{background-image:url(rim-gold.webp)}.podium .step.s2 .block.block::before{background-image:url(rim-silver.webp)}
-.podium .step .turn{left:-2%;right:-2%;top:auto;bottom:0;height:var(--foot);z-index:0;background:url(foot-bronze.webp) 0 0/100% 100%;position:absolute;pointer-events:none}.podium .step.s1 .turn{background-image:url(foot-gold.webp)}.podium .step.s2 .turn{background-image:url(foot-silver.webp)}
-.podium .step:not(.sp1,.sp2,.sp3,.sp4) .block.block:after{background:var(--round1),url(spool-bronze.webp) 50% 0/100% auto;background-blend-mode:normal}.podium .step.s1:not(.sp1,.sp2,.sp3,.sp4) .block.block:after{background-image:var(--round1),url(spool-gold.webp)}.podium .step.s2:not(.sp1,.sp2,.sp3,.sp4) .block.block:after{background-image:var(--round1),url(spool-silver.webp)}
-.podium .plate.plate{position:relative;display:grid;justify-items:center;align-content:center;gap:0;width:81%;padding:.75em .4em 1em;z-index:1}.podium .plate .sum{order:-1;font:400 3em/1 var(--round);color:#33245e;padding-top:.08em}.podium .plate b{background:none;margin:0;padding:.05em 0 .1em;width:auto;max-width:96%;color:#33245e;font-size:min(1.6em,calc(13.5em/var(--l)))}.podium .plate .wordn{color:#a02a50;-webkit-text-stroke:0;margin:0;font-size:1.05em}
-.podium.duo .plate b{width:auto}.podium.duo .plate{width:62%}
+
 /* the phone */
 .spool::before{left:-2%;right:-2%;height:42px}.spool{height:128px}.spool::after{inset:20px 7% 16px;border-radius:0}
 .onspool .spool{background:url(foot.webp) 50% 100%/104% 42px no-repeat}

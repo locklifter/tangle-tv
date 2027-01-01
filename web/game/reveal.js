@@ -27,7 +27,6 @@ const gain = (x, pid) => x[1].includes(pid) ? x[2] + (x[2] && x[4]?.includes(pid
 const times = (x, pid) => Math.round(gain(x, pid) / Core.points(x[0])); // 2 or 3 when it counts double or triple
 // On the linen label of a phone's spool: a number, and a small picture that says what it counts.
 const figOf = (n, what) => `<div role="img" aria-label="${plural(n, what)}"><b>${n}</b>${Art.icon(what === 'word' ? 'list' : 'star')}</div>`;
-const sceptres = n => n ? `<span class="scs" role="img" aria-label="${plural(n, 'sceptre')}">${Array.from({ length: Math.min(n, 4) }, () => Art.sceptre(true)).join('')}</span>` : '';
 let show = null;
 let toldAt = 0;
 bg.addEventListener('changed', () => show?.again?.()); addEventListener('resize', () => show?.again?.());
@@ -40,7 +39,7 @@ function endShow() {
 const parts = {};
 const part = f => parts[f] ||= new Promise((ok, no) => { document.head.append(Object.assign(document.createElement('script'), { src: f, onload: ok, onerror() { this.remove(); delete parts[f]; no(Error(f)); } })); });
 const drawing = (f = 'count.js') => part('knit.js').then(() => part(f));
-const warmUp = () => { drawing().then(() => Count.warm()).catch(() => {}); };
+const warmUp = () => { drawing().then(() => Count.warm()).catch(() => {}); drawing('podium.js').then(() => Podium.warm()).catch(() => {}); };
 // While a round is played, the big screen rehearses the count that comes after it (see count.js): the same players, and words made of this board's letters.
 function rehearse(players, map, l, title, last) {
   const { letters } = map, n = letters.length, ids = players.map(p => p.pid), log = []; for (const long of [3, 4, 5, 6, 7]) for (let i = 0; i < n; i += long) log.push([Array.from({ length: long }, (_, j) => letters[(i + j) % n]).join(''), ids, long - 2, 1]);
@@ -157,81 +156,52 @@ function startShow(players, log, l, done, { kind = 'plain', title, maps, apart =
   function hush() {
     clearInterval(s.notes); addUp(); if (!most) return done();
     change('hush'); Sound.music('none'); Sound.heat(0); Sound.hold(16); Sound.hush(1); lights('low'); toldAt = Date.now(); // a breath, then a roll of drums that swells, and the orchestra, whose great chord comes with the name
-    const drum = players.length > 1, wait = drum ? 5000 : 2900; s.draw?.shock(wait + 300);
+    const drum = players.length > 1, wait = drum ? 5000 : 2900; s.draw?.shock(wait + 300); if (s.draw && secret) readyEnding(s.draw.S);
     if (drum) setTimeout(() => { if (show !== s) return; Sound.play('drums'); s.draw?.drum(); }, 400);
     setTimeout(() => { if (show === s) Sound.play('tutti'); }, wait - 2000); later(wait, done);
   }
   s.skip = () => { if (s.at === 'hush') return; clearTimeout(s.timer); clearInterval(s.notes); if (kind !== 'round') hush(); else if (s.at === 'award') done(); else award(); };
 }
 /* ---------- The crowning ----------
-   The room goes dark. A lamp lights up above the winner, the crown flies there, the winner's own air is played and the
-   others clap their paws. */
-function lights(mode) { if ((document.body.dataset.lights || '') === mode) return; if (mode) document.body.dataset.lights = mode; else { delete document.body.dataset.lights; clearTimeout(lights.t); } if (mode !== 'show') $('#beams')?.remove(); }
-function spotlights(cats) {
-  if (Fx.still.matches || !cats.length) return;
-  lights('show'); $('#beams')?.remove();
-  // One lamp above each winner; companions of one podium share theirs.
-  const xs = cats.map(c => Fx.mid(c)[0]).sort((a, b) => a - b).reduce((l, x) => { const g = l.at(-1); if (g && x - g.at(-1) < innerWidth * .11) g.push(x); else l.push([x]); return l; }, []).map(g => g.reduce((a, b) => a + b) / g.length);
-  const box = document.createElement('div'); box.id = 'beams'; box.setAttribute('aria-hidden', 'true'); box.className = xs.length > 1 ? 'many' : ''; box.innerHTML = xs.map(x => `<b class="glow" style="left:${x}px"></b><i class="lamp" style="left:${x}px"></i>`).join(''); bg.after(box);
-  clearTimeout(lights.t); lights.t = setTimeout(() => lights(''), 12500);
-}
-// The winner's air, and paws clapping all around.
-function salute(cat, others) {
-  Sound.play('air', cat); Sound.play('applause');
-  others.forEach((c, i) => setTimeout(() => { if (c.isConnected) { mood(c, 'happy', 3800, false); cast.pose(c, 'clap', 3800); } }, 250 + i * 120));
-}
-const onStage = () => [...app.querySelectorAll('.podium .cat, .crowd .cat, .tower .cat')];
-function cheer() {
-  if (Date.now() - toldAt > 6000) { Sound.hold(9); Sound.play('crash'); } // without the reveal there was no great chord
-  Fx.confetti(170); setTimeout(() => { Fx.cannon(-1, 60); Fx.cannon(1, 60); }, 1000);
-}
+   The room goes dark and a lamp lights up above the winner. The crown leaves the head that wore it and flies there, where it turns into the one the
+   winner has earned; the winner's own air is played and the others clap their paws. Drawn by podium.js; the page under it keeps the buttons. */
+function lights(mode) { if (mode) document.body.dataset.lights = mode; else delete document.body.dataset.lights; }
 const series = l => l.length > 1 ? l.slice(0, -1).join(', ') + T(' and ') + l.at(-1) : l.join('');
 const crownText = n => T(Art.crownNames[Art.crownLevel(n)]) + (n > 1 ? `, ${T('{0} wins in a row', n)}` : '');
-// The name of the winner in big wool colours, a letter at a time. It shrinks for long names and only breaks between words.
-const banner1 = text => { let i = 0; const words = text.split(' '), long = Math.max(...words.map(w => [...w].length), Math.min(16, [...text].length)); return `<div class="big crown wools" role="heading" aria-level="1" aria-label="${esc(text)}" style="--n:${long};--all:${[...text].length}">${words.map(w => `<span aria-hidden="true">${[...w].map(l => `<i style="--i:${i}" class="w${i++ % 5}">${esc(l)}</i>`).join('')}</span>`).join(' ')}</div>`; };
-function winner(rows) {
-  const top = Math.max(...rows.map(r => r.total)), win = rows.filter(r => r.total === top), best = Math.max(1, ...win.map(winsOf));
-  return `${banner1(top === 0 ? T('Nobody scored') : win.length > 1 ? T('{0} tie', series(win.map(w => w.name))) : T('{0} wins', win[0].name))}${top ? `<p class="crownline">${Art.crownIcon(best)}<b>${crownText(best).split(/(?<=,) /).map(x => `<span>${x}</span>`).join(' ')}</b></p>` : ''}`;
-}
 const winsOf = r => Core.winsInARow(tables(), r.name, r.pid);
-// The crown leaves the cat that wore it and flies to the winner, where it turns into the crown the winner has earned.
-// A winner who had it already sees it rise and come back finer. With no crown in the room, a new one comes down.
-function passCrown(rows) {
-  const top = Math.max(...rows.map(r => r.total)); if (!top) return lights('');
-  if (Fx.still.matches) { lights(''); setTimeout(() => { if ($('.podium')) Sound.play('air', rows.find(r => r.total === top).cat); }, 3000); return; }
-  const win = rows.filter(r => r.total === top), lost = rows.filter(r => r.wore && r.total !== top), names = list => list.map(r => esc(r.name)).join(T(' and '));
-  const cat = r => app.querySelector(`.podium [data-pid="${r.pid}"] .cat, .crowd [data-pid="${r.pid}"] .cat`), hat = r => $('.crownart', cat(r)), line = $('.crownline'), text = line.innerHTML;
-  // The podium shows how it ends. Go back to how it started: the old crown on the old head.
-  win.forEach(r => { hat(r).style.visibility = 'hidden'; });
-  const old = new Map(lost.map(r => { const g = $('.bob', cat(r)); g.insertAdjacentHTML('beforeend', Art.hat(r.wore)); return [r, g.lastElementChild]; }));
-  const kept = win.filter(r => r.wore), worn = new Map(kept.map(r => { const g = $('.bob', cat(r)); g.insertAdjacentHTML('beforeend', Art.hat(r.wore)); return [r, g.lastElementChild]; }));
-  line.innerHTML = `<b>${lost.length ? T('The crown passes from {0} to {1}', names(lost), names(win)) : kept.length ? T('{0} keeps the crown', names(kept)) : T('A crown for {0}', names(win))}</b>`;
-  spotlights(win.map(cat)); lost.concat(rows.filter(r => !r.wore && r.total !== top)).forEach(r => cast.pose(cat(r), 'hope', 2200));
-  // Where a crown sits on a cat, and how large it is there.
-  const spot = (r, wins) => { const b = cat(r).getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height * 27 / 140, k: b.width / 120 * Art.hatSize(wins) }; };
-  const flights = win.map((r, i) => ({ to: r, from: worn.has(r) ? r : lost[i] })); // from is empty when there is no old crown for this winner
-  lost.slice(win.length).forEach((r, i) => flights.push({ to: win[i % win.length], from: r }));
-  setTimeout(() => {
-    if (!line.isConnected) return; // the screen has moved on
-    Sound.play('crown');
-    flights.forEach(({ to, from }, n) => {
-      const wins = from ? from.wore : winsOf(to) || 1, b = spot(to, winsOf(to) || 1), a = from ? spot(from, wins) : { x: b.x, y: -40, k: b.k * 1.6 }, same = from === to;
-      (old.get(from) || worn.get(from))?.remove();
-      if (from && !same) mood(cat(from), 'sad', 6000);
-      const f = document.createElement('div'); f.className = 'flying'; f.innerHTML = Art.crownIcon(wins, true); document.body.append(f);
-      const up = same ? Math.min(innerHeight * .24, a.y - 60) : from ? Math.max(90, innerHeight * .2) : 0, far = Math.abs(b.x - a.x);
-      const at = t => { const e = t < .5 ? 2 * t * t : 1 - 2 * (1 - t) ** 2; return { x: a.x + (b.x - a.x) * e, y: a.y + (b.y - a.y) * e - Math.sin(Math.PI * e) * up, k: (a.k + (b.k - a.k) * e) * (1 + Math.sin(Math.PI * e) * .7), turn: same || !from ? e * 360 : (b.x < a.x ? -1 : 1) * e * 360 }; };
-      const ms = 1900 + Math.min(500, far * .6), frames = Array.from({ length: 31 }, (_, i) => { const p = at(i / 30); return { transform: `translate(${p.x}px,${p.y}px) rotate(${p.turn}deg) scale(${p.k})` }; });
-      // A thread of wool runs out behind the crown and is wound in when it lands.
-      const thread = document.createElement('div'); thread.className = 'thread'; thread.innerHTML = `<svg><path pathLength="1" d="M${Array.from({ length: 31 }, (_, i) => { const p = at(i / 30); return `${p.x.toFixed(1)} ${p.y.toFixed(1)}`; }).join('L')}"/></svg>`; thread.style.setProperty('--ms', ms + 'ms'); f.before(thread); setTimeout(() => thread.remove(), ms + 700);
-      f.animate(frames, { duration: ms, easing: 'linear', fill: 'forwards' });
-      for (let i = 1; i < 14; i++) setTimeout(() => { if (f.isConnected) { const p = at(i / 14); Fx.burst(p.x, p.y, 3, ['#ffdf5e', '#fff6c4', '#ffffff'], ['star'], .35); } }, ms * i / 14);
-      setTimeout(() => {
-        f.remove(); if (!line.isConnected) return;
-        const g = hat(to); g.style.visibility = ''; Fx.anim(g, [{ transform: 'scale(2.1)' }, { transform: 'scale(.85)' }, { transform: 'none' }], { duration: 520 });
-        line.innerHTML = text; Fx.anim(line, [{ transform: 'scale(1.25)' }, { transform: 'none' }]);
-        const [x, y] = [b.x, b.y - 10]; Fx.burst(x, y, 34, ['#ffdf5e', '#fff6c4', '#ff8fc0', '#7ff0e2'], ['star', 'pom'], 1.1); Sound.play('crash'); mood(cat(to), 'love', 5000); if (!n) setTimeout(() => { if (line.isConnected) { const kings = new Set(win.map(cat)); salute(to.cat, onStage().filter(c => !kings.has(c))); } }, 420);
-      }, ms);
-    });
-  }, 2300);
+// What podium.js has to know. ahead: before this party is in the table of wins, so that the podium can be painted in time.
+function ending(ahead) {
+  const { h } = party, all = rows(), two = duel(h), wins = r => Math.max(1, ahead ? (r.wore || 0) + (all.length > 1 ? 1 : 0) : winsOf(r)), names = l => l.map(r => r.name).join(T(' and ')), base = { duo: two, small: '', buttons: ['Play again', 'Statistics', 'End party'].map(t => ({ text: T(t) })), ribbons: [], rest: [], flights: [], winners: [] };
+  const step = (r, place, cats) => ({ name: r.name, total: r.total, got: r.got, words: plural(r.n, 'word'), points: plural(r.total, 'point'), place, skin: +(spoolOf(r.look).match(/sp(\d)/)?.[1] || 0), cats }), small = ['word', 'point'].map(w => plural(1, w) + plural(2, w)).join('');
+  if (two) {
+    const t = teamRows(), top = Math.max(t[0].total, t[1].total), first = x => top > 0 && x.total === top, won = t.filter(first);
+    return { ...base, small, title: !top ? T('Nobody scored') : won.length > 1 ? T('The two teams tie') : T('{0} wins', won[0].name), winners: won.flatMap(x => x.who.map(r => r.pid)), steps: t.map(x => step(x, first(x) ? 1 : 2, x.who.map(r => ({ pid: r.pid, name: r.name, i: r.cat, look: r.look, wins: first(x) ? wins(r) : 0, wore: 0, mood: first(x) ? 'love' : 'idle' })))) };
+  }
+  const s = [...all].sort((a, b) => b.total - a.total), totals = s.map(x => x.total), top = totals[0] || 0, win = top ? all.filter(r => r.total === top) : [], lost = win.length ? all.filter(r => r.wore && r.total !== top) : [], kept = win.filter(r => r.wore), best = Math.max(1, ...win.map(wins));
+  const of = r => { const place = Core.place(totals, r.total), first = place === 1 && top; return step(r, place, [{ pid: r.pid, name: r.name, i: r.cat, look: r.look, wins: first ? wins(r) : 0, wore: win.length ? r.wore || 0 : 0, mood: place === 1 ? 'happy' : 'idle' }]); };
+  const flights = win.map((r, i) => ({ to: r, from: r.wore ? r : lost[i] })); lost.slice(win.length).forEach((r, i) => flights.push({ to: win[i % win.length], from: r })); // no from: there is no old crown for this winner, a new one comes down
+  return { ...base, small, title: !top ? T('Nobody scored') : win.length > 1 ? T('{0} tie', series(win.map(r => r.name))) : T('{0} wins', win[0].name), winners: win.map(r => r.pid), steps: [s[1], s[0], s[2]].filter(Boolean).map(of), rest: s.slice(3).map(of),
+    ribbons: top ? [{ text: lost.length ? T('The crown passes from {0} to {1}', names(lost), names(win)) : kept.length ? T('{0} keeps the crown', names(kept)) : T('A crown for {0}', names(win)) }, { text: crownText(best), wins: best }] : [], flights: flights.map(f => ({ to: f.to.pid, from: f.from?.pid, wins: f.from ? f.from.wore : wins(f.to) })) };
+}
+// During the breath before the name, on the stage of the count: the podium is painted little by little, and is there with the great chord.
+const readyEnding = S => { const at = party, s = show; if (party.h.coop) return; drawing('podium.js').then(() => party === at && show === s && Podium.prepare(S, ending(true), () => party === at && show === s)).catch(e => console.warn('podium', e)); };
+// fresh: it has just been decided. Otherwise it stands there as it ended, as after a look at the statistics.
+function startEnding(fresh) {
+  const at = party, s = show = { timer: 0, at: 'final', draw: null, held: false }, until = (ms, f) => setTimeout(() => { if (show === s && s.draw) f(s.draw); }, ms), mark = () => JSON.stringify([lang, innerWidth, innerHeight, document.body.dataset.scene, placeNow, ending(false)]); let turn = 0, as = '', m = null, settled = !fresh;
+  if (fresh && Date.now() - toldAt > 6000) { Sound.hold(9); Sound.play('crash'); } // without the reveal there was no great chord
+  const salute = () => { Sound.play('air', m.steps.find(t => t.place === 1).cats[0].i); Sound.play('applause'); s.draw.clap(3800); };
+  const story = () => {
+    settled = true; if (!m.winners.length) { s.draw.after(); return s.draw.cheer(); } if (Fx.still.matches) { s.draw.after(); return until(3000, () => Sound.play('air', m.steps.find(t => t.place === 1).cats[0].i)); }
+    s.draw.before(); s.draw.cheer(); until(12500, d => d.dawn());
+    if (m.duo) return until(500, d => d.rain(() => { Sound.play('crash'); until(700, salute); }));
+    until(2300, d => { Sound.play('crown'); d.fly(n => { Sound.play('crash'); if (!n) { const e = $('.stand .crownline'); if (e) e.textContent = m.ribbons[1].text; until(420, salute); } }); });
+  };
+  async function redraw() {
+    const mine = ++turn, still = () => show === s && mine === turn, t0 = performance.now(); as = mark(); m = ending(false); let d = null; try { await drawing('podium.js'); d = still() ? await Podium.open(m, { still, lost: () => { if (still() && mine < 6) redraw(); } }) : null; } catch (e) { console.warn('podium', e); }
+    if (!still()) return d?.close(); await (drapes?.shut || 0); if (!still()) return d?.close(); const old = s.draw; s.draw = d; if (!d) { $('.stand')?.classList.add('bare'); lights(''); return s.up(); } old?.close(); d.page($('.stand')); if (settled) { d.after(); } else { story(); gauge('podium', () => `open-${s.took}_late-${d.late}`); } s.took = Math.round(performance.now() - t0); d.show(); lights(''); s.up();
+  }
+  s.again = () => { clearTimeout(s.look); s.look = setTimeout(() => { if (show === s && s.draw && mark() !== as) redraw(); }, 200); };
+  s.ready = new Promise(ok => { s.up = ok; }); const mill = () => { if (show !== s) return; if (party === at && !document.hidden && !Fx.still.matches) s.draw?.play(); setTimeout(mill, 3500 + Math.random() * 3000); }; setTimeout(mill, fresh ? 9000 : 4000);
+  s.html = () => { queueMicrotask(() => { if (show !== s) return; if (!turn) redraw(); else { s.draw?.page($('.stand')); s.again(); } }); const e = ending(false), one = t => `<li>${t.place}. ${esc(t.name)}: <span class="sum">${t.total}</span> ${esc(t.words)}${t.got ? `, ${plural(t.got, 'sceptre')}` : ''}</li>`;
+    return `<div class="stand"><h1>${esc(e.title)}</h1>${e.ribbons.length ? `<p class="crownline" aria-live="polite">${esc(e.ribbons[settled ? 1 : 0].text)}</p>` : ''}<ol>${[...e.steps, ...e.rest].sort((a, b) => a.place - b.place).map(one).join('')}</ol>${[...e.steps, ...e.rest].flatMap(t => t.cats).map(c => `<div class="perch" data-pid="${c.pid}" aria-hidden="true"><i class="cat"></i></div>`).join('')}<button class="btn" data-act="next">${e.buttons[0].text}</button><button class="btn" data-go="stats">${e.buttons[1].text}</button><button class="btn" data-act="leave">${e.buttons[2].text}</button></div>`; };
 }

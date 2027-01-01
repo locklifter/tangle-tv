@@ -12,13 +12,9 @@
 /* The count holds still: whatever the word is, plain, golden or long, every part keeps its place */
 @media(min-width:900px) and (min-height:501px){main:has(>.tv:is(.at-tally,.at-reveal)){padding-bottom:0}.tvbox:has(main :is(.at-tally,.at-reveal)){overflow:hidden}}
 /* The crown's ribbon: a band of felt in front, its two ends folded behind it, and air between it and the buttons */
-.stack .wools+.crownline.crownline{--t:1.9em;--f:.8em;--d:.42em;isolation:isolate;position:relative;background:none;outline:0;box-shadow:none;border-radius:0;color:#fffaf0;padding:.42em 1.5em .5em 1.2em}
+
 .crownline.crownline.crownline::before,.crownline.crownline.crownline::after{content:'';position:absolute;translate:none;scale:none;width:auto;height:auto}
-.wools+.crownline.crownline.crownline::after{inset:0;z-index:-1;clip-path:none;border-radius:.35em;background:url(felt.webp) 0 0/200px #d9356f;background-blend-mode:multiply;box-shadow:inset 0 .12em 0 #ff8db4,inset 0 -.14em 0 #a5214f,0 .12em .3em #3a0a2055;outline:2px dashed #ffd9e6;outline-offset:-.42em}
-.wools+.crownline.crownline.crownline::before{inset:var(--d) calc(var(--t)*-1) calc(var(--d)*-1);z-index:-2;background:linear-gradient(to top right,#0000 49%,#64102f 51%) var(--t) 100%/var(--f) var(--d) no-repeat,linear-gradient(to top left,#0000 49%,#64102f 51%) calc(100% - var(--t)) 100%/var(--f) var(--d) no-repeat,#b0265a;--in:calc(var(--t) + var(--f));clip-path:polygon(0 0,100% 0,calc(100% - .8em) 50%,100% 100%,calc(100% - var(--in)) 100%,calc(100% - var(--in)) 50%,var(--in) 50%,var(--in) 100%,0 100%,.8em 50%)}
-@media(max-width:760px){.stack .wools+.crownline.crownline{--t:1.1em;max-width:78vw}}
-@media(min-width:761px) and (min-height:501px){.finale>.wools+.crownline.crownline.crownline{position:absolute;bottom:calc(76*var(--u))}.finale>.podium.podium.podium.podium.podium{bottom:calc(98*var(--u))}
-  }
+
 /* The count's two panels let the fireworks behind them through; what is written there keeps a halo */
 /* Night in the living room is lit by a lamp (the light is in the pictures, lamp.py): no veil over it, only blue corners */
 .firlights{opacity:0;transition:opacity .8s}:is([data-scene=night],[data-scene=party]) .firlights{opacity:1}

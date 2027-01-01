@@ -2,8 +2,8 @@
 // units. The page only holds what a drawing cannot be: real buttons for fingers, keys and screen readers, and the words in writing (round.js).
 //   Play.open(m, { lost, still })   m: { letters, size, gold, cat, look, fight, aim, rule, tools: [{ el, text, icon, flip }], corner: the same }
 const Play = (() => {
-  const P = () => Knit.paint, calm = Fx.still, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), garland = () => document.querySelector('#room > .garland');
-  const files = m => [...new Set(['felt', 'ball-pink', 'ball-gold', 'ball-coral', ...P().sceneryFiles(), ...Knit.sheetsIn(Art.cat(m.cat, 'idle', 0, m.look) + Art.tray(m.size) + Art.tile(0, 0, 0) + Art.glyph('A', 0, 0) + Art.head(m.cat, 'shock') + [...new Set(m.faces || [])].map(c => Art.cat(c)).join('') + [...m.tools, ...m.corner].map(b => b.icon || '').join('') + (m.fight ? [...Fight.tricks, ...Fight.helps].map(Art.power).join('') + Art.power('shield') + Art.onCell('bow', 0, 0, 1) + Art.onCell('fog', 0, 0, 1) : '') + (garland()?.innerHTML || '')), ...[3, 4, 5, 6, 7].map(n => Art.cord(n)[0])])];
+  const P = () => Knit.paint, calm = Fx.still, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const files = m => [...new Set(['felt', 'ball-pink', 'ball-gold', 'ball-coral', ...P().sceneryFiles(), ...Knit.sheetsIn(Art.cat(m.cat, 'idle', 0, m.look) + Art.tray(m.size) + Art.tile(0, 0, 0) + Art.glyph('A', 0, 0) + Art.head(m.cat, 'shock') + [...new Set(m.faces || [])].map(c => Art.cat(c)).join('') + [...m.tools, ...m.corner].map(b => b.icon || '').join('') + (m.fight ? [...Fight.tricks, ...Fight.helps].map(Art.power).join('') + Art.power('shield') + Art.onCell('bow', 0, 0, 1) + Art.onCell('fog', 0, 0, 1) : '')), ...[3, 4, 5, 6, 7].map(n => Art.cord(n)[0])])];
 
   /* ---------- Where everything goes ---------- */
   // top: where the corner buttons end. low: what the phone keeps for itself at the bottom. k: how big things are, 1 on an ordinary phone.
@@ -40,12 +40,9 @@ const Play = (() => {
     const around = (w, h, more = 16) => [-w / 2 - more, -h / 2 - more, w + 2 * more, h + 2 * more + 8], put = (to, name, w, h, paint, x = 0, y = 0, more) => S.pic(to, S.piece(name, around(w, h, more), paint), x, y);
 
     /* ---------- Behind ---------- */
-    const g0 = garland(), hung = g0 && getComputedStyle(g0).display !== 'none' && (() => { const [vx, vy, vw] = g0.getAttribute('viewBox').split(' ').map(Number), r = g0.getBoundingClientRect(), z = r.width / vw; return { x: r.left - vx * z, y: r.top - vy * z, z, bulb: +getComputedStyle(g0.querySelector('.bulb')).opacity, lines: [...g0.children].filter(e => e.matches('.string,.bulb')), poms: [...g0.children].filter(e => e.localName === 'g').map(e => { const [x, y] = e.getAttribute('transform').match(/-?[\d.]+/g).map(Number); return { e, x, y }; }) }; })();
-    S.back(g => {
-      P().scenery(g, W, H); if (hung) { g.save(); g.translate(hung.x, hung.y); P().art(hung.lines, hung.z, [], n => n.matches('.bulb') ? { a: hung.bulb } : null)?.paint(g); g.restore(); }
-    }, '', undefined, JSON.stringify(['play', document.body.dataset.scene, document.body.dataset.place, W, H, hung && [hung.x, hung.y, hung.z, hung.bulb]]));
-    const poms = (hung?.poms || []).map(({ e, x, y }, i) => { const z = hung.z, a = P().art([e], z), hold = S.group(root, hung.x + x * z, hung.y + (y - 9) * z); if (a) S.pic(hold, S.piece(`hang|${i}|${z.toFixed(4)}`, [a.box[0] - x * z, a.box[1] - (y - 9) * z, a.box[2], a.box[3]], g => { g.translate(-x * z, -(y - 9) * z); a.paint(g); })); return { hold, i }; });
-    let swing = null; const sway = () => { if (still0() || !poms.length) return; swing?.stop(); swing = run(2600, v => { for (const p of poms) p.hold.rotation = Math.sin((v * 2 - 1) * Math.PI / 2 + p.i * .7) * .07; }, { loop: true, back: true, idle: true, ease: 'sine' }); }; sway();
+    const hung = P().hung();
+    S.back(g => { P().scenery(g, W, H); hung?.paint(g); }, '', undefined, JSON.stringify(['play', document.body.dataset.scene, document.body.dataset.place, W, H, hung?.key]));
+    const garland = S.garland(root, hung);
 
     /* ---------- Companion, board ---------- */
     const cat = S.cat(root, at.cat.x, at.cat.y, at.cat.w, { i: m.cat, look: m.look, moods: ['idle', 'happy', 'love', 'laugh', 'shock', 'angry', 'nervous', 'yawn', 'sad'] }); let board = S.board(root, at.board.x, at.board.y, at.board.w, { n: m.size, letters: m.letters, gold: m.gold ?? -1, loose: true });
@@ -173,7 +170,7 @@ const Play = (() => {
       burst: S.burst, rocket: S.rocket, quake: far => shake(root, far),
       cannon(side, n) { S.toss(Array.from({ length: n }, () => { const a = side < 0 ? -1.35 + Math.random() * .65 : -2.44 + Math.random() * .64, v = 500 + Math.random() * 800; return { x: side < 0 ? -10 : W + 10, y: H * .85, vx: Math.cos(a) * v, vy: Math.sin(a) * v, size: 18 + Math.random() * 20, life: 1.6 + Math.random() * 1.4, g: 900, drag: 1.2, sway: 0, spin: Math.random() * 12 - 6, kind: ['pom', 'scrap', 'star'][Math.floor(Math.random() * 3)], color: Art.wools[Math.floor(Math.random() * Art.wools.length)] }; })); },
       // The garland feels what goes off in the room.
-      shiver() { if (still0() || !poms.length) return; swing?.stop(); run(1700, v => { for (const p of poms) p.hold.rotation = Math.sin(v * Math.PI * 7 + p.i) * .3 * (1 - v); }, { ease: 'line', done: sway }); },
+      shiver() { garland.shiver(); },
       used(cells) { board.used(cells); }, glow(on) { board.glow(on); }, deal() { board.deal(); },
       turn(letters, gold, from) { const was = board; board = S.board(root, at.board.x, at.board.y, at.board.w, { n: m.size, letters, gold: gold ?? -1, loose: true }); root.addChildAt(board.box, root.getChildIndex(was.box)); was.box.destroy({ children: true }); if (from) board.swing(from); S.draw(); },
       show() { document.body.classList.add('drawn', 'inked'); holder.className = ''; me.took = Math.round(performance.now() - t0); S.warm(() => { const works = []; for (let n = 4; n < 9; n++) fireworks(n, 0, 0, .6, 0, false, (...a) => works.push([a[5], a[6]])); S.ready({ works }); S.ready({ kinds: ['star'], colors: ['#ffdf5e', '#fff6c4'] }); }); },

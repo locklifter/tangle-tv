@@ -1,37 +1,30 @@
 /* The crowning, the podium, and what the big screen shows around them. */
 /* The crowning */
 [data-lights] #room::after{opacity:.82!important;transition:opacity .5s}
-#beams{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;animation:sheet .4s}
+
 @keyframes p-pool{from{opacity:0;scale:.4}}
-[data-lights=show] .step:not(.s1) .cat,[data-lights=show] .crowd.rest .cat{filter:none}
+
 /* Where the menu at the bottom shows, it is the way out */
 .tabbed #closet [data-act=closetdone],.tabbed .house .bar [data-go=home]{display:none}
 /* The podium: a rosette and the winner's name in wool colours. The steps are spools, further down */
-.podium .step .cat{margin-bottom:-1.15em}
+
 .medal{position:absolute;left:-.55em;top:-.75em;rotate:-9deg;width:3.3em;aspect-ratio:120/132;background:url(rosette.webp) calc(var(--k)*50%) 0/300% auto no-repeat;display:grid;place-items:center;font:400 1em/1 var(--round);z-index:2;padding-bottom:.3em}
-.podium .medal{color:#5a3208;-webkit-text-stroke:.14em #fffaf0;paint-order:stroke fill;font-size:1.15em}.podium .block{position:relative}
+
 .medal{text-indent:0}
-.wools{font-size:min(clamp(50px,8vw,150px),calc(150vw/var(--n)))!important;color:#fff;-webkit-text-stroke:0;line-height:1.02;filter:drop-shadow(0 .045em 0 var(--out)) drop-shadow(0 .07em .06em #0006);display:block}
-.wools span{display:inline-block;white-space:nowrap}.wools i{display:inline-block;font-style:normal;-webkit-text-stroke:.17em #fffaf0;paint-order:stroke fill;transform:rotate(calc((var(--i) - 2)*1deg));animation:woolin .6s calc(var(--i)*60ms) cubic-bezier(.3,1.7,.5,1) backwards,woolhop 3.6s calc(1.6s + var(--i)*90ms) infinite}
-.w0{color:#ee4f86}.w1{color:#e58a00}.w2{color:#12998a}.w3{color:#3f7fe6}.w4{color:#8f55e0}.wools i:nth-child(even){transform:rotate(3deg) translateY(.03em)}
+
+.w0{color:#ee4f86}.w1{color:#e58a00}.w2{color:#12998a}.w3{color:#3f7fe6}.w4{color:#8f55e0}
 @keyframes woolin{from{transform:translateY(-.8em) rotate(25deg) scale(.4);opacity:0}}@keyframes woolhop{0%,12%,to{translate:0 0}6%{translate:0 -.13em}}
-.stack .wools+.crownline{margin-top:.55em;color:#fffaf0;background:linear-gradient(#e2447a,#c62d63);border-radius:.4em;outline:2px dashed #ffd9e6;outline-offset:-6px;box-shadow:0 .25em 0 #8b1b42;position:relative}
-.wools+.crownline:before,.wools+.crownline:after{content:"";position:absolute;top:.6em;width:2.2em;height:100%;background:#a5214f;z-index:-1;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,35% 50%)}.wools+.crownline:before{right:calc(100% - .9em)}.wools+.crownline:after{left:calc(100% - .9em);scale:-1 1}
-.calm .wools i{animation:none}@media(prefers-reduced-motion:reduce){.wools i{animation:none}}
-.podium .step{flex:0 1 12em;min-width:0}.podium .step .cat{max-width:100%}
-.tv .wools{font-size:min(7vw,calc(146vw/var(--all)))!important}
-@media(min-width:761px){.tv.at-final .podium:not(.small){margin-top:1.2em}}
-@media(max-width:760px){.podium{gap:.35em}.medal{left:-.35em}.stack .wools+.crownline{font-size:1em;max-width:84vw}}
-@media(max-width:760px){.podium,.podium.small{width:min(calc(100vw - 30px),30em);font-size:min(3.2vw,16px);margin-top:1.2em}.podium .step{flex:1 1 0}}
-.stack .wools+.crownline{padding:.15em 1.3em;gap:.6em;line-height:1.2}.wools+.crownline .crownicon{width:auto;height:1.9em;max-width:3.6em;overflow:visible;filter:drop-shadow(0 .1em 0 #0004)}
-.stack .wools+.crownline{padding-block:.45em}.crownline b{text-wrap:balance}
+
+@media(max-width:760px){.medal{left:-.35em}}
+
+.crownline b{text-wrap:balance}
 @media(max-width:760px){.crownline b span{display:block}}
 /* A phone as the board: the button goes under the podium, and nothing is wider than the screen */
 @media(max-width:760px){
 .wrapup .stack{justify-items:center;text-align:center;width:100%}.wrapup .awards{text-align:left}
 .missedbox{width:100%;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center}.missedbox .board{width:min(70vw,320px)}
 .missedword{grid-template-columns:minmax(0,1fr);width:100%;margin-top:.7em}.missedword .means{width:auto}.missedword .chip{flex-wrap:nowrap}.missedword .chip b{font-size:min(1.5em,calc(62vw/var(--w,8)))}}
-@media(max-width:760px){.tv .ticket p{margin-inline:auto}.podium .step{max-width:13em}
+@media(max-width:760px){.tv .ticket p{margin-inline:auto}
 }
 /* A phone lying down as the board: the layout of the TV, at the size of a phone */
 
@@ -49,17 +42,9 @@
 .words .n7:not(.dupe,[aria-pressed=true]){background:linear-gradient(90deg,#ff9db2,#ffc878,#ffeb99,#8bdcb6,#85cff1,#bfa5f7);box-shadow:0 3px 0 #7a4fc0;color:#2a1c4d}
 .words :is(.n4,.n5,.n6,.n7):not([aria-pressed=true]) :is(em,i){color:inherit}.words .twice:not([aria-pressed=true]){outline:3px solid #ffd45c;outline-offset:-1px}
 /* The steps of the reveal and of the podium are spools: grey thread tinted in the player's colour between wooden rims, and a felt label (wool: spool.py) */
-.podium .step.step .block{position:relative;isolation:isolate;overflow:visible;display:grid;align-content:start;justify-items:center;border:0;border-radius:0;box-shadow:none;filter:none;background:none;min-height:0;padding:1.75em 0 0;color:var(--paperink)}
-.podium .step .block:after{content:"";position:absolute;z-index:-2;inset:.7em 8.5% 0;background:url(spool.webp) 50% 0/100% auto,color-mix(in oklab,var(--c),#fff 32%)}
-.podium .step .block:before{content:"";position:absolute;z-index:-1;background:url(rim.webp) 0 0/100% 100%}
-.plate .pts{display:grid;place-items:center;align-content:center;background:url(disc.webp) 0 0/100% 100%;position:relative}
-.plate .pts:before{content:"";position:absolute;inset:6.5%;border-radius:50%;border:.09rem dashed var(--c);border-width:max(1.5px,.07em)}
-.plate b{box-sizing:border-box;width:88%;margin-top:-.28em;display:grid;place-items:center;text-align:center;background:url(band.webp) 0 0/100% 100%;z-index:1}
+
 @keyframes wind{0%{opacity:0;transform:none}12%,80%{opacity:1}to{opacity:0;transform:translateY(calc(var(--b)*.95))}}
-.podium .step{--c:#f0915a;--k:2}.podium .step.s1{--c:#ffc02e;--k:0}.podium .step.s2{--c:#b9c4ea;--k:1}
-.podium .step.step .block{min-height:10.2em}.podium .step.s1 .block{min-height:12.2em}.podium .step.s2 .block{min-height:11.2em}
-.plate{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 .3em;width:100%;min-width:0}.plate .pts{order:-1;margin:0 20%;box-sizing:border-box;flex:none;width:5em;height:5em;font:400 1em/1 var(--round);color:#b8323f}.plate .sum{font-size:2.5em;line-height:.95;color:var(--paperink)}
-.plate b{font:400 min(1.6em,calc(13em/var(--l)))/1 var(--round);padding:.42em .2em .5em;overflow:visible;white-space:nowrap}.plate .wordn{font:400 1.05em/1.2 var(--round);color:#fff;-webkit-text-stroke:.22em #2a1c4d;paint-order:stroke fill;margin-top:.35em}
+
 /* The wardrobe keeps what is still to be won a secret, and what was won remembers why */
 .wearables :disabled .lock,body:not([data-scene=day]) .wearables :disabled .lock{filter:none}.wearables .won small:before{content:"✓ ";font-weight:900}.wearables small{text-wrap:balance}
 /* Something new was won: its padlock opens and shows what it hid */
@@ -96,3 +81,6 @@ body:not(.tvbox) .play .found{padding-top:58px;max-height:calc(100dvh - 12px);al
 #prize .kick{transition:opacity .3s}#prize.open .kick{opacity:0}
 @media(max-height:480px){#prize .rays{left:27%;top:50%}}
 #mixer #lag{font:700 14px/1.25 Nunito,sans-serif;color:var(--soft);margin:-4px 0 12px}#mixer #lag:empty{display:none}
+/* The end of a party is drawn (podium.js): its page keeps the real buttons, the places of the companions and what a screen reader tells. bare: it could not be drawn */
+.stand.stand{position:fixed;inset:0;display:block;max-width:none;margin:0;padding:0;overflow:hidden;contain:strict}.stand:not(.bare)>*{position:absolute;margin:0;padding:0;opacity:0;overflow:hidden;contain:strict;width:2px;height:2px;min-height:0;min-width:0}.stand .perch{pointer-events:none}.perch .cat{display:block;width:100%;height:100%}
+.stand.stand.bare{display:grid;place-content:center;justify-items:center;gap:12px;font-size:1.2em}main:has(.stand){padding-bottom:0}.at-final:has(.stand){min-height:10px}

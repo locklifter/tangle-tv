@@ -61,7 +61,7 @@ const Knit = (() => {
     return { box: [a, b, c - a, d - b], paint: g => { for (const s of all) { g.save(); if (s.fade < 1) g.globalAlpha = s.fade; for (const [c, d] of s.clips || []) { const b = g.getTransform(); g.transform(c.a, c.b, c.c, c.d, c.e, c.f); g.clip(new Path2D(d)); g.setTransform(b); } g.transform(s.m.a, s.m.b, s.m.c, s.m.d, s.m.e, s.m.f); s.draw(g, s.box); g.restore(); } } };
   }
   // Thread of a spool, w wide and h long, in a colour or one of the shop's.
-  const ROUND = [[0, '#1a0a3e99'], [.11, '#1a0a3e33'], [.24, '#1a0a3e00'], [.24, '#ffffff00'], [.33, '#ffffff44'], [.45, '#ffffff00'], [.45, '#1a0a3e00'], [.66, '#1a0a3e22'], [.91, '#1a0a3e88'], [.965, '#1a0a3e00'], [.965, '#ffd9a000'], [.98, '#ffd9a044'], [1, '#ffd9a044']], SKINS = ['', 'spool-stripe', 'spool-dots', 'spool-rainbow', 'spool-gold'];
+  const ROUND = [[0, '#1a0a3e99'], [.11, '#1a0a3e33'], [.24, '#1a0a3e00'], [.24, '#ffffff00'], [.33, '#ffffff44'], [.45, '#ffffff00'], [.45, '#1a0a3e00'], [.66, '#1a0a3e22'], [.91, '#1a0a3e88'], [.965, '#1a0a3e00'], [.965, '#ffd9a000'], [.98, '#ffd9a044'], [1, '#ffd9a044']], SKINS = ['', 'spool-stripe', 'spool-dots', 'spool-rainbow', 'spool-gold', 'spool-silver', 'spool-bronze'];
   function thread(g, w, h, c, skin = 0) {
     const all = (style, mode = 'source-over') => { g.globalCompositeOperation = mode; g.fillStyle = style; g.fillRect(0, 0, w, h); }, side = g.createLinearGradient(0, 0, w, 0); for (const [t, s] of ROUND) side.addColorStop(t, s);
     if (skin < 3) { all(`color-mix(in oklab, ${c}, #fff 20%)`); all(weave(g, 'spool', 0, 0, w), 'multiply'); } if (skin) all(weave(g, SKINS[skin], 0, 0, w)); all(side);
@@ -99,12 +99,14 @@ const Knit = (() => {
     const gl = app.renderer.gl, tex = app.renderer.texture, snap = v => Math.round(v * k) / k, keeps = name => !/^(panel|said|name|row|sign)/.test(name); app.canvas.className = 'knit'; app.canvas.setAttribute('aria-hidden', 'true'); ui.className = 'knitui'; holder.append(app.canvas, ui);
     let over = false, resting = false; app.canvas.addEventListener('webglcontextlost', () => { if (over) return; if (resting) S.end(); else lost?.(); });
 
-    /* Time: a list of movements and of things to do later. Nothing runs, and nothing is drawn, while nothing moves. */
-    let now = 0, was = 0, asked = 0, alarm = 0, dirty = true, moves = [], later = [], seen = null, turn = 0; // turn: one more each time the stage is cleared
+    /* Time: a list of movements and of things to do later. As many images as it takes (Jonathan, 2027-01-01): a TV gets all it can
+       show. A phone saves its battery: 60 a second while something really moves, 30 when things only move at rest (`idle`), none while nothing moves. */
+    const thrifty = !window.TANGLE_SERVER?.tv; let now = 0, was = 0, asked = 0, alarm = 0, dirty = true, moves = [], later = [], seen = null, turn = 0; // turn: one more each time the stage is cleared
     const wake = () => { if (over || resting || asked) return; clearTimeout(alarm); asked = requestAnimationFrame(tick); }, draw = () => { dirty = true; wake(); };
     const dozing = () => document.body.classList.contains('dozing'), eye = new MutationObserver(wake); eye.observe(document.body, { attributes: true, attributeFilter: ['class'] });
     function tick(t) {
-      asked = 0; if (over || resting) return; const mine = turn, gap = was ? t - was : 0, start = performance.now(); now += gap > 250 ? 16 : gap; was = t; const doze = dozing(); // after a pause, such as another app in front, it goes on from where it was
+      asked = 0; if (over || resting) return; if (thrifty && was && (t - was < 10 || !dirty && t - was < 30 && moves.every(m => m.idle || m.over) && !later.some(w => w.at <= now + t - was))) return wake();
+      const mine = turn, gap = was ? t - was : 0, start = performance.now(); now += gap > 250 ? 16 : gap; was = t; const doze = dozing(); // after a pause, such as another app in front, it goes on from where it was
       if (later.some(w => w.at <= now)) { const due = later.filter(w => w.at <= now); later = later.filter(w => w.at > now); for (const w of due) { w.f(); dirty = true; if (mine !== turn) return wake(); } }
       let busy = false; for (const m of moves) { if (m.over) continue; if (m.idle && doze) { m.at += gap; continue; } busy = true; let v = (now - m.at) / m.ms; if (v < 0) continue; if (m.loop) { v %= m.back ? 2 : 1; if (v > 1) v = 2 - v; } else if (v >= 1) { v = 1; m.over = true; } m.f(m.ease(v)); dirty = true; if (m.over) m.done?.(); if (over) return; if (mine !== turn) return wake(); }
       if (moves.some(m => m.over)) moves = moves.filter(m => !m.over);
@@ -141,7 +143,7 @@ const Knit = (() => {
 
     /* The place things are put in: the drawing and, over it, the page's own buttons. */
     let warming = null, ahead = 0, root = null, rear = null, rears = new Map(), off = []; const slowly = new Set(), walls = new Map(), wallStore = { pages: [], pieces: new Map() }; // walls: pictures behind that come back, the last used at the end
-    function clear() { turn++; warming = null; slowly.clear(); wallStore.pages = wallStore.pages.filter(s => { if ([...walls.values()].includes(s)) return true; s.unload(); s.destroy(); return false; }); /* those left half done */ for (const f of off) f(); off = []; moves = []; later = []; ui.replaceChildren(); root?.box.destroy({ children: true }); rears.forEach(r => r.destroy()); rears.clear(); rear = null; for (const [key, s] of walls) { if (walls.size <= 5) break; walls.delete(key); wallStore.pages.splice(wallStore.pages.indexOf(s), 1); s.unload(); s.destroy(); } empty(brief); brief = store(); if (kept.pages.reduce((n, p) => n + p.pixelWidth * p.pixelHeight, 0) > 10 * SIZE * SIZE) { age++; empty(kept); kept = store(); puffs = null; } root = S.root = { box: new P.Container(), ui }; app.stage.addChild(root.box); draw(); }
+    function clear() { turn++; warming = null; slowly.clear(); wallStore.pages = wallStore.pages.filter(s => { if ([...walls.values()].includes(s)) return true; s.unload(); s.destroy(); return false; }); /* those left half done */ for (const f of off) f(); off = []; moves = []; later = []; ui.replaceChildren(); root?.box.destroy({ children: true }); rears.forEach(r => r.destroy()); rears.clear(); rear = null; for (const [key, s] of walls) { if (walls.size <= 7) break; walls.delete(key); wallStore.pages.splice(wallStore.pages.indexOf(s), 1); s.unload(); s.destroy(); } empty(brief); brief = store(); if (kept.pages.reduce((n, p) => n + p.pixelWidth * p.pixelHeight, 0) > 10 * SIZE * SIZE) { age++; empty(kept); kept = store(); puffs = null; } root = S.root = { box: new P.Container(), ui }; app.stage.addChild(root.box); draw(); }
     // What does not move, painted once behind everything. A screen that changes paints several, each under its name, and turns to them later.
     const sheetOn = (s, y0 = 0, y1 = H, glsl = COPY) => new P.Mesh({ geometry: new P.MeshGeometry({ positions: new Float32Array([0, y0, W, y0, W, y1, 0, y1]), uvs: new Float32Array([0, y0 / H, 1, y0 / H, 1, y1 / H, 0, y1 / H]), indices: new Uint32Array([0, 1, 2, 0, 2, 3]) }), shader: P.Shader.from({ gl: glsl, resources: { uTexture: s, mixing: { uMix: { value: 1, type: 'f32' } } } }) });
     function back(paints, name = '', by = undefined, same = '') { // by: a way of painting, from Knit.next. same: the picture is kept under this key and not painted again
@@ -217,9 +219,9 @@ const Knit = (() => {
     }
     const write2 = (g, l, f) => { g.font = f; g.textBaseline = 'alphabetic'; const m = g.measureText('Hx'); g.fillStyle = '#fff'; g.fillText(l, 0, (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2); };
     // A thread that runs along a way, its end catching up with its head. way(0 to 1) gives [x, y].
-    function strand(parent, name, color, way, ms = 620) {
+    function strand(parent, name, color, way, ms = 620, { ease = 'soft', met = .55 } = {}) { // met: when its head gets there
       if (calm.matches) return; const t = piece('strand|' + name, [0, -7, 24, 14], g => { g.lineCap = 'butt'; for (const [c, w] of [['#1a0a3e66', 9], [color, 6], ['#ffffff70', 2]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(0, 0); g.lineTo(24, 0); g.stroke(); } }), N = 22, points = Array.from({ length: N }, () => { const [x, y] = way(0); return { x, y }; }), rope = new P.MeshRope({ texture: t, points, textureScale: 0 }); rope.visible = false; parent.addChild(rope);
-      run(ms, v => { rope.visible = true; const head = Math.min(1, v / .55), tail = Math.max(0, (v - .55) / .45); points.forEach((p, i) => { [p.x, p.y] = way(tail + (head - tail) * i / (N - 1)); }); }, { ease: 'soft', done: () => rope.destroy() });
+      run(ms, v => { rope.visible = true; const head = Math.min(1, v / met), tail = Math.max(0, (v - met) / (1 - met)); points.forEach((p, i) => { [p.x, p.y] = way(tail + (head - tail) * i / (N - 1)); }); }, { ease, done: () => rope.destroy() });
     }
 
     /* ---------- Companions ---------- */
@@ -231,9 +233,9 @@ const Knit = (() => {
       const run = (ms, f, o = {}) => { const go = stageRun(ms, v => { if (all.destroyed) go?.stop(); else f(v); }, { ...o, done: o.done && (() => { if (!all.destroyed) o.done(); }) }); return go; }; // it may leave before its movements end
       const all = group(parent, snap(x), snap(y)), hold = (to, px, py, qx, qy) => group(to, (px - qx) * u, (py - qy) * u); put(all, part('ground', [kid(top, 'ground')], 60, 138)); const jump = group(all), body = hold(jump, 60, 134, 60, 138);
       put(body, part('back', parts.slice(0, t), 60, 134)); const wag = hold(body, 84, 130, 60, 134); put(wag, part('tail', [tail], 84, 130)); put(body, part('body', parts.slice(t + 1, h), 60, 134)); const nod = hold(body, 60, 96, 60, 134); put(nod, part('head', heads.slice(0, first), 60, 96));
-      const look1 = hold(nod, 60, 66, 60, 96), eyes = pic(look1, P.Texture.EMPTY), rest = pic(look1, P.Texture.EMPTY); put(nod, part('over', heads.slice(last + 1), 60, 96)); const crown = kid(bob, 'hat'); if (crown) put(nod, part('crown', [crown], 60, 96, ['twinkle', 'halo']));
+      const look1 = hold(nod, 60, 66, 60, 96), eyes = pic(look1, P.Texture.EMPTY), rest = pic(look1, P.Texture.EMPTY); put(nod, part('over', heads.slice(last + 1), 60, 96)); const crown = kid(bob, 'hat'); const worn = crown ? put(nod, part('crown', [crown], 60, 96, ['twinkle', 'halo'])) : null;
       const hands = paws && !calm.matches ? [...kid(bob, 'paws').children].map((n, j) => { const a = art([...n.children], u), t = a && piece(`paw|${i}|${w}|${j}`, a.box, a.paint), o = t && pic(body, t); if (o) o.visible = false; return o; }) : []; let clapping = null;
-      const me = { box: all, i, mood: '', jump }; let calmTo = null;
+      const me = { box: all, i, w, mood: '', jump, worn, crown: wins => put(nod, part('crown' + wins, [...read(Art.hat(wins)).children], 60, 96, ['twinkle', 'halo'])) }; let calmTo = null; // crown: one more, over what it wears
       me.clap = ms => { clapping?.stop(); clapping = run(170, v => hands.forEach((o, j) => { const s = j ? -1 : 1; o.visible = true; o.position.set((60 - s * (22 - 13 * v) - 60) * u, (104 - 7 * v - 134) * u); o.rotation = s * (16 + 8 * v) * Math.PI / 180; }), { loop: true, back: true, ease: 'in' }); after(ms, () => { clapping.stop(); if (!all.destroyed) for (const o of hands) o.visible = false; draw(); }); };
       me.jolt = (far = 5) => run(520, v => { jump.x = Math.sin(v * TAU * 2.5) * far * u * (1 - v); }, { ease: 'line', done: () => { jump.x = 0; } });
       const eye = [look1.x, look1.y]; let gone = ''; me.gaze = (a, b) => { const key = a.toFixed(1) + b.toFixed(1); if (key === gone || calm.matches) return; gone = key; to(look1, { x: eye[0] + a * 2.6 * u, y: eye[1] + b * 1.8 * u }, 140); }; // looks that way: a, b from -1 to 1
@@ -247,6 +249,13 @@ const Knit = (() => {
       }
       me.feel(mood); return me;
     }
+
+    /* ---------- A winner's name ---------- */
+    // One big letter of wool: { text, f, ink }, in the colour it is given; then how the letters come in and hop, each from its `home`: [y, turn].
+    const wool = (l, i, font) => { const f = `400 ${l.f}px ${font}`, w = measure(l.text, f) + l.f * .5; return piece(`w|${l.text}|${i % 5}|${l.f}`, [-w / 2, -l.f * .75, w, l.f * 1.65], g => { const out = css('--out') || '#2a1c4d'; g.font = f; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.lineJoin = 'round'; const m = g.measureText('Hx'), y = (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2; g.lineWidth = .17 * l.f; for (const [dy, c, b] of [[.11, '#0006', .06], [.045, out, 0]]) { g.save(); g.shadowColor = c; g.shadowOffsetY = dy * l.f * k; g.shadowBlur = b * l.f * k; g.strokeStyle = '#fffaf0'; g.strokeText(l.text, 0, y); g.restore(); } g.strokeStyle = '#fffaf0'; g.strokeText(l.text, 0, y); g.fillStyle = l.ink; g.fillText(l.text, 0, y); }); };
+    const spell = letters => letters.forEach((o, i) => { const [y, turn] = o.home; if (calm.matches) return; o.alpha = 0; stageRun(600, v => { o.alpha = Math.min(1, v * 2); const q = 1 - v; o.y = y - .8 * o.height * q * .6; o.rotation = turn + .44 * q; o.scale.set(1 - .6 * q); }, { ease: 'bounce', wait: i * 60, done: () => stageRun(3600, v => { const q = v < .12 ? Math.sin(v / .12 * Math.PI) : 0; o.y = y - q * .13 * o.height * .6; }, { loop: true, idle: true, ease: 'line', wait: 1000 + i * 30 }) }); });
+    // The pink ribbon under a winner's name: its two ends are folded behind it. r: { text, em, w, h, paint, sign }, sign being a small picture on it.
+    function ribbon(r) { const e = r.em, t = 1.9 * e, f = .8 * e, d = .42 * e, w = r.w, h = r.h, X = -w / 2, Y = -h / 2; return piece('ribbon|' + r.text + e.toFixed(1), [X - t - 4, Y - 1.2 * e, w + 2 * t + 8, h + 2.6 * e], g => { for (const s of [1, -1]) { g.save(); g.scale(s, 1); g.beginPath(); g.moveTo(X - t, Y + d); g.lineTo(X + f, Y + d); g.lineTo(X + f, Y + h + d); g.lineTo(X - t, Y + h + d); g.lineTo(X - t + .8 * e, Y + d + h / 2); g.closePath(); g.fillStyle = '#b0265a'; g.fill(); g.beginPath(); g.moveTo(X, Y + h); g.lineTo(X + f, Y + h); g.lineTo(X + f, Y + h + d); g.closePath(); g.fillStyle = '#64102f'; g.fill(); g.restore(); } shadow(g, '#3a0a2055', .12 * e, .3 * e, () => felt(g, X, Y, w, h, .35 * e, '#d9356f', 0)); felt(g, X, Y, w, h, .35 * e, '#d9356f', 200); g.fillStyle = '#ff8db4'; g.fillRect(X + .3 * e, Y, w - .6 * e, .1 * e); g.fillStyle = '#a5214f'; g.fillRect(X + .3 * e, Y + h - .14 * e, w - .6 * e, .14 * e); seam(g, X, Y, w, h, .35 * e, '#ffd9e6', 2, .3 * e); r.paint(g); if (r.sign) { g.save(); r.sign(g); g.restore(); } }); }
 
     /* ---------- Spools ---------- */
     // Sizes in em, as in the styles: 9.5 wide, its foot on y. set(h): how full it is, from 0 to 1; that adds up to `range`.
@@ -329,6 +338,7 @@ const Knit = (() => {
     }
     const bit = (x, y, a, v, o) => ({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, size: rnd(14, 30), g: 900, drag: 1.2, sway: 0, spin: rnd(-6, 6), life: rnd(.7, 1.3), ...o });
     const burst = (x, y, n = 14, colors = Art.wools, kinds = ['pom', 'scrap'], power = 1) => toss(Array.from({ length: n }, () => bit(x, y, rnd(0, TAU), rnd(120, 520) * power, { kind: any(kinds), color: any(colors) })));
+    const cannon = (side, n = 50) => toss(Array.from({ length: n }, () => bit(side < 0 ? -10 : W + 10, H * .85, side < 0 ? rnd(-1.35, -.7) : rnd(-2.44, -1.8), rnd(500, 1300), { kind: any(['pom', 'scrap', 'star']), color: any(Art.wools), life: rnd(1.6, 3), size: rnd(18, 38) })));
     const confetti = (n = 140) => toss(Array.from({ length: n }, () => bit(rnd(0, W), rnd(-H * .7, -20), 1.57, rnd(40, 160), { kind: any(['pom', 'scrap', 'scrap', 'star']), color: any(Art.wools), g: 130, drag: .5, sway: 50, life: rnd(4, 7), size: rnd(18, 36) })));
     // A firework: up from x, y on its thread, then a ring that opens at a, b to a radius of r. The same as Fx.rocket. One that has started always finishes.
     function rocket(x, y, a, b, r, color, color2, wait = 0, at = root.box) {
@@ -343,7 +353,14 @@ const Knit = (() => {
     // A list longer than the screen. The page scrolls it, with its own feel; the drawing follows. Rows out of sight are not drawn.
     function scroller(at, x, y, w, h, long) { const el = lay(document.createElement('div'), x, y, w, h), inner = document.createElement('div'), box = group(at.box, x, y), rows = []; el.className = 'scroller'; inner.style.cssText = `position:relative;height:${long}px`; el.append(inner); at.ui.append(el); const see = () => { const s = el.scrollTop; box.y = snap(y - s); for (const [o, a, b] of rows) o.visible = b > s - y - 40 && a < s + H - y + 40; draw(); }; on(el, 'scroll', see, { passive: true }); return { box, ui: inner, el, row(a, b) { const o = group(box); rows.push([o, a, b]); o.visible = b > 0 && a < h + 40; return { box: o, ui: inner }; } }; }
 
-    const S = { W, H, k, root: null, gl, app, ui, to, run, after, draw, clear, back, warm, aside, cover, piece, raw, pic, face, group, type, strand, turnTo, button, panel, sewn, cat, spool, board, burst, confetti, toss, ready, rocket, zone, scroller, snap, watch: f => { seen = f; }, sheets: () => kept.pages.length + brief.pages.length + walls.size, painted: () => painted - ahead, dots: () => [kept, brief, wallStore].flatMap(s => s.pages).reduce((n, p) => n + p.pixelWidth * p.pixelHeight, 0), get now() { return now; }, lost: () => gl.isContextLost(),
+    // The garland of the room: its pompoms, each on its own hook, over the thread that the picture behind already shows (paint.hung).
+    function garland(box, hung) {
+      const poms = (hung?.poms || []).map(({ e, x, y }, i) => { const z = hung.z, a = paint.art([e], z), hold = group(box, hung.x + x * z, hung.y + (y - 9) * z); if (a) pic(hold, piece(`hang|${i}|${z.toFixed(4)}`, [a.box[0] - x * z, a.box[1] - (y - 9) * z, a.box[2], a.box[3]], g => { g.translate(-x * z, -(y - 9) * z); a.paint(g); })); return { hold, i }; }), rest = () => Fx.still.matches || !poms.length;
+      let swing = null; const sway = () => { if (rest()) return; swing?.stop(); swing = run(2600, v => { for (const p of poms) p.hold.rotation = Math.sin((v * 2 - 1) * Math.PI / 2 + p.i * .7) * .07; }, { loop: true, back: true, idle: true, ease: 'sine' }); }; sway();
+      return { shiver() { if (rest()) return; swing?.stop(); run(1700, v => { for (const p of poms) p.hold.rotation = Math.sin(v * Math.PI * 7 + p.i) * .3 * (1 - v); }, { ease: 'line', done: sway }); },
+        light(v) { const c = ['6c', '60', '92'].reduce((n, h) => n * 256 + Math.round(parseInt(h, 16) + (255 - parseInt(h, 16)) * v), 0); for (const p of poms) for (const o of p.hold.children) o.tint = c; draw(); } }; // 1: as always, 0: the room is dark
+    }
+    const S = { garland, W, H, k, root: null, gl, app, ui, to, run, after, draw, clear, back, warm, aside, cover, piece, raw, pic, face, group, type, strand, wool, spell, ribbon, turnTo, button, panel, sewn, cat, spool, board, burst, confetti, cannon, toss, ready, rocket, zone, scroller, snap, watch: f => { seen = f; }, sheets: () => kept.pages.length + brief.pages.length + walls.size, painted: () => painted - ahead, dots: () => [kept, brief, wallStore].flatMap(s => s.pages).reduce((n, p) => n + p.pixelWidth * p.pixelHeight, 0), get now() { return now; }, lost: () => gl.isContextLost(),
       // Closed, it keeps its pieces for the next screen; end: for good.
       close() { if (over || resting) return; clear(); resting = true; cancelAnimationFrame(asked); asked = 0; clearTimeout(alarm); eye.disconnect(); seen = null; app.canvas.remove(); ui.remove(); if (spare || S.lost()) S.end(); else spare = S; },
       again(box, gone) { holder = box; lost = gone; resting = false; was = 0; eye.observe(document.body, { attributes: true, attributeFilter: ['class'] }); holder.append(app.canvas, ui); app.renderer.background.color = css('--halo') || '#e4f2e2'; clear(); return S; },
@@ -364,17 +381,23 @@ const Knit = (() => {
     shadow(g, '#1b0f4466', .3 * size, .4 * size, () => { shape(g, 0, 0, w, h, r); g.fillStyle = '#c9a876'; g.fill(); }); shape(g, 0, .14 * size, w, h, r); g.fillStyle = '#c9a876'; g.fill(); felt(g, 0, 0, w, h, r, '#fff4dc', 220); seam(g, 0, 0, w, h, r, '#e0527f', 2.5, 4.5); write(g, text, w / 2, h / 2 - .05 * size, f, day() ? '#1d434d' : '#46308f'); g.restore(); return [w, h];
   }
   // The place behind the game as it stands now, with what lives in it, from the page itself. places(): the pictures it takes.
-  const lays = () => { const now = document.body.dataset.scene; return [...document.querySelectorAll('#room > .lay')].filter(e => e.classList.contains(now)); }, living = () => [...document.querySelectorAll(`#room > .alive > .lay.${document.body.dataset.scene} img`)], fileOf = e => getComputedStyle(e).backgroundImage.match(/([\w-]+)\.webp/)?.[1];
-  const sceneryFiles = () => [...lays().map(fileOf), ...living().map(e => e.getAttribute('src').slice(0, -5)), ...sheetsIn(document.querySelector('#room > .sky')?.innerHTML || '')].filter(Boolean);
-  function scenery(g, W, H) {
-    const now = document.body.dataset.scene; for (const e of lays()) { const p = im(fileOf(e)), z = Math.max(W / p.naturalWidth, H / p.naturalHeight); g.drawImage(p, (W - p.naturalWidth * z) / 2, H - p.naturalHeight * z, p.naturalWidth * z, p.naturalHeight * z); }
-    for (const e of living()) { const r = e.getBoundingClientRect(), o = +getComputedStyle(e).opacity; if (r.width && o) { g.globalAlpha = o; g.drawImage(im(e.getAttribute('src').slice(0, -5)), r.left, r.top + H - innerHeight, r.width, r.height); } } g.globalAlpha = 1;
+  const lays = (now = document.body.dataset.scene) => { return [...document.querySelectorAll('#room > .lay')].filter(e => e.classList.contains(now)); }, living = (now = document.body.dataset.scene) => [...document.querySelectorAll(`#room > .alive > .lay.${now} img`)], fileOf = e => getComputedStyle(e).backgroundImage.match(/([\w-]+)\.webp/)?.[1];
+  const sceneryFiles = now => [...lays(now).map(fileOf), ...living(now).map(e => e.getAttribute('src').slice(0, -5)), ...['sky', 'garland'].flatMap(n => sheetsIn(document.querySelector('#room > .' + n)?.innerHTML || ''))].filter(Boolean);
+  // The thread of the garland and its lamps, where the room has them. lit: the lamps are on.
+  function hung(lit) {
+    const g0 = document.querySelector('#room > .garland'); if (!g0 || getComputedStyle(g0).display === 'none') return null;
+    const [vx, vy, vw] = g0.getAttribute('viewBox').split(' ').map(Number), r = g0.getBoundingClientRect(), z = r.width / vw, x = r.left - vx * z, y = r.top - vy * z, bulb = lit ?? +getComputedStyle(g0.querySelector('.bulb')).opacity, all = [...g0.children], lines = all.filter(e => e.matches('.string,.bulb'));
+    return { x, y, z, key: [x, y, z, bulb], poms: all.filter(e => e.localName === 'g').map(e => { const [x, y] = e.getAttribute('transform').match(/-?[\d.]+/g).map(Number); return { e, x, y }; }), paint(g) { g.save(); g.translate(x, y); paint.art(lines, z, [], n => n.matches('.bulb') ? { a: bulb } : null)?.paint(g); g.restore(); } };
+  }
+  function scenery(g, W, H, now = document.body.dataset.scene) { // now: another light than the one that is on
+    for (const e of lays(now)) { const p = im(fileOf(e)), z = Math.max(W / p.naturalWidth, H / p.naturalHeight); g.drawImage(p, (W - p.naturalWidth * z) / 2, H - p.naturalHeight * z, p.naturalWidth * z, p.naturalHeight * z); }
+    for (const e of living(now)) { const r = e.getBoundingClientRect(), o = +getComputedStyle(e).opacity; if (r.width && o) { g.globalAlpha = o; g.drawImage(im(e.getAttribute('src').slice(0, -5)), r.left, r.top + H - innerHeight, r.width, r.height); } } g.globalAlpha = 1;
     const sky = document.querySelector('#room > .sky'); if (!sky) return; const [, , vw, vh] = sky.getAttribute('viewBox').split(' ').map(Number), z = Math.max(W / vw, H / vh);
     g.save(); g.translate((W - vw * z) / 2, H - vh * z); art([...sky.children], z, ['twinkle'], n => { const c = n.classList; if (c.contains('lay')) return c.contains(now) ? null : false; const s = getComputedStyle(n); if (c.contains('snowhill')) return { fill: s.fill, a: +s.opacity }; if (c.contains('firlights')) return now === 'day' ? false : { a: 1 }; if (c.contains('cloud') || c.contains('fall') || c.contains('flutter')) return s.transform === 'none' ? null : { m: new DOMMatrix(s.transform) }; return null; })?.paint(g); g.restore();
   }
   // The room, as it stands behind every screen.
   const room = (g, W, H) => { const p = im(room.file(W, H)), z = Math.max(W / p.naturalWidth, H / p.naturalHeight), w = p.naturalWidth * z, h = p.naturalHeight * z; g.drawImage(p, (W - w) / 2, H - h, w, h); if (!day()) { g.fillStyle = '#170d3366'; g.fillRect(0, 0, W, H); } };
   room.file = (W, H) => `room-${day() ? 'day' : 'night'}-${H > W ? 'tall' : 'wide'}`;
-  return { get age() { return age; }, spent, chosen, next, open, load, need, have: names => names.every(n => pictures.get(n)?.im.naturalWidth), sheetsIn, paint: { ...paint, card, title, room, scenery, sceneryFiles }, css, day, hex };
+  return { get age() { return age; }, spent, chosen, next, open, load, need, have: names => names.every(n => pictures.get(n)?.im.naturalWidth), sheetsIn, paint: { ...paint, card, title, room, scenery, sceneryFiles, hung }, css, day, hex };
 })();
 window.Knit = Knit;

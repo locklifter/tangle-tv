@@ -92,7 +92,7 @@ function openMixer() { paintPlace(); $('#quit').hidden = Net.tv || !busyNow(); $
 function closeMixer() { $('#mixer').hidden = true; $('#sound').setAttribute('aria-expanded', false); $('#sound').focus({ preventScroll: true }); }
 // Give a cat a mood for a moment, with a hop.
 function mood(cat, m, ms = 1500, hop = true) {
-  if (!cat) return; if (cat.closest('.play')) return pen?.feel(m, ms, hop); // drawn: play.js
+  if (!cat) return; if (cat.closest('.perch')) return show?.draw?.feel?.(cat.parentNode.dataset.pid, m, ms); if (cat.closest('.play')) return pen?.feel(m, ms, hop); // drawn: play.js
   cat.dataset.rest ||= cat.dataset.mood; cat.dataset.mood = m;
   clearTimeout(cat.timer); cat.timer = setTimeout(() => { cat.dataset.mood = cat.dataset.rest; }, ms);
   if (hop) Fx.anim(cat, m === 'angry' || m === 'shock' ? [0, -5, 5, -4, 4, 0].map(x => ({ transform: `translateX(${x}%)` }))
