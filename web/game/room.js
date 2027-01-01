@@ -40,23 +40,26 @@ function paintLight() {
   document.querySelectorAll('#mixer [data-light]').forEach(b => b.setAttribute('aria-pressed', b.dataset.light === light));
 }
 setInterval(() => { if (light === 'auto' && document.body.dataset.scene !== lightOf(document.body.dataset.stage)) paintLight(); }, 60000);
-// A wool curtain closes and opens between two big moments. The new screen is drawn at once, behind it: what was there
-// stays in sight as a copy until the two halves meet. Turning the pages of a menu needs no curtain.
+// A wool curtain closes and opens between two big moments. Turning the pages of a menu needs no curtain.
 const pages = ['', 'home', 'solo', 'daily', 'join', 'find', 'family', 'stats', 'shop', 'journey', 'lost'];
 let sceneOf = '', drapes = null;
-function curtain() {
-  drapes?.end(); if (Fx.still.matches || document.hidden || document.body.classList.contains('calm') || !app.firstElementChild) return;
-  const box = document.createElement('div'), old = app.cloneNode(true), at = app.getBoundingClientRect(), cut = (el, x) => el.animate([{ transform: `translateX(${x}%)` }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.4,0,.7,1)', fill: 'both' });
-  box.id = 'drapes'; box.setAttribute('aria-hidden', 'true'); box.inert = true; old.removeAttribute('id'); old.className = 'before'; old.querySelectorAll('[id]').forEach(e => e.removeAttribute('id'));
-  Object.assign(old.style, { left: at.left + 'px', top: at.top + 'px', width: at.width + 'px', height: at.height + 'px' }); box.append(old); box.insertAdjacentHTML('beforeend', '<i class="half"></i><i class="half r"></i>'); document.body.append(box);
-  let met; const [l, r] = box.querySelectorAll('.half'), mine = drapes = { shut: new Promise(ok => { met = ok; }), until: null, end() { met(); clearTimeout(mine.t); box.remove(); app.classList.remove('behind'); if (drapes === mine) drapes = null; } };
-  app.classList.add('behind'); cut(l, -104); cut(r, -104); Sound.play('swish');
-  mine.t = setTimeout(async () => {
-    old.remove(); app.classList.remove('behind'); met(); await mine.until; if (drapes !== mine) return;
-    for (const [el, x] of [[l, -104], [r, -104]]) el.animate([{ transform: 'none' }, { transform: `translateX(${x}%)` }], { duration: 420, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'both' });
-    mine.t = setTimeout(mine.end, 430);
-  }, 340);
+const needsCurtain = (name, to) => document.body.dataset.stage && document.body.dataset.stage !== name && to !== 'finale' && !document.body.dataset.lights && !(pages.includes(to) && pages.includes(sceneOf)) && !(Fx.still.matches || document.hidden || document.body.classList.contains('calm') || !app.firstElementChild);
+// behind: what to do once the two halves have met. Nothing else is done while they move: making a screen takes a TV up to a second, during which nothing moves.
+function curtain(name, behind) {
+  drapes?.end(); const box = document.createElement('div'), slide = (from, to, ms, easing) => box.querySelectorAll('.half').forEach(el => el.animate([{ transform: from }, { transform: to }], { duration: ms, easing, fill: 'both' })), away = 'translateX(-104%)', none = 'none';
+  box.id = 'drapes'; box.className = lightOf(name); box.setAttribute('aria-hidden', 'true'); box.innerHTML = '<i class="half"></i><i class="half r"></i>'; document.body.append(box); app.inert = true;
+  let met; const mine = drapes = { shut: new Promise(ok => { met = ok; }), closing: true, until: null, end() { app.inert = false; mine.closing = false; met(); clearTimeout(mine.t); box.remove(); if (drapes === mine) drapes = null; } }, frames = (n, f) => requestAnimationFrame(() => n > 1 ? frames(n - 1, f) : f());
+  let closed, opened, begun; const shut = async () => {
+    const shutting = closed(), t0 = performance.now(); mine.closing = false; app.inert = false; met(); try { behind(); } catch (e) { mine.end(); throw e; } await mine.until; await new Promise(ok => { frames(3, ok); setTimeout(ok, 1500); }); if (drapes !== mine) return;
+    const made = Math.round(performance.now() - t0); opened = smooth(); slide(none, away, 420, 'cubic-bezier(.5,0,.3,1)');
+    mine.t = setTimeout(() => { mine.end(); if (Store.saves) fetch(`health?fps=curtain_shut-${shutting}_made-${made}_open-${opened()}_${innerWidth}x${innerHeight}x${devicePixelRatio}`).catch(() => {}); }, 430);
+  }, start = () => { if (begun || drapes !== mine) return; begun = true; closed = smooth(); slide(away, none, 300, 'cubic-bezier(.4,0,.7,1)'); Sound.play('swish'); clearTimeout(mine.t); mine.t = setTimeout(shut, 320); };
+  frames(3, start); mine.t = setTimeout(start, 200); // the cloth is painted out of sight before it moves
 }
+// The longest time without a picture, until it is asked for.
+function smooth() { let was = performance.now(), worst = 0, on = true; const f = t => { worst = Math.max(worst, t - was); was = t; if (on) requestAnimationFrame(f); }; requestAnimationFrame(f); return () => { on = false; return Math.round(Math.max(worst, performance.now() - was)); }; }
+// A screen that can be painted at any moment asks here first. True: the curtain is closing, and paint will be called behind it.
+function veiled(name, to, paint) { if (drapes?.closing) return true; if (drapes || !needsCurtain(name, to)) return false; curtain(name, paint); return true; }
 // A drawn screen takes a moment to get ready. Until then the curtain stays closed or, without one, what was there stays in sight.
 function holdScreen(ready) {
   if (drapes) { drapes.until = ready.catch(() => {}); return; } if (!app.firstElementChild) return;
@@ -67,7 +70,7 @@ function sides(on) {
   let box = $('#sides'); if (on && !box) { box = document.createElement('div'); box.id = 'sides'; box.setAttribute('aria-hidden', 'true'); box.innerHTML = '<i></i><i class="r"></i><u></u>'; app.before(box); }
   if (box && !on && !box.className) { box.className = 'open'; setTimeout(() => box.remove(), 800); if (view === 'host') Sound.play('swish'); }
 }
-function scene(name, song) { if (view !== 'host' || name !== 'night') sides(false); if (document.body.dataset.stage && document.body.dataset.stage !== name && view !== 'finale' && !document.body.dataset.lights && !(pages.includes(view) && pages.includes(sceneOf))) curtain(); if (name !== 'party' && view !== 'finale') lights(''); sceneOf = view; if (name !== 'day' && !$('#closet').hidden) { $('#closet').hidden = true; document.body.classList.remove('dressing'); } document.body.dataset.stage = name; document.body.dataset.scene = lightOf(name); document.body.classList.toggle('hosting', !!party?.h && view === 'host'); if (name !== 'night') cast.stop(); Sound.music(party && !party.h ? null : song); }
+function scene(name, song) { if (view !== 'host' || name !== 'night') sides(false); if (drapes?.closing) drapes.end(); if (name !== 'party' && view !== 'finale') lights(''); sceneOf = view; if (name !== 'day' && !$('#closet').hidden) { $('#closet').hidden = true; document.body.classList.remove('dressing'); } document.body.dataset.stage = name; document.body.dataset.scene = lightOf(name); document.body.classList.toggle('hosting', !!party?.h && view === 'host'); if (name !== 'night') cast.stop(); Sound.music(party && !party.h ? null : song); }
 const paintSound = () => {
   // The page of examples of the drawn pieces (pieces.js), never offered in a party or a round.
   const test = $('#mixer [data-act=pieces]') || $('#mixer [data-act=mixed]').insertAdjacentElement('beforebegin', Object.assign(document.createElement('button'), { className: 'btn line' })); test.dataset.act = 'pieces'; test.textContent = T('New look of the pieces'); test.hidden = !!party || busyNow();
@@ -108,6 +111,4 @@ function showMe(d = 0) {
 function nextMe(d) { const list = myChoice(); chooseMe(list[(Math.max(0, list.indexOf(me.cat)) + d + list.length) % list.length], d); }
 function chooseMe(i, d = 0) { me.cat = i; Local.set('me', me); app.querySelectorAll('[data-cat]').forEach(x => x.setAttribute('aria-pressed', +x.dataset.cat === i)); if ($('.scat')) $('.scat').innerHTML = Art.cat(i, 'happy', 0, me.look); showMe(d); Sound.play('join', i); }
 const pickCat = () => `<div class="field">${T('Your companion')}<div class="catpick">${myChoice().map(i => [Art.cats[i], i]).map(([c, i]) => `<button type="button" data-cat="${i}" aria-label="${T(c.name)}" aria-pressed="${i === me.cat}" style="--c:${c.scarf}">${Art.head(i, 'idle')}</button>`).join('')}</div></div>`;
-// A letter with an accent is a little lower and flatter, so that the accent stays on its tile (`letter` in knit.js does the same).
-const lowered = l => l !== 'Ç' && l.normalize('NFD').length > l.length ? `<s>${esc(l)}</s>` : esc(l);
-const pop = (html, cls = '', gold = []) => `<span class="chip ${cls} ${cls === 'lost' ? '' : tone([...html].length)}">${[...html].map((l, i) => `<b ${gold.includes(i) ? 'class="leaf"' : ''} style="--i:${i}">${lowered(l)}</b>`).join('')}</span>`;
+const pop = (html, cls = '', gold = []) => `<span class="chip ${cls} ${cls === 'lost' ? '' : tone([...html].length)}">${[...html].map((l, i) => `<b ${gold.includes(i) ? 'class="leaf"' : ''} style="--i:${i}">${esc(l)}</b>`).join('')}</span>`;

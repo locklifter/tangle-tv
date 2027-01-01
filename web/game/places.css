@@ -40,6 +40,6 @@
   [data-paws=hide] .l{animation:p-hidel 1.900s ease-in-out both}[data-paws=hide] .r{animation:p-hider 1.900s ease-in-out both}@keyframes p-hidel{0%,to{transform:translate(30px,124px)}18%,55%{transform:translate(37px,66px) rotate(6deg)}72%,86%{transform:translate(34px,84px) rotate(2deg)}}@keyframes p-hider{0%,to{transform:translate(90px,124px)}18%,86%{transform:translate(83px,66px) rotate(-6deg)}}
 }
 /* The curtain between two big moments */
-#drapes{position:fixed;inset:0;z-index:40;pointer-events:none;overflow:hidden}#drapes .before{position:absolute;margin:0;z-index:0}#app.behind{opacity:0}
+#drapes{position:fixed;inset:0;z-index:40;pointer-events:none;overflow:hidden}
 #drapes .half{position:absolute;z-index:2;top:-2%;bottom:-2%;left:0;width:calc(50vw + 7.500vh);background:url(curtain-day.webp) 100% 50%/auto 100% no-repeat;will-change:transform;transform:translateX(-104%)}#drapes .half.r{left:auto;right:0;rotate:y 180deg;transform:translateX(-104%)}
-[data-scene=night] #drapes .half,[data-scene=party] #drapes .half{background-image:url(curtain-night.webp)}
+#drapes:not(.day) .half{background-image:url(curtain-night.webp)}

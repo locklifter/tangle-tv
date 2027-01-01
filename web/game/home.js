@@ -25,6 +25,7 @@ async function denFresh() {
   } catch {}
 }
 function home() {
+  if (veiled('day', 'home', () => { home(); nav(); })) return;
   view = 'home'; tidyLook(); scene('day', 'lobby'); goTo(place); askHome();
   const hero = 'TONSIARGMELDSUPE'.toLowerCase().split('');
   const hosting = Local.get('host', null), resume = hosting && Date.now() - hosting.saved < 7200e3;

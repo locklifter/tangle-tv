@@ -63,6 +63,7 @@ function questPath(r, next) {
   return `<div class="panel steps2">${stop(r.quest, 'did', r.stars, T('Board won'))}<div class="between2"><svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">${['edge', 'wool', 'ply'].map(c => `<path class="${c}" d="M-12 14C22 44 72 40 112 8"/>`).join('')}</svg>${face}</div>${stop(next, 'now', 0, next[0] === r.quest[0] ? T('Next stop') : placeName(Quest.worlds[+next[0]].id))}<div class="dots"></div>${far ? stop(far, 'far', 0, '') : ''}</div>`;
 }
 function questEnd(r, played) {
+  if (veiled('party', 'quest-end', () => questEnd(r, played))) return;
   const l = Quest.level(r.quest), n = r.reached, w = +r.quest[0], last = r.quest.endsWith('-7'), next = r.stars && Quest.next(r.quest);
   const before = Store.all().some(x => x.id !== r.id && x.quest === r.quest && x.stars), prize = last && r.stars && !before;
   view = 'quest-end'; shown = r; scene('party', 'results');

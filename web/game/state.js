@@ -33,7 +33,7 @@ function speak(l) {
   if (party?.h) { if (party.h.phase === 'lobby') { party.h.lang = l; sendHost(); } party.painted = ''; }
   if (party) party.seen = '';
   if (view === 'round') return drawRound();
-  if (view === 'results' || view === 'finale') return endShow(), results(shown.kind === 'daily' && langOf(shown) !== l ? dailyDone() || shown : shown, true);
+  if (view === 'results' || view === 'finale') return results(shown.kind === 'daily' && langOf(shown) !== l ? dailyDone() || shown : shown, true);
   if (view === 'join') return joinForm($('#joincode').value, $('#joinname').value);
   if (party) return party.h && !party.playing ? hostPaint() : party.room && phoneRoom();
   ({ home, stats, shop, solo, daily }[view] || home)(); nav();

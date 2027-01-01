@@ -61,7 +61,7 @@ function startShow(players, log, l, done, { kind = 'plain', title, maps, apart =
   const list = Core.revealOrder(log), pace = Core.revealPace(list), secret = kind === 'last', sums = {}, counts = {}, top = Math.max(1, ...players.map(p => p.total)), some = list.length || 1, shared = list.filter(x => x[1].length > 1).length, both = shared && shared < list.length;
   players.forEach(p => { counts[p.pid] = 0; sums[p.pid] = p.total - log.reduce((s, x) => s + gain(x, p.pid), 0); });
   const names = who => who.map(id => players.find(p => p.pid === id)?.name).filter(Boolean), stopped = {}; let lift = .3; // for the last round: who has stopped, and how high the others are
-  const wide = () => innerWidth > 760 && innerHeight > 500; // a wide screen has room for the thread on the floor, under the presents
+  const wide = () => innerWidth > 760 || innerWidth > innerHeight; // a wide screen has room for the thread on the floor, under the presents
   const height = pid => secret ? stopped[pid]?.h ?? lift : Math.max(0, sums[pid]) / top, tower = pid => app.querySelector(`.tower[data-pid="${pid}"]`), pts = x => Math.max(0, ...x[1].map(pid => gain(x, pid))); // what the word gave. In a secret round only the totals are hidden
   /* What is known from the start: the winners of the round, and who stops where in the climb. */
   const totals = players.map(p => p.total), most = Math.max(...totals), winners = kind === 'round' && most > 0 ? players.filter(p => p.total === most).map(p => p.pid) : [], order = [...players].sort((a, b) => a.total - b.total), goal = order.at(-2)?.total || order.at(-1).total || 1, up = v => .3 + .7 * v / goal;
@@ -74,57 +74,57 @@ function startShow(players, log, l, done, { kind = 'plain', title, maps, apart =
   const gilt = x => { const m = maps?.[x[3]], path = m?.gold >= 0 && x[2] ? pathOf(x) : null, k = path ? path.indexOf(m.gold) : -1; if (k < 0) return []; const from = path.slice(0, k).reduce((n, i) => n + m.letters[i].length, 0), to = from + m.letters[m.gold].length; let at = 0; return [...Core.show(x[0], l)].flatMap((c, i) => { const a = at; at += /[œæ]/i.test(c) ? 2 : 1; return a < to && at > from ? [i] : []; }); };
   // Under the word, only why it is worth more: who found it and for how much is told on the spools.
   const timed = x => Math.round(pts(x) / Core.points(x[0]));
-  const why = x => { const m = timed(x), au = gilt(x).length, one = players.length > 1 && x[1].length === 1; return m > 1 ? `<span class="${m > 2 ? 'three' : ''}">${m === 2 && au ? T('Golden letter') : m === 3 && au && one ? T('Golden and unique word') : m === 2 && one ? T('Unique word') : ''} <b>×${m}</b></span>` : ''; };
+  const why = x => { const n = timed(x), au = gilt(x).length, one = players.length > 1 && x[1].length === 1; if (n < 2) return null; const text = n === 2 && au ? T('Golden letter') : n === 3 && au && one ? T('Golden and unique word') : n === 2 && one ? T('Unique word') : ''; return { key: n + text, text, n, gold: n > 2 }; };
   const told = x => { const say = Core.show(x[0], l), letters = [...say.toUpperCase()]; return { x, count: x[0].length, letters, say, gilt: gilt(x), cls: x[2] ? tone(letters.length) : 'lost', tone: x[2] ? tone(x[0]) : 'dead', got: why(x), pts: pts(x), path: pathOf(x), round: x[3], who: x[1] }; };
   let words = list.map(told);
-  const chip = w => `<li class="${w.tone} ${w.gilt.length ? 'gilt' : ''}"><span>${esc(w.say)}</span><b class="pt">${w.pts}</b></li>`, tiles = w => `${pop(w.letters.join(''), w.cls === 'lost' ? 'lost' : 'good', w.gilt)}<p class="got">${w.got}</p>`;
   const bub = (w, pid) => { const by = times(w.x, pid), only = players.length > 1 && w.who.length === 1, worth = w.x[2]; return { text: '+' + gain(w.x, pid), none: !worth, by: by > 1 && by !== timed(w.x) ? { n: by, au: by > (only ? 2 : 1) } : null, love: only && worth >= 6 }; };
 
-  /* ---------- The page: words for a screen reader, places for the drawing ---------- */
+  /* ---------- The page: what a screen reader tells, and the real button. All one sees is the drawing ---------- */
   // at: tell (the words one by one), award (a sceptre), climb, hush (the breath before the name)
-  const begun = performance.now(), s = { i: 0, timer: 0, at: 'tell', draw: null, plain: false }; if (!apart) { Fx.clear(); show = s; document.body.classList.add('counting'); } // the room holds still, so that the count runs smoothly
-  const chart = at => at === 'tell' && rounds.length, tally = () => { const [n, ...rest] = plural(s.i, 'word').split(' '); return `<b>${n}</b> ${rest.join(' ')}`; }; // the words told so far, never how many are still to come
+  const begun = performance.now(), s = { i: 0, timer: 0, at: 'tell', draw: null, failed: 0, winners }; if (!apart) { Fx.clear(); show = s; document.body.classList.add('counting'); } // the room holds still, so that the count runs smoothly
+  const charted = at => at === 'tell' && rounds.length, tally = () => plural(s.i, 'word'); // the words told so far, never how many are still to come
   const kick = at => at === 'hush' ? T('And the winner is…') : at === 'climb' ? T('The final climb') : title?.() || T('The big reveal');
   const sum = pid => secret ? stopped[pid]?.total ?? '?' : sums[pid], under = pid => secret ? stopped[pid] ? T('Place {0}', stopped[pid].place) : '' : plural(counts[pid], 'word');
-  const spoils = first => { const win = players.filter(p => first.includes(p.pid)), more = win.length === 1 && win[0].got; return win.length ? `${banner1(win.length > 1 ? win.length > 3 ? T('{0} winners this round', win.length) : T('{0} share the round', win.map(p => p.name).join(T(' and '))) : T('{0} wins the round', win[0].name))}<p class="crownline">${Art.sceptre()}<b>${win.length > 1 ? T('A sceptre each!') : more ? T('Sceptre number {0} for {1}!', more + 1, esc(win[0].name)) : T('A sceptre for {0}!', esc(win[0].name))}</b></p>` : `<h1 class="slam">${T('Nobody scored')}</h1>`; };
-  const says1 = text => `<p class="crownline"><b>${esc(text)}</b></p>`, dots = '<span class="dots big"><i>●</i><i>●</i><i>●</i></span>', figure = '<svg class="cat" viewBox="0 0 120 140" aria-hidden="true"></svg>';
-  const page = (at, won = at === 'award' ? winners : []) => { const map = chart(at), floor = wide(), reel = `<div class="reel ${floor ? 'floor' : ''}" aria-hidden="true"><div class="yline"></div></div>`, staged = floor && players.length > 1 && (at === 'climb' || at === 'hush');
-    return `<div class="reveal ${s.plain ? '' : 'underlay'} ${at === 'hush' ? 'hush' : ''} ${secret ? 'secret' : ''} ${at === 'award' ? 'awarded' : ''} ${map ? 'charted' : ''} ${staged ? 'staged' : ''}"><div class="spot ${map ? 'mapped' : ''} ${players.length > 4 ? 'crowded' : ''}">${map ? '<div class="chart" aria-hidden="true"><div></div></div>' : ''}<div class="told">${map && !floor ? reel : ''}${at === 'award' ? spoils(won) : `<p class="kick">${kick(at)}</p><div class="bigword"></div>`}</div><ul class="words trail"></ul>${map ? `<p class="told-n">${tally()}</p>` : ''}</div>
-    <div class="towers ${players.length > 4 ? 'many' : ''}" style="--k:${players.length}">${players.map(p => `<div class="tower ${p.cats ? 'team' : ''} ${won.includes(p.pid) ? 'on' : ''}" data-pid="${p.pid}"><div class="well"><div class="lift">${p.cats ? `<div class="pack">${figure.repeat(p.cats.length)}</div>` : figure}${won.includes(p.pid) ? '<span class="held"><svg viewBox="0 0 110 244" class="sceptre" aria-hidden="true"></svg></span>' : ''}<div class="block"><i class="tag"></i><span class="big sum">${sum(p.pid)}</span><b class="sewn" style="--n:${Math.max(4, [...p.name].length)}">${esc(p.name)}</b><span class="count-w">${under(p.pid)}</span>${(p.got || 0) + won.includes(p.pid) ? `<span class="scs" role="img" aria-label="${plural((p.got || 0) + won.includes(p.pid), 'sceptre')}"><svg class="sceptre" viewBox="10 4 90 96"></svg></span>` : ''}</div></div></div></div>`).join('')}</div>${floor && maps ? map ? reel : '<div class="reel floor gone"></div>' : ''}
-    <div class="row"><button class="btn line" data-act="skip" aria-label="${kind === 'round' ? at === 'award' ? T('Go on') : T('Skip to the sceptre') : T('Skip to the winner')}">${kind === 'round' && at === 'award' ? T('Go on') : T('Skip')}</button></div></div>`; };
-  const fill = pid => { const t = tower(pid); if (!t) return; $('.sum', t).textContent = sum(pid); $('.count-w', t).textContent = under(pid); };
+  // Who won the round, in big, and the ribbon under it.
+  const spoils = first => { const win = players.filter(p => first.includes(p.pid)), more = win.length === 1 && win[0].got; return win.length ? { title: win.length > 1 ? win.length > 3 ? T('{0} winners this round', win.length) : T('{0} share the round', win.map(p => p.name).join(T(' and '))) : T('{0} wins the round', win[0].name), ribbon: win.length > 1 ? T('A sceptre each!') : more ? T('Sceptre number {0} for {1}!', more + 1, win[0].name) : T('A sceptre for {0}!', win[0].name) } : { title: T('Nobody scored') }; };
+  const label = at => kind === 'round' && at === 'award' ? T('Go on') : T('Skip');
+  const page = at => { const w = at === 'award' ? spoils(winners) : null;
+    return `<div class="reveal ${at === 'hush' ? 'hush' : ''} ${at === 'award' ? 'awarded' : ''}"><h1 class="kick">${esc(w ? w.title : kick(at))}</h1><p class="said" aria-live="polite">${w?.ribbon ? esc(w.ribbon) : ''}</p>${charted(at) ? `<p class="told-n">${tally()}</p>` : ''}<ul class="towers">${players.map(p => `<li class="tower" data-pid="${p.pid}"><b>${esc(p.name)}</b> <span class="sum">${sum(p.pid)}</span> <span class="count-w">${under(p.pid)}</span></li>`).join('')}</ul>
+    <button data-act="skip" aria-label="${kind === 'round' ? at === 'award' ? T('Go on') : T('Skip to the sceptre') : T('Skip to the winner')}">${label(at)}</button></div>`; };
+  const fill = pid => { const t = tower(pid); if (!t) return; $('.sum', t).textContent = sum(pid); $('.count-w', t).textContent = under(pid); }, speak = text => { const e = $('.reveal .said'); if (e) e.textContent = text; };
 
   /* ---------- The drawing ---------- */
   const later = (ms, f) => { clearTimeout(s.timer); s.timer = setTimeout(() => { if (show === s) f(); }, ms); }, soon = (ms, f) => { const i = s.i, at = s.at; setTimeout(() => { if (show === s && s.i === i && s.at === at) f(); }, ms); };
-  const model = () => ({ players, words, rounds: rounds.map(n => ({ n, ...maps[n] })), stops: kind === 'round' ? ['tell', 'award'] : secret ? ['tell', 'climb', 'hush'] : ['tell', 'hush'], winners, secret, both, cut: shared / some, wide: wide(), page, tiles, chip, bub, dots, says1, title: kick, now: () => s.at, says: levels.map(v => v.say()), ranks: [...new Set(levels.map(v => T('Place {0}', v.place).replace('Place ', '')))], small: plural(1, 'word') + plural(2, 'word') + levels.map(v => T('Place {0}', v.place)).join(''), colour: p => p.color || Art.at(p.cat).scarf, skin: p => +(spoolOf(p.look).match(/sp(\d)/)?.[1] || 0) });
-  if (apart) { const n = players.length, places = Array.from({ length: n }, (_, i) => T('Place {0}', i + 1)); return { ...model(), says: kind === 'last' && n < 6 ? players.flatMap(p => Array.from({ length: Math.max(0, n - 2) }, (_, i) => T('{0} stops here. {1} still climbing!', p.name, i + 2))) : [], ranks: places.slice(2).map(t => t.replace('Place ', '')), small: plural(1, 'word') + plural(2, 'word') + places.join(''), frame: `<div class="tv at-${kind === 'last' ? 'reveal' : 'tally'}">${page(kind === 'last' ? 'climb' : 'tell')}</div>` }; }
+  const model = () => ({ players, words, rounds: rounds.map(n => ({ n, ...maps[n] })), stops: kind === 'round' ? ['tell', 'award'] : secret ? ['tell', 'climb', 'hush'] : ['tell', 'hush'], winners, secret, both, cut: shared / some, wide: wide(), bub, label, spoils, title: kick, now: () => s.at, says: levels.map(v => v.say()), ranks: [...new Set(levels.map(v => T('Place {0}', v.place).replace('Place ', '')))], small: plural(1, 'word') + plural(2, 'word') + levels.map(v => T('Place {0}', v.place)).join(''), colour: p => p.color || Art.at(p.cat).scarf, skin: p => +(spoolOf(p.look).match(/sp(\d)/)?.[1] || 0) });
+  if (apart) { const n = players.length, places = Array.from({ length: n }, (_, i) => T('Place {0}', i + 1)); return { ...model(), says: kind === 'last' && n < 6 ? players.flatMap(p => Array.from({ length: Math.max(0, n - 2) }, (_, i) => T('{0} stops here. {1} still climbing!', p.name, i + 2))) : [], ranks: places.slice(2).map(t => t.replace('Place ', '')), small: plural(1, 'word') + plural(2, 'word') + places.join('') }; }
   const mark = () => JSON.stringify([lang, innerWidth, innerHeight, document.body.dataset.scene, placeNow, Art.skinned(), players.map(p => p.name)]); let drawnAs = '', turn = 0;
   // Puts the drawing where the story is: at its start, or when it had to be made again (another light or language, a turned phone).
   const sync = d => { d.turn(s.at, 0); for (const p of players) { d.sum(p.pid, sum(p.pid)); d.under(p.pid, under(p.pid)); d.high(p.pid, height(p.pid), 0); } if (s.at === 'tell') { d.list(words.slice(0, Math.max(0, s.i - 1)).reverse()); d.told(s.i); d.goto(s.i / some, s.i > shared); } else if (s.at === 'award') d.award(); else for (const p of players) if (stopped[p.pid]) d.stop(p.pid, stopped[p.pid].total, under(p.pid), T('Place {0}', stopped[p.pid].place).replace('Place ', ''), stopped[p.pid].h); };
+  const wait = ms => new Promise(ok => setTimeout(ok, ms));
   async function redraw() {
     const mine = ++turn, as = drawnAs = mark(), still = () => show === s && mine === turn; if (s.draw) words = list.map(told); let d = null;
-    try { await drawing(); d = still() ? await Count.open(model(), { still, lost: () => { if (still() && mine < 6) redraw(); } }) : null; } catch (e) { console.warn('count', e); if (still()) { s.plain = true; $('.reveal')?.classList.remove('underlay'); } }
+    try { await drawing(); d = still() ? await Count.open(model(), { still, lost: () => { if (still() && mine < 6) redraw(); } }) : null; } catch (e) { console.warn('count', e); if (still() && ++s.failed < 4) { await wait(400); return still() ? redraw() : undefined; } }
     if (!still()) return d?.close(); await (drapes?.shut || 0); if (!still()) return d?.close(); const old = s.draw; s.draw = d; if (d) { sync(d); d.show(); } old?.close();
   }
   s.again = () => { clearTimeout(s.look); s.look = setTimeout(() => { if (show === s && s.draw && mark() !== drawnAs) app.querySelector('.reveal') && redraw(); }, 200); };
-  s.html = () => { queueMicrotask(() => { if (show !== s) return; if (!turn) { redraw().then(() => { if (show === s) { s.up(); const was = s.draw?.S.painted(), took = Math.round(performance.now() - begun); gauge('count', () => `open-${took}_${s.draw ? `${s.draw.clock}_${Knit.chosen()}_` : ''}late-${s.draw ? s.draw.S.painted() - was : 'plain'}`); if (s.at === 'tell') later(1500, step); /* unless it was skipped while it got ready */ } }); } else { s.draw?.button(); s.again(); } }); return page(s.at); };
+  s.html = () => { queueMicrotask(() => { if (show !== s) return; if (!turn) { redraw().then(() => { if (show === s) { s.up(); const was = s.draw?.S.painted(), took = Math.round(performance.now() - begun); gauge('count', () => `open-${took}_${s.draw ? `${s.draw.clock}_${Knit.chosen()}_` : ''}late-${s.draw ? s.draw.S.painted() - was : 'failed'}`); if (!s.draw) return done(); /* it can't be drawn here: straight to what comes after */ if (s.at === 'tell') later(1500, step); /* unless it was skipped while it got ready */ } }); } else { s.draw?.button(); s.again(); } }); return page(s.at); };
   s.ready = new Promise(ok => { s.up = ok; }); // the screen before stays until then
   const change = at => { s.at = at; const el = $('.reveal'); if (el) el.outerHTML = page(at); s.draw?.turn(at, at === 'award' ? 300 : 600); };
 
   /* ---------- The story ---------- */
   function step() {
     const w = words[s.i], last = list.length - s.i; if (!w) return later(900, after);
-    const x = w.x, [text, who, worth] = x, only = players.length > 1 && who.length === 1, sec = pace[s.i], big = $('.bigword'), d = s.draw;
+    const x = w.x, [text, who, worth] = x, only = players.length > 1 && who.length === 1, sec = pace[s.i], d = s.draw;
     d?.list(words.slice(0, s.i).reverse(), sec > .2); s.i++;
-    who.forEach(pid => { sums[pid] += gain(x, pid); counts[pid]++; }); const n = $('.told-n'); if (n) n.innerHTML = tally();
-    d?.word(w, sec, s.i, s.i / some, s.i > shared); if (big) big.innerHTML = `${tiles(w)}<p class="sr">${names(who).map(esc).join(', ')}</p>`;
+    who.forEach(pid => { sums[pid] += gain(x, pid); counts[pid]++; }); const n = $('.told-n'); if (n) n.textContent = tally();
+    d?.word(w, sec, s.i, s.i / some, s.i > shared); speak(`${w.say} ${names(who).join(', ')}`);
     if (both && s.i === shared + 1) { d?.knob(); Sound.play('sparkle'); }
     if (w.gilt.length) soon(260, () => { s.draw?.struck(w); Sound.play('sparkle'); }); // the golden letter shines in the word and on the board
     Sound.heat(s.i / list.length > .75 ? 2 : s.i / list.length > .35 ? 1 : 0);
     if (!worth) Sound.play('snip'); else if (last <= 6 || sec > .6) Sound.play('word', fuss(text)); else Sound.play('score', Math.floor(s.i / list.length * 12));
-    app.querySelectorAll('.tower.on').forEach(t => { t.classList.remove('on'); $('.bub', t)?.remove(); }); d?.light(who, w, sec);
+    app.querySelectorAll('.tower.on').forEach(t => t.classList.remove('on')); d?.light(who, w, sec);
     who.forEach(pid => {
-      fill(pid); const t = tower(pid); t?.classList.add('on'); $('.lift', t || app)?.insertAdjacentHTML('beforeend', `<span class="bub">${bub(w, pid).text}</span>`);
+      fill(pid); tower(pid)?.classList.add('on');
       d?.sum(pid, sum(pid), !secret); d?.under(pid, under(pid)); d?.high(pid, height(pid)); if (sec > .45 && worth && who.length < 5) d?.spin(pid, times(x, pid) > 1);
     });
     if (worth && (sec > .35 || text.length > 6)) d?.works(text.length, who[0]); // a quick list keeps its fireworks for the long words
@@ -142,7 +142,7 @@ function startShow(players, log, l, done, { kind = 'plain', title, maps, apart =
   // Everybody rises together. Those with the lowest totals stop first, and the last two never stop here.
   // On a big screen the crown to be won hangs under the title, the same one whoever wins, and each player has a lamp.
   function climb() {
-    addUp(); if (!most) return done(); let at = 0, k = 0, note = 0; clearInterval(s.notes); change('climb'); Sound.heat(2); const spot = text => { const b = $('.bigword'); if (b) b.innerHTML = text ? says1(text) : ''; s.draw?.say(text); };
+    addUp(); if (!most) return done(); let at = 0, k = 0, note = 0; clearInterval(s.notes); change('climb'); Sound.heat(2); const spot = text => { speak(text); s.draw?.say(text); };
     const rise = (v, ms, then) => { lift = up(v); at = v; const going = players.filter(p => !stopped[p.pid]).map(p => p.pid); going.forEach(pid => tower(pid)?.classList.add('on')); $('.towers')?.classList.add('rising'); s.draw?.rise(going, lift, ms);
       clearInterval(s.notes); s.notes = setInterval(() => { if (show !== s) return clearInterval(s.notes); Sound.play('score', Math.min(13, note++ % 14)); }, 330); later(ms, () => { clearInterval(s.notes); then(); }); };
     const next = () => {
@@ -156,7 +156,7 @@ function startShow(players, log, l, done, { kind = 'plain', title, maps, apart =
   }
   function hush() {
     clearInterval(s.notes); addUp(); if (!most) return done();
-    change('hush'); $('.bigword').innerHTML = dots; Sound.music('none'); Sound.heat(0); Sound.hold(16); Sound.hush(1); lights('low'); toldAt = Date.now(); // a breath, then a roll of drums that swells, and the orchestra, whose great chord comes with the name
+    change('hush'); Sound.music('none'); Sound.heat(0); Sound.hold(16); Sound.hush(1); lights('low'); toldAt = Date.now(); // a breath, then a roll of drums that swells, and the orchestra, whose great chord comes with the name
     const drum = players.length > 1, wait = drum ? 5000 : 2900; s.draw?.shock(wait + 300);
     if (drum) setTimeout(() => { if (show !== s) return; Sound.play('drums'); s.draw?.drum(); }, 400);
     setTimeout(() => { if (show === s) Sound.play('tutti'); }, wait - 2000); later(wait, done);

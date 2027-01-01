@@ -125,8 +125,10 @@ function phoneView() {
   if (party.h && g && ['lobby', 'results', 'tally', 'reveal', 'final'].includes(g.phase)) return hostPaint();
   const key = JSON.stringify(g ? [g.phase, g.round, g.seats.length, myCat(), lang, g.seats.includes(me.pid), g.res, g.teams, g.sides, g.phase === 'count' && Math.min(4, Math.ceil(g.rem / 1000)), g.coop, g.lives] : 'none') + (party.go || '');
   if (view === 'phone' && party.seen === key) return;
+  const moment = { results: ['party', 'none'], tally: ['night', 'none'], reveal: ['night', 'none'], final: ['party', 'none'], count: ['night', 'none'], play: ['night', 'none'], collect: ['night', 'none'] }[g?.phase] || ['day', 'none'], at = party;
+  if (veiled(moment[0], 'phone', () => { if (party === at) phoneView(); })) return;
   party.seen = key; view = 'phone'; if (!['lobby', 'results', 'final'].includes(g?.phase)) $('#brag').hidden = true; document.body.classList.remove('hurry');
-  scene(...({ results: ['party', 'none'], tally: ['night', 'none'], reveal: ['night', 'none'], final: ['party', 'none'], count: ['night', 'none'], play: ['night', 'none'], collect: ['night', 'none'] }[g?.phase] || ['day', 'none']));
+  scene(...moment);
   if (!g) return seek(party.code); if (['lobby', 'count'].includes(g.phase)) readyRound();
   if (!g.seats.includes(me.pid)) return wait(g.seats.length >= 8 ? T('This party is full. Eight people can play.') : T('Joining…'));
   const asked = party.go === `${g.phase}:${g.round}:${g.t0}`;

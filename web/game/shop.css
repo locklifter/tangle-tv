@@ -24,7 +24,6 @@
 .coins{display:inline-flex;width:fit-content;align-items:center;gap:6px;margin-top:8px;padding:3px 13px 3px 4px;border-radius:20px;background:#ffd46a;box-shadow:0 3px 0 #dfa53a;color:#234c56;text-shadow:none;-webkit-text-stroke:0}.coins .woolbutton{width:26px;height:26px}.coins b{font:400 18px/1.1 var(--round)}.center>.coins{margin-top:0}
 @media(prefers-reduced-motion:no-preference){.coins .woolbutton{animation:coin .8s .5s cubic-bezier(.3,1.5,.5,1) backwards}@keyframes coin{0%{transform:scale(0) rotate(-200deg)}}}
 @media(min-width:560px) and (max-height:480px){#ask:has(.offer) .offer{grid-template-columns:auto 1fr;max-width:640px;column-gap:44px;text-align:left}.offer .try{grid-row:1/span 4;width:min(30vw,58vh)}.offer .try.t4{width:min(34vw,240px)}}
-
 /* The parties open in the house */
 #open{display:grid;gap:10px;width:100%;box-sizing:border-box}#open[hidden]{display:none}#open h2{margin:0;text-align:center}
 .openparty{display:flex;align-items:center;gap:10px;width:100%;min-width:0;border:0;border-radius:20px;padding:8px 12px 11px 8px;background:var(--gold);--ink:var(--paperink);color:var(--paperink);font:inherit;text-align:left;box-shadow:0 5px 0 #b06f08;outline:2px dashed #fff8;outline-offset:-6px;touch-action:manipulation}.openparty:active{translate:0 3px;box-shadow:0 2px 0 #b06f08}.openparty:disabled{filter:saturate(.3);opacity:.75}.openparty:focus-visible{outline:4px solid var(--paperink)}
@@ -43,28 +42,25 @@ body.prizing #earned{display:none}
 .tv .seat b.longname{font-size:.94em;padding-inline:.5em}
 .tvbox .tv.at-results{margin-top:-1.3em}.tvbox .tv.at-play{margin-top:-.3em}.tvbox .tv.at-lobby{margin-top:-.3em}.tvbox .home{margin-top:-20px}
 /* The Streamer's page is 1280 by 720: the count stands a little higher there, so that Passer and Continuer stay clear of the edge. */
-@media(min-width:1101px) and (min-height:621px){.tv.tv:is(.at-tally,.at-reveal){margin-top:-2.3vh}.tv.tv:is(.at-tally,.at-reveal):has(>.awarded){margin-top:-3.3vh}}
+@media(min-width:1101px) and (min-height:621px){.tv.tv:is(.at-tally,.at-reveal){margin-top:-2.3vh}}
 /* A real TV app is a page of only 960 by 540: the count takes less height there, so that the spools and the thread on the floor are whole. */
-@media(min-width:761px) and (max-width:1100px) and (max-height:620px){.tvbox .tv:is(.at-tally,.at-reveal){margin-top:-1.45em;padding-bottom:.2em}.tvbox .towers.towers{--r:6.5vh;min-height:calc(16.2em + 6.5vh)}}
+@media(min-width:761px) and (max-width:1100px) and (max-height:620px){.tvbox .tv:is(.at-tally,.at-reveal){margin-top:-1.45em;padding-bottom:.2em}}
 .at-final .podium.podium.small .step.s1 .block{min-height:13.9em}.at-final .podium.podium.small .step.s2 .block{min-height:12.9em}.at-final .podium.podium.small .step.s3 .block{min-height:12.3em}
 /* Two teams at the end stand on two wide spools, as in the count. */
 .podium.duo.duo{gap:2.2em;width:auto}.podium.duo .step.step{flex:0 1 22em;width:22em}.podium.duo .pack{width:100%;margin-bottom:-.15em;z-index:1;gap:.2em}.podium.duo .pack>div{flex:0 1 6.4em;min-width:0;display:grid;justify-items:center;align-content:end}.podium.duo .pack .cat.cat{width:100%;margin:0 0 -.35em}.podium.duo .pack b{z-index:2;font:800 .95em/1.1 Nunito,sans-serif;max-width:116%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff;background:var(--out);border-radius:.6em;padding:.2em .6em;margin-top:-.2em;text-shadow:none}.podium.duo .plate .wordn{flex-basis:100%;text-align:center}
 .podium.duo .plate b{font-size:min(1.7em,calc(20em/var(--l)))}
-.reveal.awarded .towers .tower:not(.many *) .lift{transform:translateY(calc((1 - var(--h))*max(0px,var(--r) - 1.7em)))}
 @media(max-width:350px){.say:empty,.say::before{font-size:13px!important;text-align:center}}
-@media(min-width:1101px){.tvbox .reveal.charted .towers.towers:has(>.tower:nth-child(7)){--r:7vh;min-height:calc(16.2em + 7vh)}}
 @media(max-width:380px){.duels li>span>b:nth-child(2){grid-row:2;grid-column:1/-1;text-align:center}.duels li>span>b:not(:nth-child(2)){font-size:.88em;overflow-wrap:anywhere;hyphens:none}.duels li>span>b:nth-child(1){grid-area:1/1/2/3}.duels li>span>b:nth-child(3){grid-area:3/1/4/-1;text-align:right}.duels li>span>i{grid-row:4;grid-column:1/-1}.duels li>span>b:nth-child(1){grid-column:1/-1}.panel.table table{font-size:12.5px}.panel.table th{font-size:11.5px;letter-spacing:-.02em}.panel.table :is(th,td){padding-inline:0 4px}#tabs button{font-size:11px}}
 @media(max-width:430px){.wares:not(.three):not(.long) button{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}}
 .nw{white-space:nowrap}.knot .crownicon{height:1.1em;width:auto;vertical-align:-.12em}.knot:disabled .crownicon{filter:grayscale(1);opacity:.75}
 /* The rewards of the shop.
    Spools: .sp1 striped and .sp2 dotted lie over the thread in the player's colour (--c); .sp3 rainbow and .sp4 gold have a colour of their own. */
-.tower.sp1 .block.block:after,.podium .step.sp1 .block:after,.spoolicon.sp1 i{background-image:url(spool-stripe.webp),url(spool.webp);background-position:50% 0;background-size:100% auto;background-repeat:repeat;background-blend-mode:normal,multiply}
-.tower.sp2 .block.block:after,.podium .step.sp2 .block:after,.spoolicon.sp2 i{background-image:url(spool-dots.webp),url(spool.webp);background-position:50% 0;background-size:100% auto;background-repeat:repeat;background-blend-mode:normal,multiply}
-.tower.sp3 .block.block:after,.podium .step.sp3 .block:after,.spoolicon.sp3 i{background:url(spool-rainbow.webp) 50% 0/100% auto;background-blend-mode:normal}
-.tower.sp4 .block.block:after,.podium .step.sp4 .block:after,.spoolicon.sp4 i{background:url(spool-gold.webp) 50% 0/100% auto;background-blend-mode:normal}
-.tower.sp4 .block.block:before,.podium .step.sp4 .block:before,.spoolicon.sp4:before,.spoolicon.sp4:after{background-image:url(rim-gold.webp)}
+.podium .step.sp1 .block:after,.spoolicon.sp1 i{background-image:url(spool-stripe.webp),url(spool.webp);background-position:50% 0;background-size:100% auto;background-repeat:repeat;background-blend-mode:normal,multiply}
+.podium .step.sp2 .block:after,.spoolicon.sp2 i{background-image:url(spool-dots.webp),url(spool.webp);background-position:50% 0;background-size:100% auto;background-repeat:repeat;background-blend-mode:normal,multiply}
+.podium .step.sp3 .block:after,.spoolicon.sp3 i{background:url(spool-rainbow.webp) 50% 0/100% auto;background-blend-mode:normal}
+.podium .step.sp4 .block:after,.spoolicon.sp4 i{background:url(spool-gold.webp) 50% 0/100% auto;background-blend-mode:normal}
+.podium .step.sp4 .block:before,.spoolicon.sp4:before,.spoolicon.sp4:after{background-image:url(rim-gold.webp)}
 .podium .step.step.sp4 .block{background-image:url(rim-gold.webp)}
-.tower.sp4 .wind{--c:#ffc42e}
 /* A whole little spool, for a card: Art.spoolIcon(n, colour). Give it a height; its width follows. */
 .spoolicon{position:relative;display:inline-block;height:6.5rem;aspect-ratio:360/400;isolation:isolate;vertical-align:middle}
 .spoolicon i{position:absolute;inset:10% 8.6%;background:url(spool.webp) 50% 0/100% auto,color-mix(in oklab,var(--c),#fff 32%);background-blend-mode:multiply}
@@ -102,7 +98,7 @@ body.prizing #earned{display:none}
 /* Choosing five reactions, in the wardrobe */
 .myfive{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:12px}.myfive button,.allrx button{border:0;border-radius:18px;background:var(--tint);color:var(--ink);padding:7px 4px 8px;box-shadow:0 4px 0 var(--tintlip);display:grid;justify-items:center;align-content:center;min-width:0;cursor:pointer}.myfive button[aria-pressed=true]{--ink:var(--paperink);background:#ffe9a8;box-shadow:0 0 0 3px var(--out),0 5px 0 3px var(--out)}
 .allrx{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 8px}.allrx b{font:400 14.5px/1.1 var(--round);margin-top:3px;text-align:center}.allrx .rxslot{font:800 12px/1.2 Nunito,sans-serif;color:var(--soft)}#closet :is(.myfive,.allrx) .cat{height:auto}.allrx .headonly{width:70%}.myfive .headonly{width:92%}#closet .rxhint{margin:0 0 8px;text-align:left}
-.wares .rxicon{height:auto!important;aspect-ratio:1.25}.offer .try.trx{width:min(40vw,20vh,150px);padding-top:5vh}.offer .try.trx .rxd{will-change:auto}#prize .shown .rxd{width:min(48vw,26vh);margin:auto}
+.wares .rxicon{height:auto!important;aspect-ratio:1.25}#prize .shown .rxd{width:min(48vw,26vh);margin:auto}
 .react button .rxicon{aspect-ratio:1.24}
 :is(.offer .try,#prize .shown) .e-rocket{margin-top:0;padding-bottom:52%;width:78%;margin-inline:auto}
 /* The skins of the board: two by two on their shelves. On the dark one and on the cookies the golden letter has its own gold, to stand out. */

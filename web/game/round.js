@@ -12,6 +12,7 @@ const live = () => { const { sel, found, told, moved, tap, chain, lastAt, mal, t
 // What one sees is the drawing (play.js). The page holds the real buttons, the places of the letters for fingers, and in writing what a screen reader tells.
 const plain = html => { const t = document.createElement('template'); t.innerHTML = html; return t.content.textContent; };
 function drawRound(fresh) {
+  const mine = round; if (veiled('night', 'round', () => { if (round === mine) drawRound(fresh); })) return;
   view = 'round'; nav(); scene('night', 'play'); const act = (name, icon, text) => `<button data-act="${name}">${T(text)}</button>`;
   app.innerHTML = `<div class="play"><div class="board" role="img" aria-label="${T('Letters: {0}', round.letters.join(' '))}">${round.letters.map((l, i) => `<i class="drop" data-i="${i}"></i>`).join('')}</div><div class="buddy"><i class="cat"></i></div>
     <p id="clock" role="timer"></p><p id="score"></p><p class="say" id="say" aria-live="polite"></p><p id="fbar"></p><p id="aim"></p><ul id="words"></ul>${act('rotate', 'turn', 'Rotate board')}${round.kind === 'party' ? '' : act('finish', 'flag', 'Finish early')}<div id="choose" hidden></div></div>`;
@@ -248,7 +249,7 @@ function bindBoard() {
 }
 let typed = '';
 addEventListener('keydown', e => {
-  if (view !== 'round' || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (view !== 'round' || !round || app.inert || e.ctrlKey || e.metaKey || e.altKey) return;
   const letter = e.key.length === 1 ? Core.plain(e.key.toLowerCase()) : '';
   if (/^[a-z]+$/.test(letter)) typed = (round.sel.length ? '' : typed) + letter;
   else if (e.key === 'Backspace') typed = typed.slice(0, -1);

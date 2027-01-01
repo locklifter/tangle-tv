@@ -148,11 +148,13 @@ function hostPaint() {
   if (party.playing && ['count', 'play', 'collect'].includes(h.phase)) { party.painted = ''; return; } // this screen shows the player's view
   const url = Net.pageUrl(), here = players();
   const frame = JSON.stringify([h.phase, h.round, h.seats, h.names, h.cats, h.rounds, h.secs, h.size, h.strike, party.playing, h.lang, party.tune, party.more, h.extra, h.fight, h.teams, h.sides, h.phase === 'count' && h.intro && left > 3, h.coop, h.lives]);
+  const moment = { lobby: ['day', 'lobby'], count: ['night', 'none'], play: ['night', 'play'], collect: ['night', 'none'], results: ['party', 'lobby'], tally: ['night', 'play'], reveal: ['night', 'play'], final: ['party', 'results'] }[h.phase], at = party;
   if (party.painted !== frame || view !== 'host') {
+    if (veiled(moment[0], 'host', () => { if (party === at) hostPaint(); })) return;
     Core.use(h.lang);
     const news = party.shown !== `${h.phase}:${h.round}`; party.shown = `${h.phase}:${h.round}`;
     party.painted = frame; view = 'host'; if (news && h.phase === 'lobby') Brag.reset();
-    scene(...{ lobby: ['day', 'lobby'], count: ['night', 'none'], play: ['night', 'play'], collect: ['night', 'none'], results: ['party', 'lobby'], tally: ['night', 'play'], reveal: ['night', 'play'], final: ['party', 'results'] }[h.phase]);
+    scene(...moment);
     // During a round the players sit on both sides of the board; a team keeps its side.
     const all = lineUp(h), cut = h.teams && bothSides(h) ? all.filter(p => !sideOf(h, p)).length : Math.ceil(all.length / 2), wing = l => `<div class="wing w${l.length}">${l.map(p => seat(p)).join('')}</div>`;
     const couch = h.phase === 'play' ? `<div class="couch wings">${wing(all.slice(0, cut))}${wing(all.slice(cut))}</div>` : `<div class="couch">${lineUp(h).map((p, i, all) => (h.teams && i && sideOf(h, p) !== sideOf(h, all[i - 1]) ? '<div class="gap"></div>' : '') + seat(p)).join('')}${h.phase === 'lobby' && !h.seats.length ? Array.from({ length: 5 }, () => '<div class="seat empty"><div class="cushion"></div></div>').join('') : ''}</div>`;
