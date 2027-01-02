@@ -2,15 +2,19 @@
 /* ---------- The parties open in the house ---------- */
 // The front page and the page to join one ask the home server every few seconds, only while they are in view.
 let openList = [], openTimer = null;
-function openPaint() {
+// What porch.js shows of an open party.
+function openOf(p) {
+  const mine = p.players.some(x => x.pid === me.pid), full = p.players.length > 7 && !mine, names = p.players.map(x => clean(String(x.name || '')) || T('Player'));
+  const now = p.phase === 'lobby' ? T('In the lobby') : p.phase === 'final' ? T('Just finished') : p.coop ? T('Playing together') : p.rounds > 1 ? T('Round {0} of {1}', p.round | 0, p.rounds | 0) : T('Playing now');
+  return { heads: p.players.slice(0, 3).map(x => Math.round(num(x.cat, 0, Art.cats.length - 1, 0))), name: names.length ? names.slice(0, 4).join(', ') + (names.length > 4 ? ` +${names.length - 4}` : '') : T('Party {0}', p.code.toUpperCase()), say: full ? T('The party is full') : now, go: full ? '' : T(mine ? 'Come back' : 'Join'), full };
+}
+const openTitle = () => T(openList.length > 1 ? 'Parties you can join' : 'A party is open!');
+// draw: false while the page is being put there, when it is drawn anyway.
+function openPaint(draw = true) {
   const box = $('#open'); if (!box) return;
-  const html = !openList.length ? '' : `<h2>${T(openList.length > 1 ? 'Parties you can join' : 'A party is open!')}</h2>${openList.map(p => {
-    const mine = p.players.some(x => x.pid === me.pid), full = p.players.length > 7 && !mine, names = p.players.map(x => esc(clean(String(x.name || '')) || T('Player')));
-    const now = p.phase === 'lobby' ? T('In the lobby') : p.phase === 'final' ? T('Just finished') : p.coop ? T('Playing together') : p.rounds > 1 ? T('Round {0} of {1}', p.round | 0, p.rounds | 0) : T('Playing now');
-    return `<button type="button" class="openparty" data-open="${p.code}" ${full ? 'disabled' : ''}><span class="who">${p.players.slice(0, 3).map(x => Art.head(num(x.cat, 0, Art.cats.length - 1, 0), 'happy')).join('') || `<svg viewBox="-9 -8.5 117 117" aria-hidden="true">${Art.ball()}</svg>`}</span><span class="info"><b>${names.length ? names.slice(0, 4).join(', ') + (names.length > 4 ? ` +${names.length - 4}` : '') : T('Party {0}', p.code.toUpperCase())}</b><small>${full ? T('The party is full') : now}</small></span><em>${full ? '' : T(mine ? 'Come back' : 'Join')}</em></button>`;
-  }).join('')}`;
-  if (box.innerHTML.length && box.dataset.was === html) return; box.dataset.was = html; box.innerHTML = html; box.hidden = !html;
-  const back = $('[data-act=rejoin]'); if (back) back.hidden = openList.some(p => p.code === Local.get('left', null)?.code);
+  const html = !openList.length ? '' : `<h2>${openTitle()}</h2>${openList.map((p, i) => { const o = openOf(p); return `<button type="button" class="openparty" data-open="${p.code}" data-at="open${i}" ${o.full ? 'disabled' : ''}>${esc(o.name)}. ${o.say}. ${o.go}</button>`; }).join('')}`;
+  if (box.dataset.was === html) return; box.dataset.was = html; box.innerHTML = html;
+  const join = $('.home [data-act=join]'); if (join) join.textContent = openList.length ? T('Enter a code') : T('Join the TV'); if (draw) porchAgain();
 }
 async function openLook() {
   clearTimeout(openTimer); if (Net.tv || !['home', 'join'].includes(view)) return;
@@ -22,14 +26,19 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) open
 /* ---------- Party: player's phone ---------- */
 function joinForm(code = '', name = me.name) {
   leaveParty(); view = 'join'; scene('day', 'lobby');
-  const known = /^[a-z]{4}$/i.test(code), arrow = (d, name) => `<button type="button" class="btn line arrow" data-act="cat-next" data-d="${d}" aria-label="${name}">${Art.icon(d < 0 ? 'left' : 'right')}</button>`;
-  app.innerHTML = `<form id="joinform" class="joining"><h1>${T('Who’s coming?')}</h1>${known ? `<div class="big roomcode" aria-label="${T('Party code')} ${esc(code)}">${[...code.toUpperCase()].map(c => `<span>${c}</span>`).join('')}</div><input type="hidden" id="joincode" value="${esc(code)}">` : `<div id="open" hidden></div><label class="field codefield">${T('Party code')}<input class="code" type="text" id="joincode" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="····" value="${esc(code)}"></label>`}
-    <div class="chooser"><div class="side" aria-hidden="true"></div>${arrow(-1, T('Previous companion'))}<div class="onspool ${spoolOf(me.look)}"><div class="bigcat"></div><div class="spool"><label class="named"><span>${T('Your name')}</span><input type="text" id="joinname" maxlength="14" autocomplete="nickname" placeholder="${T('Your name')}" value="${esc(name)}"></label></div></div>${arrow(1, T('Next companion'))}<div class="side r" aria-hidden="true"></div></div>
-    ${pickCat()}<p id="joinsay" role="alert"></p><button class="btn hot huge">${T('Hop in!')}</button></form>`;
-  showMe();
+  const known = /^[a-z]{4}$/i.test(code), turn = (d, at, name) => `<button type="button" data-act="cat-next" data-d="${d}" data-at="${at}" aria-label="${name}"></button>`; joinSay('');
+  hallPage(() => { app.innerHTML = `<form id="joinform" class="hall porch join"><h1>${T('Who’s coming?')}</h1>${known ? `<p class="roomcode" aria-label="${T('Party code')} ${esc(code)}">${esc(code.toUpperCase())}</p><input type="hidden" id="joincode" value="${esc(code)}">` : `<div id="open"></div><input class="code" type="text" id="joincode" data-at="code" aria-label="${T('Party code')}" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="····" value="${esc(code)}">`}
+    ${turn(-1, 'before', T('Previous companion'))}${ghostMe('happy')}<input type="text" id="joinname" data-at="name" aria-label="${T('Your name')}" maxlength="14" autocomplete="nickname" placeholder="${T('Your name')}" value="${esc(name)}">${turn(1, 'after', T('Next companion'))}
+    ${myChoice().map((c, i) => `<button type="button" data-cat="${c}" data-at="p${i}" aria-label="${T(Art.cats[c].name)}" aria-pressed="${c === me.cat}"></button>`).join('')}<p id="joinsay" role="alert"></p><button class="btn hot huge" data-at="go">${T('Hop in!')}</button></form>`; openPaint(false); }, () => joinOf(known ? code : ''));
   if (!known && !openList.length) $('#joincode').focus(); else if (!name) $('#joinname').focus(); // otherwise the keyboard would hide the list and the companion
-  openPaint(); openLook();
+  openLook();
 }
+function joinOf(code) {
+  const list = myChoice(), at = Math.max(0, list.indexOf(me.cat)), near = d => list[(at + d + list.length) % list.length];
+  return { kind: 'join', title: T('Who’s coming?'), code, open: code ? [] : openList.map(openOf), openTitle: openTitle(), codeSay: T('Party code'), cat: me.cat, look: me.look, near: [near(-1), near(1)], picks: list, alert: $('#joinsay')?.textContent || '', go: T('Hop in!') };
+}
+// What is wrong with the form.
+function joinSay(text) { const p = $('#joinsay'); if (!p || p.textContent === text) return; p.textContent = text; porchAgain(); }
 async function join(code) {
   view = 'phone'; wait(T('Joining…'));
   Local.set('joined', { code, at: Date.now() });
@@ -121,6 +130,12 @@ function phoneRoom() {
 const lookOf = x => Array.isArray(x) ? x.slice(0, 6).map(v => Math.round(num(v, 0, 99, 0))) : [];
 const spoolOf = look => look?.[3] ? 'sp' + look[3] : ''; // the player's own spool, in the count and on the podium
 const myCat = () => { const i = party?.g?.seats.indexOf(me.pid) ?? -1; return i < 0 ? me.cat : Math.round(num(party.g.cats[i], 0, Art.cats.length - 1, me.cat)); };
+// This phone's place in the lobby, as porch.js shows it.
+function seatOf(g) {
+  const i = g.seats.indexOf(me.pid), side = g.sides[i] ? 1 : 0;
+  return { kind: 'seat', title: T('You’re in, {0}', me.name || T('Player')), say: T('{0} around the table', plural(g.seats.length, 'player')) + (g.lang !== lang ? '. ' + T(g.lang === 'fr' ? 'This party plays in French.' : 'This party plays in English.') : ''), cat: myCat(), look: me.look, wins: num(g.crowns[i], 0, 999, 0), left: { icon: Art.icon('hat'), name: T('Dress up') }, right: g.big ? { icon: Art.icon('star'), name: T('Show off') } : null,
+    team: g.teams ? { name: T(teams[side].name), color: teams[side].color, text: T('Change team') } : null, go: T('Everyone’s here, start'), rx: g.big ? { title: T('React on the TV'), all: myRx() } : null };
+}
 function phoneView() {
   const g = party.g;
   if (view === 'over' && Date.now() < lateUntil - 20) return; // the "Too late!" tag is still up
@@ -140,9 +155,9 @@ function phoneView() {
   const bar = `<p class="reactname">${T('React on the TV')}</p><div class="react" role="group" aria-label="${T('React on the big screen')}">${myRx().map(m => `<button data-rx="${m}" aria-label="${T(Emote.all[m].name)}">${Emote.icon(m, myCat(), me.look)}</button>`).join('')}</div>`, crowns = num(g.crowns[g.seats.indexOf(me.pid)], 0, 999, 0), wore = num(mine[4], 0, 999, 0), mine1 = m => `<div class="bigcat">${Art.cat(myCat(), m, crowns || (g.phase === 'final' ? m === 'love' && !g.coop ? 1 : wore : 0), me.look)}</div>`;
   // The buttons tell how many words there were, so they wait for the count, as on the TV. The end of the party shows them all.
   const counted = g.coop || (g.rounds > 1 && g.seats.length > 1), earnedNow = g.phase === 'final' ? Store.all().filter(r => r.id?.startsWith(`p-${party.code}-${g.t0}-`)).reduce((s, r) => s + Shop.of(r, me.pid), 0) : 0;
-  const side = g.sides[g.seats.indexOf(me.pid)] ? 1 : 0, flag = g.teams ? `<div class="myteam" style="--c:${teams[side].color}"><b>${T(teams[side].name)}</b>${g.phase === 'lobby' ? `<button class="btn line" data-act="team">${T('Change team')}</button>` : ''}</div>` : '';
+  const side = g.sides[g.seats.indexOf(me.pid)] ? 1 : 0, flag = g.teams ? `<div class="myteam" style="--c:${teams[side].color}"><b>${T(teams[side].name)}</b></div>` : '';
   const aside = (act, icon, name, go) => `<button class="aside" data-${go ? 'go' : 'act'}="${act}"><i>${icon}</i>${name}</button>`, tray = `<div class="tray">${bar}</div>`;
-  if (g.phase === 'lobby') app.innerHTML = `<div class="waitroom"><h1>${T('You’re in, {0}', esc(me.name || T('Player')))}</h1><p>${T('{0} around the table', plural(g.seats.length, 'player'))}${g.lang !== lang ? '. ' + T(g.lang === 'fr' ? 'This party plays in French.' : 'This party plays in English.') : ''}</p><div class="perchspot">${aside('closet', Art.icon('hat'), T('Dress up'))}<div class="onrug">${mine1('happy')}</div>${g.big ? aside('brag', Art.icon('star'), T('Show off')) : '<span class="aside"></span>'}</div>${flag}${go(T('Everyone’s here, start'))}${g.big ? tray : ''}<button class="btn line leave" data-act="leave">${T('Leave')}</button></div>`;
+  if (g.phase === 'lobby') hallPage(() => { const m = seatOf(g); app.innerHTML = `<div class="hall porch waitroom"><h1>${esc(m.title)}</h1><p>${m.say}</p><button data-act="closet" data-at="left">${m.left.name}</button>${ghostMe('happy')}${m.right ? `<button data-act="brag" data-at="right">${m.right.name}</button>` : ''}${m.team ? `<p>${m.team.name}</p><button data-act="team" data-at="team">${m.team.text}</button>` : ''}<button class="btn hot" data-act="go" data-at="go" ${asked ? 'disabled' : ''}>${m.go}</button>${m.rx ? `<p>${m.rx.title}</p>${m.rx.all.map((id, i) => `<button data-rx="${id}" data-at="rx${i}" aria-label="${T(Emote.all[id].name)}"></button>`).join('')}` : ''}<button class="leave" data-act="leave" data-at="leave">${T('Leave')}</button></div>`; }, () => seatOf(party?.g || g));
   else if (g.phase === 'count' && g.coop && g.intro && g.rem > 3000) app.innerHTML = `<div class="stack center announce"><h2>${roundLine(g)}</h2><h1 class="slam ${g.special ? 'sp-' + g.special : 'sp-coop'}">${T('{0} together', plural(g.goal, 'point'))}</h1><p>${g.special ? T(specials[g.special].long) : T('Each word counts once, whoever finds it.')}</p>${Coop.balls(g.lives)}</div>`;
   else if (g.phase === 'count' && g.special && g.intro && g.rem > 3000) app.innerHTML = `<div class="stack center announce"><h2>${roundLine(g)}</h2><h1 class="slam sp-${g.special}">${T(specials[g.special].name)}</h1><p>${T(specials[g.special].long)}</p></div>`;
   else if (g.phase === 'count') { const left = Math.ceil(g.rem / 1000), n = left > 3 ? '' : left || T('Go'); app.innerHTML = `<div class="stack center"><h2>${roundLine(g)}</h2><div class="countball"><svg viewBox="-9 -8.5 117 117" aria-hidden="true">${Art.ball()}</svg><div class="big count">${n}</div></div></div>`; if (n) Fx.anim($('.countball'), [{ transform: 'scale(.5) rotate(-25deg)' }, { transform: 'none' }], { duration: 480 }); if (n) navigator.vibrate?.(15); }

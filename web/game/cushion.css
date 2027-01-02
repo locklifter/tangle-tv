@@ -3,23 +3,16 @@
    Main: raspberry, the only one with a white seam. Secondary: mint by day, lilac at night. "Leave" stays an outline. On the TV, gold is where the remote is. */
 body{--cushion:url(pill-lilac.webp);--cushionink:#fff}
 body[data-scene=day]{--cushion:url(pill-mint.webp);--cushionink:#1d434d}
-.btn:not([data-act=leave],[data-act=full],.quiet),.tvbox :is(#app,#mixer) .btn.btn.btn:focus,.home .more .way.way{background:none!important;box-shadow:none!important;outline:0!important;border-radius:999px;isolation:isolate;color:var(--cushionink);text-shadow:none}
+.btn:not([data-act=leave],[data-act=full],.quiet),.tvbox :is(#app,#mixer) .btn.btn.btn:focus{background:none!important;box-shadow:none!important;outline:0!important;border-radius:999px;isolation:isolate;color:var(--cushionink);text-shadow:none}
 .btn.hot.hot{--cushion:url(pill-hot.webp);--cushionink:#fff;text-shadow:0 .06em 0 #8f1748}
 .btn.banner.banner{--cushion:url(pill-gold.webp);--cushionink:#3b2c3f}
-.home #open:not([hidden])~.hot.hot{--cushion:url(pill-lilac.webp);text-shadow:none}body[data-scene=day] .home #open:not([hidden])~.hot.hot{--cushion:url(pill-mint.webp);--cushionink:#1d434d}
-.home .more .way.way{position:relative;--cushion:url(pill-lilac.webp);--cushionink:#fff;font:400 18px/1.1 var(--round);text-shadow:0 .06em 0 #43338a}
 .tvbox :is(#app,#mixer) .btn.btn.btn:focus{--cushion:url(pill-gold.webp);--cushionink:#24414d;text-shadow:none}
 /* No `position` for .btn here: a drawn screen lays the real button, unseen, over the drawn one. */
 /* A pill keeps its proportions at any height: the ends are as wide as the height asks (1030 to 600), since a border too big for its box is made smaller as a whole. */
-.btn:not([data-act=leave],[data-act=full],.quiet)::before,.tvbox :is(#app,#mixer) .btn.btn.btn:focus::before,.home .more .way.way::before{content:""!important;display:block!important;position:absolute;inset:calc(-14.4% - .4px) var(--air,-8.5px) calc(-14.4% - 3.4px);z-index:-1;border:0 solid;border-radius:0;border-image:var(--cushion) 309 180 0 fill/1030px 600px 0 round;pointer-events:none}
-.btn:not([data-act=leave],[data-act=full],.quiet):active,.home .more .way.way:active{translate:none;transform:translateY(3px) scale(.975,.94)}
-.home .modes.modes button{transition:transform .08s}
+.btn:not([data-act=leave],[data-act=full],.quiet)::before,.tvbox :is(#app,#mixer) .btn.btn.btn:focus::before{content:""!important;display:block!important;position:absolute;inset:calc(-14.4% - .4px) var(--air,-8.5px) calc(-14.4% - 3.4px);z-index:-1;border:0 solid;border-radius:0;border-image:var(--cushion) 309 180 0 fill/1030px 600px 0 round;pointer-events:none}
+.btn:not([data-act=leave],[data-act=full],.quiet):active{translate:none;transform:translateY(3px) scale(.975,.94)}
 @media(max-width:760px){
   .btn.hot.hot{--air:-10.5px}
-  .home .modes.modes button{background:none;box-shadow:none;isolation:isolate;text-shadow:0 1px 2px #0006}
-  .home .modes.modes button::before{content:"";position:absolute;inset:-12px -12px -15px;z-index:-1;border:0 solid;border-image:var(--pad) 168 fill/56px round;pointer-events:none}
-  .home .modes button:nth-child(1){--pad:url(pad-coral.webp)}.home .modes button:nth-child(2){--pad:url(pad-green.webp)}.home .modes button:nth-child(3){--pad:url(pad-violet.webp)}
-  .home .modes.modes button:active{transform:translateY(3px) scale(.965)}
 }
 /* Ways to play: the same pads, as big as the page's own measure asks */
 .gamecards.gamecards button{background:none;box-shadow:none;isolation:isolate}

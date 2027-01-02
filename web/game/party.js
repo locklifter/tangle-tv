@@ -65,11 +65,14 @@ function noRoom() {
   party = null; view = 'lost'; scene('day', 'lobby');
   app.innerHTML = `<div class="stack center" style="max-width:600px;margin:auto"><h1>${T('This device can’t join')}</h1><p>${Net.needsAccount ? T('Party screens connect only for people signed in to Claude who have been invited to this page. Sign in and reload.') : T('The game server did not answer. Check that this device is on the same Wi-Fi.')}</p><div class="row"><button class="btn hot" data-act="solo">${T('Play solo')}</button><button class="btn line" data-go="home">${T('Back to start')}</button></div></div>`;
 }
-const wait = text => { app.innerHTML = `<div class="stack center"><div class="bigcat">${Art.cat(me.cat, 'sleep', 0, me.look)}</div><p style="font-size:22px">${text}</p><button class="btn line" data-act="leave">${T('Leave')}</button></div>`; };
-// Looking for a party by its code. When nobody answers for a while the page says so, and goes on looking.
+// A page that only says something, and the one that looks for a party by its code. When nobody answers for a while it says so, and goes on looking.
+function sayPage(cls, m, button, attr = '') {
+  hallPage(() => { app.innerHTML = `<div class="hall porch ${cls}" ${attr}><h1>${m.title || ''}</h1>${m.code ? `<p class="roomcode" aria-label="${T('Party code')} ${esc(m.code)}">${esc(m.code.toUpperCase())}</p>` : ''}${ghostMe(m.mood)}<p role="status">${m.say}</p>${button}</div>`; }, () => ({ kind: 'seek', cat: me.cat, look: me.look, ...m }));
+}
+const wait = text => sayPage('waiting', { say: text, mood: 'sleep', line: T('Leave') }, `<button class="btn line" data-act="leave" data-at="line">${T('Leave')}</button>`);
 function seek(code) {
   if ($(`.seeking[data-code="${code}"]`)) return;
-  app.innerHTML = `<div class="stack center seeking" data-code="${esc(code)}"><h1>${T('Looking for it…')}</h1><div class="roomcode" aria-label="${T('Party code')} ${esc(code)}">${[...code.toUpperCase()].map(c => `<span>${esc(c)}</span>`).join('')}</div><div class="bigcat">${Art.cat(me.cat, 'idle', 0, me.look)}</div><div class="rug"></div><p role="status">${T('Knocking at the door…')}</p><button class="btn hot huge" data-act="recode">${T('Change the code')}</button></div>`;
-  const box = $('.seeking'); setTimeout(() => { if (!box.isConnected) return; $('h1', box).textContent = T('Party not found'); $('p', box).textContent = T('Check the code on the TV. We keep looking!'); mood($('.cat', box), 'shock', 2500); }, 5000);
+  const m = { title: T('Looking for it…'), code, say: T('Knocking at the door…'), mood: 'happy', go: T('Change the code') }; sayPage('seeking', m, `<button class="btn hot huge" data-act="recode" data-at="go">${m.go}</button>`, `data-code="${esc(code)}"`);
+  const box = $('.seeking'); setTimeout(() => { if (!box.isConnected) return; $('h1', box).textContent = m.title = T('Party not found'); $('[role=status]', box).textContent = m.say = T('Check the code on the TV. We keep looking!'); porchAgain(); setTimeout(() => box.isConnected && mood($('.cat', box), 'shock', 2500), 300); }, 5000);
 }
 function onRoom() { if (party.h) hostRoom(); if (party && (!party.h || party.playing)) phoneRoom(); }

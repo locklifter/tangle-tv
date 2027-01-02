@@ -93,7 +93,7 @@ function openMixer() { paintPlace(); $('#quit').hidden = Net.tv || !busyNow(); $
 function closeMixer() { $('#mixer').hidden = true; $('#sound').setAttribute('aria-expanded', false); $('#sound').focus({ preventScroll: true }); }
 // Give a cat a mood for a moment, with a hop.
 function mood(cat, m, ms = 1500, hop = true) {
-  if (!cat) return; if (cat.closest('.perch')) return show?.draw?.feel?.(cat.parentNode.dataset.pid, m, ms); if (cat.closest('.play')) return pen?.feel(m, ms, hop); // drawn: play.js
+  if (!cat) return; if (cat.closest('.perch')) return show?.draw?.feel?.(cat.parentNode.dataset.pid, m, ms); if (cat.closest('.play')) return pen?.feel(m, ms, hop); if (cat.closest('.porch')) return hall?.feel(m, ms, hop); // drawn: play.js, porch.js
   cat.dataset.rest ||= cat.dataset.mood; cat.dataset.mood = m; cat.drawn?.feel(m); // drawn: troupe.js
   clearTimeout(cat.timer); cat.timer = setTimeout(() => { cat.dataset.mood = cat.dataset.rest; cat.drawn?.feel(cat.dataset.rest); }, ms);
   if (hop) Fx.anim(cat, m === 'angry' || m === 'shock' ? [0, -5, 5, -4, 4, 0].map(x => ({ transform: `translateX(${x}%)` }))
@@ -102,14 +102,7 @@ function mood(cat, m, ms = 1500, hop = true) {
 }
 const cast = Live(app, mood);
 const myChoice = () => [...Art.order, ...Art.extra.filter(i => owned('c' + i))];
-// The page to join a party shows the companion chosen, with its two neighbours behind.
-function showMe(d = 0) {
-  const box = $('.chooser'), list = myChoice(), at = Math.max(0, list.indexOf(me.cat)); if (!box) return;
-  const near = k => list[(at + k + list.length) % list.length]; $('.bigcat', box).innerHTML = Art.cat(me.cat, 'happy', 0, me.look); $('.onspool', box).style.setProperty('--c', Art.at(me.cat).scarf);
-  box.querySelectorAll('.side').forEach((e, i) => { e.innerHTML = Art.cat(near(i ? 1 : -1), 'idle'); });
-  if (d) Fx.anim($('.bigcat', box), [{ transform: `translateX(${d * 45}%) scale(.7)`, opacity: .2 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.2,1.4,.5,1)' });
-}
-function nextMe(d) { const list = myChoice(); chooseMe(list[(Math.max(0, list.indexOf(me.cat)) + d + list.length) % list.length], d); }
-function chooseMe(i, d = 0) { me.cat = i; Local.set('me', me); app.querySelectorAll('[data-cat]').forEach(x => x.setAttribute('aria-pressed', +x.dataset.cat === i)); if ($('.scat')) $('.scat').innerHTML = Art.cat(i, 'happy', 0, me.look); showMe(d); Sound.play('join', i); }
+function nextMe(d) { const list = myChoice(); chooseMe(list[(Math.max(0, list.indexOf(me.cat)) + d + list.length) % list.length]); }
+function chooseMe(i) { me.cat = i; Local.set('me', me); app.querySelectorAll('[data-cat]').forEach(x => x.setAttribute('aria-pressed', +x.dataset.cat === i)); if ($('.scat')) $('.scat').innerHTML = Art.cat(i, 'happy', 0, me.look); if (view === 'join') porchAgain(); Sound.play('join', i); }
 const pickCat = () => `<div class="field">${T('Your companion')}<div class="catpick">${myChoice().map(i => [Art.cats[i], i]).map(([c, i]) => `<button type="button" data-cat="${i}" aria-label="${T(c.name)}" aria-pressed="${i === me.cat}" style="--c:${c.scarf}">${Art.head(i, 'idle')}</button>`).join('')}</div></div>`;
 const pop = (html, cls = '', gold = []) => `<span class="chip ${cls} ${cls === 'lost' ? '' : tone([...html].length)}">${[...html].map((l, i) => `<b ${gold.includes(i) ? 'class="leaf"' : ''} style="--i:${i}">${esc(l)}</b>`).join('')}</span>`;

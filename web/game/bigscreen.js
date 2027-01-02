@@ -149,7 +149,8 @@ function hallOf(h, intro) {
   if (h.phase === 'lobby') return { kind: 'lobby', seats, title: T('Join the party'), say: lobbySay(url), code: party.code, url: url || '', site: Net.needsAccount ? T('Each phone needs a Claude sign-in and an invitation to this page.') : url || '', aid: aids().map(a => a[1]), plan: plan(h), tune: T('Change'), leave: T('End party'), go: startText(h) };
   return intro && announced(h) ? { kind: 'announce', seats, ...announced(h) } : { kind: 'count', seats, title: roundLine(h), say: countSay(h), go: T('Go') };
 }
-const withHall = () => drawing('troupe.js').then(() => part('hall.js'));
+const PORCH = ['door', 'join', 'seek', 'seat'], withHall = m => PORCH.includes(m.kind) ? drawing('hall.js').then(() => part('porch.js')) : drawing('troupe.js').then(() => part('hall.js')); // a phone's own pages are in porch.js
+let stagesLost = 0;
 // Draws m, on the stage that is there if there is one. True once it is on view. Asked again for what is already being drawn, it
 // waits for that: the light changes with the screen, and on a slow device the second drawing then undid the first (2027-01-01).
 function drawHall(m, tries = 0) {
@@ -158,21 +159,23 @@ function drawHall(m, tries = 0) {
 }
 async function drawingHall(m, tries) {
   const box = $('.hall'), at = party; if (!box) return false; const size = innerWidth + 'x' + innerHeight, as = JSON.stringify([m, document.body.dataset.scene, placeNow, Art.skinned(), lang]), mine = ++hallTurn, still = () => mine === hallTurn && party === at && box.isConnected, on = d => { Object.assign(d, { as, size, box }); Fx.ink = d.ink; d.page(box); paintHall(); return true; };
-  if (hall && hall.size === size && !hall.S.lost()) { const d = hall; if (d.as === as) return on(d); await withHall(); await (drapes?.shut || 0); return await d.become(m, still) && still() && on(d); }
-  let d = null; const again = () => { if (hall === d) { front = null; dropped(d); d.close(); } if (still() && tries < 3) drawHall(m, tries + 1); };
-  try { await withHall(); d = still() ? await Hall.open(m, { still, from: takeStage, lost: () => { if (hall === d) again(); } }) : null; } catch (e) { console.warn('hall', e); if (still() && tries < 3) { await new Promise(ok => setTimeout(ok, 400)); return drawHall(m, tries + 1); } if (still()) { box.classList.add('bare'); leaveStage(); } }
+  if (hall && hall.size === size && !hall.S.lost()) { const d = hall; if (d.as === as) return on(d); await withHall(m); await (drapes?.shut || 0); return await d.become(m, still) && still() && on(d); }
+  let d = null; const again = () => { if (hall === d) { front = null; dropped(d); d.close(); } if (still()) { if (tries < 3) drawHall(m, tries + 1); } else if (stagesLost++ < 9) againHall(); }; // the stage may have gone on to other pages since: then it is the page of now that is drawn
+  try { await withHall(m); d = still() ? await Hall.open(m, { still, from: takeStage, lost: () => { if (hall === d) again(); } }) : null; } catch (e) { console.warn('hall', e); if (still() && tries < 3) { await new Promise(ok => setTimeout(ok, 400)); return drawHall(m, tries + 1); } if (still()) { box.classList.add('bare'); leaveStage(); } }
   if (!d || !still()) { d?.close(); return false; } front = hall = d; on(d); d.show(); return true;
 }
 // The same with a page that is not drawn before it: it stays in sight until then. paint: puts the new page there.
-function hallPage(paint, model, then) { let up; const ready = new Promise(ok => { up = ok; }); if (drapes || !front) holdScreen(ready); paint(); hallPage.then = then; drawHall(model()).then(ok => { up(); if (ok) hallDrawn(); }, e => { console.warn('hall', e); up(); }); }
+function hallPage(paint, model, then) { let up; const ready = new Promise(ok => { up = ok; }); if (drapes || !front) holdScreen(ready); paint(); hallPage.then = then; hallPage.model = model; drawHall(model()).then(ok => { up(); if (ok) hallDrawn(); }, e => { console.warn('hall', e); up(); }); }
+// Something of a phone's page has changed: it is drawn again on the same stage.
+const porchAgain = () => { if ($('.hall.porch') && hallPage.model) drawHall(hallPage.model()).then(ok => ok && hallDrawn()); };
 // What was to follow, once, whichever drawing got there.
 const hallDrawn = () => { const then = hallPage.then; hallPage.then = null; then?.(); };
 // What stands under each name, and the number on the ball.
 function paintHall() {
-  const d = hall, h = party?.h; if (!h || !d?.box.isConnected || d.m.kind === 'home') return; const here = players();
+  const d = hall, h = party?.h; if (!h || !d?.box.isConnected || !d.troupe || d.m.kind === 'home') return; const here = players();
   for (const p of h.seats) { const s = standing(h, p, here); d.troupe.away(p, !s.on); d.pill(p, s.text, s.ready); } if (d.m.kind === 'count') d.count($('#tick')?.textContent || '');
 }
-const againHall = () => { clearTimeout(drawHall.t); drawHall.t = setTimeout(() => { if (!$('.hall')) return; if (view === 'home') drawHome(); else if (party?.h && ['lobby', 'count'].includes(party.h.phase)) drawHall(hallOf(party.h, $('.hall.announce'))).then(ok => ok && hallDrawn()); }, 150); };
+const againHall = () => { clearTimeout(drawHall.t); drawHall.t = setTimeout(() => { if (!$('.hall')) return; if ($('.hall.porch')) porchAgain(); else if (view === 'home') drawHome(); else if (party?.h && ['lobby', 'count'].includes(party.h.phase)) drawHall(hallOf(party.h, $('.hall.announce'))).then(ok => ok && hallDrawn()); }, 150); };
 addEventListener('resize', againHall); new MutationObserver(againHall).observe(document.body, { attributes: true, attributeFilter: ['data-scene', 'data-place'] });
 // Is that phone there, and what is said under its name?
 function standing(h, p, here) {

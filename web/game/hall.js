@@ -4,6 +4,8 @@
 //     home: { say, buttons: [texts], version: { say, press } }   lobby: { title, say, code, url, site: how it is written, aid: [texts], plan: [texts], tune, leave, go }   announce: { over, text, tone, say, powers, lives }   count: { title, say, go: what follows 1 }
 //   What can be pressed is a real button of the page that carries data-at, the name of its place; the drawing shows it.
 const Hall = (() => {
+  // Other files may bring screens of their own, for the same stage (porch.js): for each kind { files, layout, build }. What `build` gives then has page(box) too.
+  const others = {}, of = m => others[m.kind] || { files, layout, build };
   const P = () => Knit.paint, quick = Fx.still, TILES = ['#d9604c', '#b97d10', '#2f8a70', '#6f64c4'], DOTS = ['#7468c9', '#e0a032', '#3fa587', '#4b97cc', '#d9604c'];
   const TONES = { fight: ['#ff8a5e', '#b2492a', '#4a1420', '#ffe3cf'], coop: ['#9fe0bd', '#4f9c79', '#17463c', '#f5fff4'], gold: ['#ffd75e', '#bd8a1c', '#5a3a06', '#fff8dc'], flash: ['#8fe3ea', '#3f98a3', '#0f4550', '#f2ffff'], big: ['#ffb3d1', '#c06a90', '#5c1a3a', '#fff3f8'] };
   const files = m => [...new Set(['felt', 'stitch', ...P().sceneryFiles(), ...Troupe.files(m.seats), ...Knit.sheetsIn((m.kind === 'home' ? Art.logo() : '') + Art.ball() + (m.powers || []).map(Art.power).join(''))])];
@@ -97,24 +99,25 @@ const Hall = (() => {
   }
 
   const edges = () => { const e = Object.assign(document.createElement('i'), { style: 'position:fixed;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom) 0' }); document.body.append(e); const s = getComputedStyle(e), out = [parseFloat(s.paddingTop) || 0, parseFloat(s.paddingBottom) || 0]; e.remove(); const all = [...document.querySelectorAll('header button')].map(b => b.getBoundingClientRect()).filter(r => r.width); return [...out, Math.min(innerWidth, ...all.map(r => r.left))]; };
-  const need = async m => { await Knit.load(); await Knit.need(...files(m)); await document.fonts.ready; };
+  const need = async m => { await Knit.load(); await Knit.need(...of(m).files(m)); await document.fonts.ready; };
   async function open(m, { lost, still, from }) {
     const t0 = performance.now(); await need(m); if (!still()) return null; const holder = document.createElement('div'); holder.id = 'stage'; holder.className = 'getting'; document.getElementById('room').after(holder); let S; try { S = await Knit.open(holder, { lost, from }); } catch (e) { holder.remove(); throw e; }
     let d = null, gone = false; const leave = () => { S.close(); holder.remove(); if (!document.querySelector('#stage')) document.body.classList.remove('drawn'); }; if (!still()) { leave(); return null; }
-    const make = m => { me.m = m; me.at = layout(m, S.W, S.H, edges()); d = build(S, m, me.at); me.troupe = d.troupe; me.ink = d.troupe.ink; };
+    const make = m => { const was = me.m; me.m = m; me.at = of(m).layout(m, S.W, S.H, edges()); d = of(m).build(S, m, me.at, was); me.troupe = d.troupe; me.ink = d.troupe?.ink || null; };
     const me = {
-      S, m, at: null, troupe: null, ink: null, count: t => d.count?.(t), pill: (...a) => d.pill(...a),
+      S, m, at: null, troupe: null, ink: null, count: t => d.count?.(t), pill: (...a) => d.pill(...a), feel: (...a) => d.feel?.(...a), get demo() { return d.demo; },
       // The next screen on the same stage: what it lacks is painted out of sight first, then it takes the place of this one within one image.
       async become(m, still) { await me.ready(m, still); if (!still() || gone) return false; const had = me.m.kind === 'lobby' && m.kind === 'lobby' && new Set(me.m.seats.map(s => s.pid)); S.clear(); make(m); if (had && !quick.matches) for (const s of m.seats) if (!had.has(s.pid)) { const t = d.troupe.one(s.pid); S.frames(t.stand, [{ transform: 'translateY(-60px) scale(.3)' }, { transform: 'scale(1.1,.9)', offset: .6 }, { transform: 'scale(.97,1.04)', offset: .8 }, { transform: 'none' }], { duration: 480, easing: 'ease-out' }); } return true; },
-      async ready(m, still) { await need(m); if (still() && !gone) await S.warm(() => build(S, m, layout(m, S.W, S.H, edges()))); },
+      async ready(m, still) { await need(m); if (still() && !gone) await S.warm(() => of(m).build(S, m, of(m).layout(m, S.W, S.H, edges()))); },
       // The page over the drawing: its buttons, and where the companions are.
       page(box) {
+        if (d.page) return d.page(box);
         for (const e of box.querySelectorAll('[data-at]')) { const r = me.at.spots[e.dataset.at]; e.hidden = !r; if (!r) continue; Object.assign(e.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' }); const hot = e.matches('.hot'), text = e.textContent.trim(), had = d.buttons.get(e.dataset.at); if (had?.text === text) had.takes(e); else { had?.box.destroy({ children: true }); const quiet = e.dataset.act === 'leave'; d.buttons.set(e.dataset.at, Object.assign(S.button(d.ui, { ...r, text, kind: hot ? 'hot' : quiet ? 'leave' : 'line', size: hot ? me.at.big : /^aid/.test(e.dataset.at) ? Math.min(me.at.wide ? 17 * me.at.k : 13 * me.at.k, me.at.small) : me.at.small || me.at.big * .8, el: e }), { text })); } d.buttons.get(e.dataset.at).off(e.disabled); }
         box.querySelectorAll('.seat').forEach(d.troupe.bind);
       },
       show() { document.body.classList.add('drawn'); holder.className = ''; me.took ??= Math.round(performance.now() - t0); }, close() { if (gone) return; gone = true; leave(); }, give() { if (gone) return null; gone = true; holder.remove(); return S; },
     }; make(m); return me;
   }
-  return { open, layout };
+  return { open, layout, add(kinds, maker) { for (const k of kinds) others[k] = maker; } };
 })();
 window.Hall = Hall;

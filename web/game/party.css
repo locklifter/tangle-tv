@@ -21,9 +21,8 @@
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th{text-align:left;font-size:15px;color:var(--soft)}th,td{padding:8px 8px 8px 0;border-bottom:1px solid var(--line)}td:not(:first-child),th:not(:first-child){text-align:right}.scroll{overflow-x:auto}
 #tip{position:fixed;z-index:22;background:var(--ink);color:var(--cream);padding:8px 12px;border-radius:10px;font-size:15px;pointer-events:none;max-width:260px}
 @media(max-width:760px){
-  .two,.play,.charts,.home{grid-template-columns:minmax(0,1fr)}
-  .home{justify-items:center;text-align:center}.logo{max-width:340px}.intro{gap:14px;justify-items:center}.intro .row{width:100%}.lead{display:none}
-  .perch{order:-1;max-width:min(54vw,25vh);margin-top:min(16vw,8vh)}.modes{width:100%;gap:8px}.modes button{font-size:13.500px}.modes b{font-size:16px}
+  .two,.play,.charts{grid-template-columns:minmax(0,1fr)}
+  .logo{max-width:340px}
   .row .btn{flex:1 1 auto}.btn.huge{font-size:20px;min-height:56px}
   .catpick{grid-template-columns:repeat(6,minmax(0,1fr))}.catpick .cat{max-width:64px;margin:auto}
   .play{gap:12px;align-items:start}.buddy{width:76px}.score{font-size:44px}.say{height:56px;margin:2px 0 6px}.chip b{font-size:24px}
@@ -115,8 +114,7 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opa
 }
 /* The lobby */
 /* Words over the window get a paper label */
-.lead,.stack.center>p:not(.soft,.crownline){background:color-mix(in srgb,var(--halo) 80%,transparent);border-radius:16px;padding:.35em .9em .4em;text-shadow:none!important}
-.lead{justify-self:start;margin-left:-.4em}
+.stack.center>p:not(.soft,.crownline){background:color-mix(in srgb,var(--halo) 80%,transparent);border-radius:16px;padding:.35em .9em .4em;text-shadow:none!important}
 .topline.panel h1,.topline.panel p{color:var(--ink)}
 /* Special rounds */
 .tile .ring{fill:#ffcb4559;stroke:#ffb52e;stroke-width:.075}.tile .spark{fill:#fff6c4;stroke:#e39a1d;stroke-width:.015;transform-box:fill-box;transform-origin:center}

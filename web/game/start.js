@@ -118,7 +118,7 @@ addEventListener('click', e => {
   if (b.dataset.rx) {
     const now = Date.now(); if (!party || now - (party.rxAt || 0) < 350) return;
     party.rxAt = now; party.sent1 = [b.dataset.rx, (party.sent1?.[1] || 0) + 1]; publishMine();
-    const r = Emote.all[b.dataset.rx]; Fx.shake($('.cat', b), 4); mood($('.bigcat .cat'), r.mood, 2000); navigator.vibrate?.(12);
+    const r = Emote.all[b.dataset.rx]; Fx.shake($('.cat', b) || b, 4); mood($('.bigcat .cat'), r.mood, 2000); navigator.vibrate?.(12);
     const [x, y] = Fx.mid(b); return Emote.fly(b.dataset.rx, x, y - 20, myCat(), me.look, true);
   }
   if (b.dataset.go) return go(b.dataset.go);
@@ -152,8 +152,8 @@ addEventListener('change', e => {
 addEventListener('submit', e => {
   e.preventDefault();
   const code = $('#joincode').value.trim().toLowerCase(), name = clean($('#joinname').value);
-  if (!/^[a-z]{4}$/.test(code)) { $('#joinsay').textContent = T('The code is the four letters on the big screen.'); return; }
-  if (!name) { $('#joinsay').textContent = T('Enter a name for the scoreboard.'); return; }
+  if (!/^[a-z]{4}$/.test(code)) return joinSay(T('The code is the four letters on the big screen.'));
+  if (!name) return joinSay(T('Enter a name for the scoreboard.'));
   me.name = name; Local.set('me', me); join(code);
 });
 const tip = $('#tip');

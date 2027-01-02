@@ -5,7 +5,6 @@ const today = () => Core.dayOf();
 const fix = r => r.w && r.rules !== 2 ? { ...r, score: r.w.reduce((s, [w, , mark]) => s + (mark === 1 ? 0 : Core.points(w)), 0) } : r;
 const records = () => Store.all().map(fix);
 const dailyDone = () => records().find(r => r.kind === 'daily' && r.day === today() && langOf(r) === lang);
-let demo = 0;
 // The TV's front page: those who play at home, the best of the week in the middle with the crown they wear. Three cats wait there until somebody has played.
 const denSeats = () => {
   const who = Local.get('den', null), list = Array.isArray(who) && who.length ? who.slice(0, 5) : [{ cat: 0 }, { cat: 17 }, { cat: 16 }], at = [2, 1, 3, 0, 4].filter(k => list.length > 4 || (list.length > 3 ? k < 4 : list.length > 2 ? k > 0 && k < 4 : list.length > 1 ? k === 1 || k === 2 : k === 2)), row = [];
@@ -30,41 +29,28 @@ async function denFresh() {
 function home() {
   if (veiled('day', 'home', () => { home(); nav(); })) return;
   view = 'home'; tidyLook(); scene('day', 'lobby'); goTo(place); askHome();
-  const hero = 'TONSIARGMELDSUPE'.toLowerCase().split('');
-  const hosting = Local.get('host', null), resume = hosting && Date.now() - hosting.saved < 7200e3;
-  const done = dailyDone();
-  const small = matchMedia('(max-width:760px)').matches, fresh = !records().length, last = Local.get('left', null), back = last && !resume && Date.now() - last.at < 3600e3;
-  const hostB = cls => `<button class="btn ${cls}" data-act="host">${small ? T('Use this screen as the board') : Net.tv ? T('Start a party') : T('Start a party on this screen')}</button>`, joinB = cls => `<button class="btn ${cls}" data-act="join">${small ? Art.icon('tv') : ''}<span class="first">${T('Join the TV')}</span><span class="other">${T('Enter a code')}</span></button>`;
-  const got = Quest.known(), step = Quest.worlds.flatMap((_, k) => Quest.ids(k)).find(id => !got[id]), streak = Core.streak(records().filter(r => r.kind === 'daily').map(r => r.day), today());
-  const alone = (act, icon, name, say) => `<button data-act="${act}">${icon}<b>${name}</b><small>${say}</small></button>`;
-  const perch = `<div class="perch"><div class="onboard">${Art.cat(0, 'idle')}${Art.cat(17, 'sleep')}</div>${board(hero, 4, [0, 5, 2, 7, 10, 15])}<svg class="heroball" viewBox="-9 -8.5 117 117" aria-hidden="true">${Art.ball()}</svg></div>`;
   if (Net.tv) {
     hallPage(() => { app.innerHTML = `<div class="hall den home"><h1 class="logo">Tangle</h1><p>${denSay()}</p>${denButtons().map(([act, text], i) => `<button class="btn ${i ? 'line' : 'hot'} huge" data-act="${act}" data-at="b${i}">${text}</button>`).join('')}<div id="version">${window.Remote?.version() || ''}</div></div>`; tops(); }, homeOf);
-    clearInterval(demo); return denFresh();
+    return denFresh();
   }
-  app.innerHTML = `<div class="home ${fresh ? 'fresh' : ''}"><div class="stack intro"><div class="hero"><h1 class="logo" aria-label="Tangle">${Art.logo()}</h1>${small ? '' : `<div class="bigcat">${Art.cat(me.cat, 'happy', 0, me.look)}</div>`}</div>
-    <p class="lead">${small ? T('Join touching letters to make words.') : T('Swipe the yarn through touching letters to make words. Put the board on the TV and everyone plays from their phone.')}</p>
-    ${resume ? `<button class="btn banner" data-act="resume">${T('Resume party {0}', hosting.code.toUpperCase())}</button>` : back ? `<button class="btn banner" data-act="rejoin">${T('Go back to party {0}', esc(last.code.toUpperCase()))}</button>` : ''}
-    ${small ? `<div class="bigcat welcome">${Art.cat(me.cat, 'happy', 0, me.look)}</div>` : '<section class="panel" id="open" hidden></section>'}<section class="panel together">${small ? '<div id="open" hidden></div>' : ''}<h2>${T('Play together')}</h2>${small ? joinB('hot huge') : `<div class="row">${hostB('hot huge')}${joinB('huge')}</div>`}${small ? `<div class="row more"><button class="way" data-act="host">${Art.icon('board')}<span>${T('Use this screen')}</span></button></div>` : ''}</section>
-    <section class="alone"><h2>${T('Play alone')}</h2><div class="modes">
-      ${alone('daily', Art.icon('day', new Date().getDate()), T('Today’s puzzle'), done ? T('Done, {0}', plural(done.score, 'point')) : streak > 1 ? T('{0} in a row', plural(streak, 'day')) : T('One board, one try'))}
-      ${alone('journey', Art.icon('path'), T('The journey'), step ? `${T('Board {0}', +step[2] + 1 + 8 * +step[0])}, ${Quest.total(got)} ★` : `${Quest.total(got)} ★ / 96`)}
-      ${alone('solo', `<svg class="modeicon" viewBox="-9 -8.5 117 117" aria-hidden="true">${Art.ball()}</svg>`, T('Solo'), T('At your own pace'))}</div></section>${window.Install?.button() || ''}</div>
-    ${small ? '' : perch}</div>`;
-  openPaint(); openLook();
-  setTimeout(() => { if (view === 'home') { earned(); readyRound(); } }, 900);
-  // The board on the front page spells words by itself.
-  clearInterval(demo);
-  const words = (lang === 'fr' ? ['tangle', 'relation', 'plume', 'ongle', 'super', 'amuser', 'merle'] : ['tangle', 'super', 'tonsil', 'meld', 'grade', 'range', 'smile']).map(w => Core.pathFor(hero, 4, w)).filter(Boolean);
-  let w = 0, n = 6, hold = 6;
-  demo = setInterval(() => {
-    const svg = view === 'home' && $('.home .board'); if (!svg) return clearInterval(demo);
-    if (Fx.still.matches) return;
-    if (n < words[w].length) { n++; trace(svg, words[w].slice(0, n), 4); return; }
-    if (hold-- > 0) return;
-    release(svg, words[w], true); mood($('.onboard .cat'), 'happy', 900);
-    w = (w + 1) % words.length; n = 0; hold = 5; trace(svg, [], 4);
-  }, 230);
+  hallPage(() => { const m = doorOf(), b = doorActs(); app.innerHTML = `<div class="hall porch home"><h1 class="logo">Tangle</h1><p>${m.lead}</p>${ghostMe('happy')}${b.banner ? `<button class="btn banner" data-act="${b.banner[0]}" data-at="banner">${esc(b.banner[1])}</button>` : ''}<div id="open"></div><button class="btn hot" data-act="join" data-at="join">${m.join}</button><button class="way" data-act="host" data-at="host">${m.host}</button><div class="modes">${b.alone.map(([act, , name, say], i) => `<button data-act="${act}" data-at="m${i}"><b>${name}</b> <small>${say}</small></button>`).join('')}</div><button class="btn line" id="install" data-act="install" data-at="install">${m.install}</button></div>`; openPaint(false); }, doorOf);
+  openLook(); setTimeout(() => { if (view === 'home') { earned(); readyRound(); } }, 900);
+}
+// The front page of a phone or a computer: what it shows (porch.js draws it), and what its buttons do.
+const wideDoor = () => innerWidth > 760 && innerWidth > innerHeight * 1.05, ghostMe = mood => `<div class="bigcat" data-at="cat"><i class="cat" data-mood="${mood}"></i></div>`;
+function doorActs() {
+  const hosting = Local.get('host', null), resume = hosting && Date.now() - hosting.saved < 7200e3, last = Local.get('left', null), back = last && !resume && Date.now() - last.at < 3600e3 && !openList.some(p => p.code === last.code);
+  const done = dailyDone(), got = Quest.known(), step = Quest.worlds.flatMap((_, k) => Quest.ids(k)).find(id => !got[id]), streak = Core.streak(records().filter(r => r.kind === 'daily').map(r => r.day), today());
+  return { banner: resume ? ['resume', T('Resume party {0}', hosting.code.toUpperCase())] : back ? ['rejoin', T('Go back to party {0}', last.code.toUpperCase())] : null, alone: [
+    ['daily', Art.icon('day', ''), T('Today’s puzzle'), done ? T('Done, {0}', plural(done.score, 'point')) : streak > 1 ? T('{0} in a row', plural(streak, 'day')) : T('One board, one try')],
+    ['journey', Art.icon('path'), T('The journey'), step ? `${T('Board {0}', +step[2] + 1 + 8 * +step[0])}, ${Quest.total(got)} ★` : `${Quest.total(got)} ★ / 96`], ['solo', '', T('Solo'), T('At your own pace')]] };
+}
+const HERO = [...'tonsiargmeldsupe'];
+function doorOf() {
+  const wide = wideDoor(), b = doorActs();
+  return { kind: 'door', wide, cat: me.cat, look: me.look, lead: wide ? T('Swipe the yarn through touching letters to make words. Put the board on the TV and everyone plays from their phone.') : T('Join touching letters to make words.'), open: openList.map(openOf), banner: b.banner?.[1] || '', join: openList.length ? T('Enter a code') : T('Join the TV'), host: wide ? T('Start a party on this screen') : T('Use this screen'),
+    modes: b.alone.map(([, icon, name, say], i) => ({ icon, name, say, day: i ? 0 : new Date().getDate() })), install: window.Install?.text() || '',
+    letters: HERO, words: wide ? (lang === 'fr' ? ['tangle', 'relation', 'plume', 'ongle', 'super', 'amuser', 'merle'] : ['tangle', 'super', 'tonsil', 'meld', 'grade', 'range', 'smile']).map(w => Core.pathFor(HERO, 4, w)).filter(Boolean) : [] };
 }
 
 /* ---------- Settings pieces ---------- */
