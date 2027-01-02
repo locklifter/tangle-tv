@@ -134,8 +134,13 @@ function hallOf(h, intro) {
   return intro && announced(h) ? { kind: 'announce', seats, ...announced(h) } : { kind: 'count', seats, title: roundLine(h), say: countSay(h), go: T('Go') };
 }
 const withHall = () => drawing('troupe.js').then(() => part('hall.js'));
-// Draws m, on the stage that is there if there is one. True once it is on view.
-async function drawHall(m, tries = 0) {
+// Draws m, on the stage that is there if there is one. True once it is on view. Asked again for what is already being drawn, it
+// waits for that: the light changes with the screen, and on a slow device the second drawing then undid the first (2027-01-01).
+function drawHall(m, tries = 0) {
+  const box = $('.hall'), as = JSON.stringify([m, innerWidth, innerHeight, document.body.dataset.scene, placeNow, Art.skinned(), lang]), now = drawHall.now; if (now && now.as === as && now.box === box && !tries) return now.done;
+  const mine = drawHall.now = { as, box }; return mine.done = drawingHall(m, tries).finally(() => { if (drawHall.now === mine) drawHall.now = null; });
+}
+async function drawingHall(m, tries) {
   const box = $('.hall'), at = party; if (!box) return false; const size = innerWidth + 'x' + innerHeight, as = JSON.stringify([m, document.body.dataset.scene, placeNow, Art.skinned(), lang]), mine = ++hallTurn, still = () => mine === hallTurn && party === at && box.isConnected, on = d => { Object.assign(d, { as, size, box }); Fx.ink = d.ink; d.page(box); paintHall(); return true; };
   if (hall && hall.size === size && !hall.S.lost()) { const d = hall; if (d.as === as) return on(d); await withHall(); await (drapes?.shut || 0); return await d.become(m, still) && still() && on(d); }
   let d = null; const again = () => { if (hall === d) { front = null; dropped(d); d.close(); } if (still() && tries < 3) drawHall(m, tries + 1); };
@@ -143,13 +148,15 @@ async function drawHall(m, tries = 0) {
   if (!d || !still()) { d?.close(); return false; } front = hall = d; on(d); d.show(); return true;
 }
 // The same with a page that is not drawn before it: it stays in sight until then. paint: puts the new page there.
-function hallPage(paint, model, then) { let up; const ready = new Promise(ok => { up = ok; }); if (drapes || !front) holdScreen(ready); paint(); drawHall(model()).then(ok => { up(); if (ok) then?.(); }, e => { console.warn('hall', e); up(); }); }
+function hallPage(paint, model, then) { let up; const ready = new Promise(ok => { up = ok; }); if (drapes || !front) holdScreen(ready); paint(); hallPage.then = then; drawHall(model()).then(ok => { up(); if (ok) hallDrawn(); }, e => { console.warn('hall', e); up(); }); }
+// What was to follow, once, whichever drawing got there.
+const hallDrawn = () => { const then = hallPage.then; hallPage.then = null; then?.(); };
 // What stands under each name, and the number on the ball.
 function paintHall() {
   const d = hall, h = party?.h; if (!h || !d?.box.isConnected || d.m.kind === 'home') return; const here = players();
   for (const p of h.seats) { const s = standing(h, p, here); d.troupe.away(p, !s.on); d.pill(p, s.text, s.ready); } if (d.m.kind === 'count') d.count($('#tick')?.textContent || '');
 }
-const againHall = () => { clearTimeout(drawHall.t); drawHall.t = setTimeout(() => { if (!$('.hall')) return; if (view === 'home') drawHome(); else if (party?.h && ['lobby', 'count'].includes(party.h.phase)) drawHall(hallOf(party.h, $('.hall.announce'))); }, 150); };
+const againHall = () => { clearTimeout(drawHall.t); drawHall.t = setTimeout(() => { if (!$('.hall')) return; if (view === 'home') drawHome(); else if (party?.h && ['lobby', 'count'].includes(party.h.phase)) drawHall(hallOf(party.h, $('.hall.announce'))).then(ok => ok && hallDrawn()); }, 150); };
 addEventListener('resize', againHall); new MutationObserver(againHall).observe(document.body, { attributes: true, attributeFilter: ['data-scene', 'data-place'] });
 // Is that phone there, and what is said under its name?
 function standing(h, p, here) {
@@ -172,6 +179,13 @@ function tableOf(h) {
 const withTable = () => drawing('troupe.js').then(() => part('table.js'));
 // While the count before the round is looked at, the round is painted out of sight.
 function readyTable() { const at = party, r = at.h.round, d = hall; if (d) withTable().then(() => Table.prepare(tableOf(at.h), () => party === at && at.h.phase === 'count' && at.h.round === r && hall === d, d.S)).catch(e => console.warn('table', e)); }
+// The first round of a party has everything to paint, and a count is too short for that on a TV (1 s of stillness when the
+// round came, 2027-01-01): the lobby begins it, with the letters one meets most. What it paints stays for the whole party.
+function readyParty() {
+  clearTimeout(readyParty.t); const at = party, d = hall, still = () => party === at && at.h?.phase === 'lobby' && !at.tune && hall === d && d.box.isConnected;
+  readyParty.t = setTimeout(async () => { if (!still()) return; const h = { ...at.h, round: 1, letters: [...(at.h.lang === 'fr' ? 'eaisnrtoludcmpgbv' : 'eaionrtlsudgcmpbh')].concat([...'fhvyqkwjx']).slice(0, at.h.size ** 2), gold: -1, special: '' };
+    try { await d.ready(hallOf({ ...h, phase: 'count' }, null), still); if (!still()) return; await withTable(); if (still()) await Table.prepare(tableOf(h), still, d.S); } catch (e) { console.warn('table', e); } }, 700);
+}
 const tableMark = () => JSON.stringify([innerWidth, innerHeight, document.body.dataset.scene, placeNow, Art.skinned(), lang, party.painted.replace('["collect"', '["play"'), party.h.looks]);
 const overSays = h => h.coop ? [T('Time’s up!'), T('Goal reached!')] : [T('Time’s up!')], reached = h => h.coop && h.have >= h.goal ? 1 : 0;
 async function drawTable(fresh, tries = 0) {
@@ -223,7 +237,7 @@ function hostPaint() {
       final: () => h.coop ? `<div class="stack center">${coopFinal(h)}<div class="row"><button class="btn hot huge" data-act="next">${T('Play again')}</button><button class="btn line" data-go="stats">${T('Statistics')}</button><button class="btn line" data-act="leave">${T('End party')}</button></div></div>` : show.html(),
     }[h.phase]()}</div>`; };
     if (h.phase === 'count' || h.phase === 'lobby' && !party.tune) hallPage(paint, () => hallOf(h, intro), () => { // drawn: what comes next gets ready behind it
-      if (h.phase !== 'count') return; if (intro) { if (news) { Fx.confetti(50); h.seats.forEach(p => mood($(`.seat[data-pid="${p}"] .cat`), 'love', 2500)); } const d = hall, m = hallOf(h, null); d.ready(m, () => hall === d && party === at && d.m.kind === 'announce'); } readyTable();
+      if (h.phase !== 'count') return readyParty(); if (intro) { if (news) { Fx.confetti(50); h.seats.forEach(p => mood($(`.seat[data-pid="${p}"] .cat`), 'love', 2500)); } const d = hall, m = hallOf(h, null); d.ready(m, () => hall === d && party === at && d.m.kind === 'announce'); } readyTable();
     }); else paint();
     sides(h.phase === 'count');
     if (h.phase === 'play' || h.phase === 'collect') drawTable(news && h.phase === 'play');

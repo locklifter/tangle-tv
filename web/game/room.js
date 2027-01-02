@@ -73,7 +73,8 @@ function sides(on) {
 function scene(name, song) { if (view !== 'host' || name !== 'night') sides(false); if (drapes?.closing) drapes.end(); if (name !== 'party' && view !== 'finale') lights(''); sceneOf = view; if (name !== 'day' && !$('#closet').hidden) { $('#closet').hidden = true; document.body.classList.remove('dressing'); } document.body.dataset.stage = name; document.body.dataset.scene = lightOf(name); document.body.classList.toggle('hosting', !!party?.h && view === 'host'); if (name !== 'night') cast.stop(); Sound.music(party && !party.h ? null : song); }
 const paintSound = () => {
   // The page of examples of the drawn pieces (pieces.js), never offered in a party or a round.
-  const test = $('#mixer [data-act=pieces]') || $('#mixer [data-act=mixed]').insertAdjacentElement('beforebegin', Object.assign(document.createElement('button'), { className: 'btn line' })); test.dataset.act = 'pieces'; test.textContent = T('New look of the pieces'); test.hidden = !!party || busyNow();
+  let more = $('#mixer .more'); if (!more) { more = Object.assign(document.createElement('div'), { className: 'more', innerHTML: '<button class="btn line" data-act="pieces"></button><button class="btn line" data-act="fps"></button>' }); $('#mixer [data-act=mixed]').before(more); }
+  const [test, fps] = more.children; test.textContent = T('New look of the pieces'); test.hidden = !!party || busyNow(); fps.textContent = T(Meter.on ? 'FPS: on' : 'FPS: off'); fps.setAttribute('aria-pressed', Meter.on);
   if (Net.tv) { // on a TV, the delay is worth knowing: it tells whether the game or the TV is late
     const row = [...document.querySelectorAll('#mixer .mixrow')].at(-1), el = $('#lag') || row.insertAdjacentElement('afterend', Object.assign(document.createElement('p'), { id: 'lag' }));
     el.textContent = Sound.lag === null ? '' : T('Sound delay measured by the game: {0} ms', Sound.lag) + (Sound.tried.length ? ` (${Sound.tried.map(t => t.ms).join(' · ')})` : '');

@@ -132,7 +132,7 @@ const Knit = (() => {
       if (later.some(w => w.at <= now)) { const due = later.filter(w => w.at <= now); later = later.filter(w => w.at > now); for (const w of due) { w.f(); dirty = true; if (mine !== turn) return wake(); } }
       let busy = false; for (const m of moves) { if (m.over) continue; if (m.idle && doze) { m.at += gap; continue; } busy = true; let v = (now - m.at) / m.ms; if (v < 0) continue; if (m.loop) { v %= m.back ? 2 : 1; if (v > 1) v = 2 - v; } else if (v >= 1) { v = 1; m.over = true; } m.f(m.ease(v)); dirty = true; if (m.over) m.done?.(); if (over) return; if (mine !== turn) return wake(); }
       if (moves.some(m => m.over)) moves = moves.filter(m => !m.over);
-      if (dirty) { dirty = false; app.render(); seen?.(t, performance.now() - start); }
+      if (dirty) { dirty = false; app.render(); if (Meter.on) Meter.image(!thrifty || moves.some(m => !m.idle)); seen?.(t, performance.now() - start); }
       if (busy || moves.length && !doze || dirty) wake(); else { was = 0; seen?.(0); if (later.length) alarm = setTimeout(() => { was = performance.now() - 16; now = Math.max(now, Math.min(...later.map(w => w.at))); wake(); }, Math.max(0, Math.min(...later.map(w => w.at)) - now)); }
     }
     const after = (ms, f) => { const w = { at: now + ms, f }; later.push(w); wake(); return () => { later = later.filter(x => x !== w); }; };

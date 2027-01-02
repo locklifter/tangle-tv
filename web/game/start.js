@@ -90,7 +90,7 @@ const acts = {
   full: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())?.catch?.(() => {}),
   lang: () => setLang(lang === 'fr' ? 'en' : 'fr'),
   sound: () => $('#mixer').hidden ? openMixer() : closeMixer(),
-  mixed: () => closeMixer(),
+  mixed: () => closeMixer(), fps: () => { Meter.set(!Meter.on); paintSound(); },
   pieces: async () => { if (party || busyNow() || $('.drawnpage')) return; await part('knit.js'); await part('pieces.js'); closeMixer(); Pieces.open(); },
   quieter: b => setVolume(b.dataset.kind, Sound.volume[b.dataset.kind] - 1), louder: b => setVolume(b.dataset.kind, Sound.volume[b.dataset.kind] + 1),
   music: () => { Sound.setMusic(!Sound.musicOn); paintSound(); }, amb: () => { Sound.setAmb(!Sound.ambOn); paintSound(); },
