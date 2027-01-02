@@ -26,13 +26,6 @@
 /* The TV's front page: the household waits for its party */
 #ways{display:none}.athome #ways{display:contents}#ways [data-act=family]{margin-right:4px}#ways [hidden]{display:none}
 /* The end of a party: the winner fills the screen */
-@media(min-width:761px) and (min-height:501px){
-  .tv.at-final:has(.finale){min-height:70vh}
-  .finale.finale.finale{--u:min(100vw/960,100vh/540);position:fixed;left:50%;top:50%;width:calc(960*var(--u));height:calc(540*var(--u));translate:-50% -50%;margin:0;display:block;font-size:calc(15*var(--u))}
-  .finale>.crownline.crownline{position:absolute;left:50%;bottom:calc(62*var(--u));translate:-50% 0;margin:0!important;font-size:calc(15.5*var(--u));min-height:0;z-index:6;width:max-content;max-width:calc(560*var(--u))}
-  .finale.finale>.row{position:absolute;left:0;right:0;bottom:calc(16*var(--u));justify-content:center;margin:0;gap:calc(14*var(--u))}.finale>.row .btn{font-size:calc(16*var(--u));min-height:0}
-  /* The count: the word stands on a felt stage */
-}
 /* The phone at the end of a game: your own podium */
 .onspool{position:relative;display:grid;justify-items:center}.onspool .bigcat{width:min(54vw,27vh);position:relative;z-index:2;margin-bottom:-22px}.spool{position:relative;width:min(62vw,250px);isolation:isolate}
 .spool::after{content:'';position:absolute;z-index:-2;background:url(spool.webp) 50% 0/100% auto,color-mix(in oklab,var(--c),#fff 32%)}.spool::before{content:'';position:absolute;z-index:-1;top:0;background:url(rim.webp) 0 0/100% 100%}

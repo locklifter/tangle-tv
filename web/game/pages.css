@@ -16,8 +16,8 @@
 .tvbox[data-stage=night] :is(.fall,.flutter){animation-play-state:paused} /* the board and the companions come first on a slow TV box */
 #mixer .seg{margin:4px 0 14px}#mixer .seg button{background:var(--tint)}#mixer .seg [aria-pressed=true]{background:var(--ink);color:var(--cream)}
 /* In daylight the texts of the show are dark on a light halo, or keep a thick dark outline. */
-body[data-scene=day] :is(.f-word h1,.dots,.crowd){color:var(--ink);text-shadow:0 0 4px var(--halo),0 0 8px var(--halo),0 0 12px var(--halo)}
-body[data-scene=day] :is(.f-word .kick,.announce h1){-webkit-text-stroke:.2em var(--out);paint-order:stroke fill;text-shadow:none}body[data-scene=day] :is(.f-word .kick){color:#ffdf5e}
+body[data-scene=day] :is(.dots,.crowd){color:var(--ink);text-shadow:0 0 4px var(--halo),0 0 8px var(--halo),0 0 12px var(--halo)}
+body[data-scene=day] .announce h1{-webkit-text-stroke:.2em var(--out);paint-order:stroke fill;text-shadow:none}
 .wearables em{font:800 11px/1 Nunito,sans-serif;letter-spacing:.05em;text-transform:uppercase;padding:4px 8px;border-radius:9px;background:#cfe0ff;color:#26407c}.wearables .tier2 em{background:linear-gradient(90deg,#ffd45c,#ffb0d0,#c3b5f2);color:#4a2560}
 .wearables .tier2{box-shadow:inset 0 0 0 3px #ffd46a,0 4px 0 #e0b347}.wearables .tier2:disabled{box-shadow:inset 0 0 0 3px #ffd46a99}
 #meaning{position:fixed;z-index:23;left:50%;translate:-50% 0;bottom:max(8px,env(safe-area-inset-bottom));width:min(640px,calc(100vw - 16px));max-height:44vh;display:flex;flex-direction:column;gap:6px;padding:14px 18px;text-shadow:none;animation:sheet .22s ease-out}@keyframes sheet{from{transform:translateY(40px);opacity:0}}
@@ -104,7 +104,7 @@ body[data-scene=day] :is(.f-word .kick,.announce h1){-webkit-text-stroke:.2em va
 .tvbox .pastlist{grid-template-columns:repeat(3,minmax(0,1fr))}
 .tvbox .curve text{font-size:16px}.duel>p{margin-top:12px}.past .row{margin-top:14px;justify-content:center}.tvbox .versus{margin-top:8px}.tvbox .stats .versus :is(td,th){padding:4px}
 /* ---------- Light surfaces keep dark writing at night ---------- */
-:is(.chip b,.wearables [aria-pressed=true],.words.best li,.words .twice,.flag.beaten,.league .first,.knot b,.knot.done b,.aim.done,input[type=text]){--ink:var(--paperink);--soft:var(--papersoft);color:var(--paperink)}
+:is(.chip b,.wearables [aria-pressed=true],.words.best li,.words .twice,.league .first,.knot b,.knot.done b,.aim.done,input[type=text]){--ink:var(--paperink);--soft:var(--papersoft);color:var(--paperink)}
 body:not([data-scene=day]) .btn.line::before{border-color:#ffffff59}body:not([data-scene=day]) .panel::before{opacity:.75}
 body:not([data-scene=day]) .wearables :disabled .wearicon{filter:grayscale(1) brightness(1.35) opacity(.6)}
 .tabbed #closet{bottom:calc(80px + env(safe-area-inset-bottom))}

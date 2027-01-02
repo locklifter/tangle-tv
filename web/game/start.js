@@ -15,7 +15,7 @@ const stall = Art.icon('shop');
 $('#sound').innerHTML = Art.icon('gear'); $('.brand').innerHTML = Art.icon('back');
 function paintTabs() {
   document.body.classList.toggle('athome', view === 'home');
-  const busy = busyNow(), on = !Net.tv && !busy && !party && !['lost', 'join', 'find'].includes(view) && !(view === 'finale' && !$('.finale.told')), worn = !$('#closet').hidden, key = [on, busy, view, worn, lang, Store.saves, shopDot].join(); if (key === tabsKey) return; tabsKey = key;
+  const busy = busyNow(), on = !Net.tv && !busy && !party && !['lost', 'join', 'find', 'finale'].includes(view), worn = !$('#closet').hidden, key = [on, busy, view, worn, lang, Store.saves, shopDot].join(); if (key === tabsKey) return; tabsKey = key;
   document.body.classList.toggle('busy', busy); document.body.classList.toggle('tabbed', on); $('#tabs').hidden = !on; if (!on) return;
   const tab = (attr, icon, name, here) => `<button ${attr} ${here ? 'aria-current="page"' : ''}>${icon.startsWith('<') ? icon : Art.icon(icon)}<span>${name}</span></button>`;
   $('#tabs').innerHTML = tab('data-go="home"', 'play', T('Play'), !worn && !['stats', 'family', 'shop'].includes(view)) + tab('data-act="closet"', 'hat', T('Wardrobe'), worn) + tab(`data-go="shop" ${shopDot ? `class="dot" aria-label="${T('Shop')}, ${T('something you can buy')}"` : ''}`, stall, T('Shop'), !worn && view === 'shop') + (Store.saves ? tab('data-act="family"', 'house', T('House'), !worn && view === 'family') : '') + tab('data-go="stats"', 'bars', T('Stats'), !worn && view === 'stats');
@@ -63,7 +63,7 @@ const Back = (() => {
 const soloGo = () => { Core.use(lang); startRound({ kind: 'solo', letters: Core.board(opts.size), size: opts.size, secs: opts.secs }); };
 const acts = {
   solo, daily, family,
-  'solo-go': soloGo, 'to-board': () => $('.boardsum').scrollIntoView({ behavior: 'smooth', block: 'start' }), 'cat-next': b => nextMe(+b.dataset.d),
+  'solo-go': soloGo, 'to-board': () => soloWords(shown), 'from-board': () => results(shown, true), 'cat-next': b => nextMe(+b.dataset.d),
   spend: () => { $('#earned').hidden = true; $('#tabs [data-go=shop]')?.click(); },
   'daily-go': () => { Core.use(lang); startRound({ kind: 'daily', day: today(), letters: Core.board(4, Core.random('tangle-' + today() + (lang === 'fr' ? '-fr' : ''))), size: 4, secs: 180 }); },
   whose: b => { closeMeaning(); app.querySelector('.wholist').innerHTML = listOf(b.dataset.v); b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); },
@@ -138,7 +138,7 @@ addEventListener('click', e => {
   if (b.dataset.mean) return openMeaning(b);
   if (b.dataset.word) {
     openMeaning(b);
-    const box = $('[data-reveal]'), { letters, size } = JSON.parse(box.dataset.reveal);
+    const box = $('[data-reveal]'); if (!$('.board', box)) return; const { letters, size } = JSON.parse(box.dataset.reveal);
     app.querySelectorAll('[data-word]').forEach(x => x.setAttribute('aria-pressed', x === b));
     trace($('.board', box), Core.pathFor(letters, size, b.dataset.word) || [], size);
     if (box.getBoundingClientRect().bottom < innerHeight * .3) box.scrollIntoView({ block: 'start', behavior: 'smooth' });

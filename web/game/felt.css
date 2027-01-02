@@ -11,7 +11,6 @@ header nav :is(#sound,#ways button).icon svg.feltic{width:28px!important;height:
 /* The drawings are not all in the middle of their square: these put their ink in the middle of the button. */
 header #sound svg.feltic,#ways svg.feltic{translate:0 -.5px}#ways [data-go=stats] svg.feltic{translate:-.25px -1px}
 header nav .langs.langs{height:42px;min-height:0;min-width:42px;box-sizing:border-box}
-.soloend .stars{gap:8px}.soloend .stars .star{width:72px;height:72px}.soloend .stars .star:nth-child(2){width:94px;height:94px;margin-bottom:20px}.goal .star{scale:1.2}
 /* stops become fluffy felt pads (disc.webp gives fibre and frayed edge), stitched ring, dyed colour */
 .trailmap .knot.knot b{position:relative;isolation:isolate;background:none!important;box-shadow:none!important;width:66px;height:66px;font-size:27px;color:#fff!important;text-shadow:0 2px 0 #0006,0 0 5px #0006;filter:drop-shadow(0 5px 0 var(--e,#6f63a8)) drop-shadow(0 6px 5px #1c103855)}
 .trailmap .knot.knot b::before{content:'';position:absolute;inset:0;z-index:-1;background:url(disc.webp) center/100% 100% var(--c,#a79bd6);background-blend-mode:multiply;-webkit-mask:url(disc.webp) center/100% 100%;mask:url(disc.webp) center/100% 100%}
@@ -46,8 +45,6 @@ body[data-scene=day] .btn[data-act=leave][data-act=leave]{background:#fffaf0d9;c
 .tvbox .tv .btn.hot.huge.huge,.tvbox .home .btn.hot.huge.huge{font-size:27px!important;padding:11px 38px 15px!important;min-height:0}
 .tvbox .btn.line.line{font-size:16.5px;padding:9px 20px 11px}
 @media(max-width:760px){.btn.hot.hot{font-size:27px!important;padding-block:17px 20px!important}.journey .btn.hot.hot{font-size:21px!important;padding:12px 20px 15px!important}}
-@media(min-width:761px) and (min-height:501px){
-}
 /* Long names stay on one line; the label is smaller where the page is small */
 main h1:not(.logo):not(.huge1):not([class*=sp-]){margin-inline:auto!important}
 .stats h1:not(.logo):not(.huge1):not([class*=sp-]){margin-inline:4px auto!important}

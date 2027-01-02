@@ -142,7 +142,7 @@ function tellRecap(news) {
   if (news && h.coop) h.seats.forEach((p, i) => setTimeout(() => { if (party !== at || h.phase !== 'results') return; Sound.play('join', h.cats[p]); mood($(`.seat[data-pid="${p}"] .cat`), 'love', 1400); }, 900 + i * 450));
   if (news && !h.coop) h.awards?.forEach((a, i) => setTimeout(() => { if (party !== at || h.phase !== 'results') return; Sound.play('join', h.cats[a.pid]); mood($(`.seat[data-pid="${a.pid}"] .cat`), 'love', 1600); }, 900 + i * 900));
 }
-const PORCH = ['door', 'join', 'seek', 'seat'], withHall = m => PORCH.includes(m.kind) ? drawing('hall.js').then(() => part('porch.js')) : drawing('troupe.js').then(() => part('hall.js')).then(() => ['recap', 'level', 'together'].includes(m.kind) ? part('recap.js') : 0).then(() => ['level', 'together'].includes(m.kind) ? part('together.js') : 0); // a phone's own pages are in porch.js
+const PORCH = ['door', 'join', 'seek', 'seat'], ALONE = ['sum', 'score'], withHall = m => ALONE.includes(m.kind) ? drawing('hall.js').then(() => part('porch.js')).then(() => part('solo.js')) : PORCH.includes(m.kind) ? drawing('hall.js').then(() => part('porch.js')) : drawing('troupe.js').then(() => part('hall.js')).then(() => ['recap', 'level', 'together'].includes(m.kind) ? part('recap.js') : 0).then(() => ['level', 'together'].includes(m.kind) ? part('together.js') : 0); // a phone's own pages are in porch.js
 let stagesLost = 0;
 // Draws m, on the stage that is there if there is one. True once it is on view. Asked again for what is already being drawn, it
 // waits for that: the light changes with the screen, and on a slow device the second drawing then undid the first (2027-01-01).

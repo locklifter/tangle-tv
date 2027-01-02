@@ -84,7 +84,6 @@ body[data-scene=day] :is(.racks .wearables.wearables i,.wares.wares .low i){back
 .solox>.panel{gap:10px!important}
 @media(max-width:350px){.seg.pics[data-seg=size] button{gap:7px;font-size:17px!important}}
 /* Titles inside a panel or beside buttons stay their own size */
-.again.day{grid-template-columns:minmax(0,1fr) auto}.again.day .hot{grid-column:1/-1;order:-1}
 .house .bar h1.grow.grow{flex:none;margin:.5em auto 0 0!important}
 .topline.panel h1:not(.logo):not(.huge1):not([class*=sp-]){margin:0 auto 6px 0!important;font-size:25px!important}.topline.panel h1:not(.logo):not(.huge1):not([class*=sp-])::before,.topline.panel h1:not(.logo):not(.huge1):not([class*=sp-])::after{display:none}
 /* Everyone's words after a round */

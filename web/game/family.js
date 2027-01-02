@@ -76,17 +76,18 @@ const Family = ({ app, words, word, byValue, tables, today, crowns }) => {
   }
 
   // Under the results of today's puzzle: the others' scores, and the words they saw that this player missed.
-  async function todayBox(r) {
-    const at = () => app.querySelector('#famday'); if (!at()) return;
+  // Gives back { rows, others }: the standing, and what the others found on the same board (a piece of page), or null. still: whether anyone waits for it.
+  async function todayOf(r, still) {
     let d = null;
-    for (let i = 0; i < 3 && !d?.open; i++) { try { await Store.sync(); d = await Store.family(monday(), r.day, r.lang === 'fr' ? 'fr' : 'en'); } catch {} if (!d?.open) await new Promise(f => setTimeout(f, 900)); if (!at()) return; }
-    if (!d?.open || !at()) return;
+    for (let i = 0; i < 3 && !d?.open; i++) { try { await Store.sync(); d = await Store.family(monday(), r.day, r.lang === 'fr' ? 'fr' : 'en'); } catch {} if (!d?.open) await new Promise(f => setTimeout(f, 900)); if (!still()) return null; }
+    if (!d?.open) return null;
     const mine = new Set(r.w.map(w => w[0])), me = key(Local.get('me', {}).name), others = d.daily.filter(p => key(p.name) !== me), seen = new Map();
     others.forEach(p => p.words.forEach(w => { if (!mine.has(w) && Core.has(w) && Core.pathFor(r.letters, r.size, w)) seen.set(w, [...(seen.get(w) || []), p.name]); }));
     const list = [...seen.keys()].sort(byValue).slice(0, 24), only = [...mine].filter(w => !others.some(p => p.words.includes(w)));
-    const played = new Set(d.daily.map(p => key(p.name))), wait = household(d).filter(p => !played.has(key(p.name)) && key(p.name) !== me).slice(0, 8), box = app.querySelector('#daystand');
-    if (box && (others.length || wait.length)) box.innerHTML = `<div class="panel today daystand"><h3>${T('Today’s standing')}<small>${T('Buttons given tomorrow')}</small></h3><ol>${d.daily.map(p => { const place = d.daily.findIndex(x => x.score === p.score) + 1; return `<li class="${key(p.name) === me ? 'me' : ''}"><em>${place}</em>${face(p, place > 1 ? 'happy' : 'love')}<b>${safe(p.name)}</b><strong>${p.score} <small>${T('pts')}</small></strong><u class="win">${Art.button()}+${Shop.forPlace(place, d.daily.length)}</u></li>`; }).join('')}${wait.map(p => `<li class="no"><em></em>${face(p, 'idle')}<b>${safe(p.name)}</b><small>${T('hasn’t played yet')}</small></li>`).join('')}</ol></div>`;
-    if (others.length) at().innerHTML = `<div class="panel stack"><h3>${T('The household on the same board')}</h3><p>${T('{0} that only you found.', plural(only.length, 'word'))}</p>${list.length ? `<h3>${T('Words the others saw')}</h3><div class="words">${words(list, null, false, false)}</div>` : ''}</div>`;
+    const played = new Set(d.daily.map(p => key(p.name))), wait = household(d).filter(p => !played.has(key(p.name)) && key(p.name) !== me).slice(0, 8);
+    const row = p => ({ name: String(p.name), cat: Math.min(Art.cats.length - 1, Math.max(0, p.cat | 0)), look: (p.look || []).map(x => x | 0) });
+    return { rows: others.length || wait.length ? [...d.daily.map(p => { const place = d.daily.findIndex(x => x.score === p.score) + 1; return { ...row(p), place, score: p.score, win: Shop.forPlace(place, d.daily.length), me: key(p.name) === me }; }), ...wait.map(row)] : [],
+      others: others.length ? `<div class="panel stack"><h3>${T('The household on the same board')}</h3><p>${T('{0} that only you found.', plural(only.length, 'word'))}</p>${list.length ? `<h3>${T('Words the others saw')}</h3><div class="words">${words(list, null, false, false)}</div>` : ''}</div>` : '' };
   }
   // Those seen most lately first.
   const household = d => d.players.filter(p => key(p.name)).sort((a, b) => (b.at || 0) - (a.at || 0));
@@ -98,5 +99,5 @@ const Family = ({ app, words, word, byValue, tables, today, crowns }) => {
     const others = [...named.filter(p => played.has(key(p.name))), ...named.filter(p => !played.has(key(p.name)))].slice(0, 7), n = others.length + 1; say(n < 2); if (n < 2) return;
     at().innerHTML = `<ul style="--n:${n > 4 ? Math.ceil(n / 2) : n}">${others.map(p => { const on = played.has(key(p.name)); return `<li class="${on ? 'ok' : 'wait'} ${n > 6 && String(p.name).length > 9 ? 'long' : ''}"><span>${face(p, on ? 'happy' : 'idle')}${on ? tick : ''}</span><b>${safe(p.name)}</b><small>${on ? T('has played') : T('not yet')}</small></li>`; }).join('')}<li><span>${face(mine)}</span><b>${T('You')}</b><small>${T('your turn')}</small></li></ul>`; at().hidden = false;
   }
-  return { show, waiting, today: todayBox };
+  return { show, waiting, today: todayOf };
 };

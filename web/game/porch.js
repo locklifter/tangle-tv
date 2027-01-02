@@ -69,9 +69,10 @@ const Porch = (() => {
   }
 
   /* ---------- What is painted ---------- */
-  function build(S, m, at, was) {
-    const { W, H } = S, { k, f, spots } = at, root = S.root.box, hung = P().hung(), day = Knit.day(), by = Knit.next('back'), key = JSON.stringify(['play', document.body.dataset.scene, document.body.dataset.place, W, H, hung?.key]);
-    S.back(g => { P().scenery(g, W, H, undefined, true); hung?.paint(g); }, '', by, key); S.garland(root, hung).light(1);
+  // What the pages of a phone are made of, on their room: solo.js is made with it too. place: another light than that of the page.
+  function kit(S, m, at, place) {
+    const { W, H } = S, { k, f, spots } = at, root = S.root.box, { hung, key, paint } = place || P().behind(document.body.dataset.stage, W, H), day = Knit.day(), by = Knit.next('back');
+    S.back(paint, '', by, key); S.garland(root, hung).light(1);
     const low = S.group(root), desk = S.group(root), crowd = S.group(root), ui = S.group(root), hits = new Map(), id = (...a) => a.map(v => typeof v === 'number' ? v.toFixed(1) : v).join('|') + '|' + day;
     // Something to press: `o` gives way under the finger. far: by how much.
     const hit = (name, o, far = 4) => { const r = spots[name], y = o.y; let el = null, ring = null; const press = v => { if (o.destroyed) return; o.y = y + (v && !el.disabled ? far : 0); S.draw(); }, seen = v => { if (o.destroyed) return; if (v && !ring) ring = S.pic(o, S.piece(id('ring', r.w, r.h), [-r.w / 2 - 6, -r.h / 2 - 6, r.w + 12, r.h + 12], g => { P().shape(g, -r.w / 2 - 3, -r.h / 2 - 3, r.w + 6, r.h + 6, Math.min(r.h / 2, 24 * k)); g.strokeStyle = '#ffd45c'; g.lineWidth = 4; g.stroke(); })); if (ring) ring.visible = v; S.draw(); };
@@ -85,11 +86,18 @@ const Porch = (() => {
     const sign = t => { const { size } = t, w = Math.max(...t.lines.map(x => long(x, size))) + 1.7 * size, h = t.lines.length * 1.1 * size + .65 * size, r = .42 * size; S.pic(ui, S.piece(id('sign', t.lines.join('/'), size), [-w / 2 - 20, -h / 2 - t.hang - 10, w + 40, h + t.hang + 50], g => { g.rotate(-1.2 * Math.PI / 180); for (const a of [-.34 * w, .34 * w - 3]) for (let v = 0; v < t.hang; v += 6) { g.fillStyle = '#fff3dc'; g.fillRect(a, -h / 2 - v - 4, 3, 4); g.fillStyle = '#d9b98a'; g.fillRect(a, -h / 2 - v - 6, 3, 2); } P().cloth(g, { w, h, r, c: '#fff4dc', e: '#c9a876', lip: .14 * size, drop: '#1b0f4466', felt: 220, seam: '#e0527f' }); t.lines.forEach((x, i) => P().write(g, x, 0, (i - (t.lines.length - 1) / 2) * 1.1 * size - .03 * size, F(size), day ? '#1d434d' : '#46308f')); }), t.x, t.y); };
     const tiles = (c, code) => [...code.toUpperCase()].forEach((l, i) => { const h = c.w * 1.08; S.pic(ui, S.piece(id('codetile', l, i, c.w), [-c.w, -c.w, 2 * c.w, 2 * c.w], g => { g.rotate([-3, 2, -2, 3][i] * Math.PI / 180); P().cloth(g, { w: c.w, h, r: c.w * .27, c: TILES[i], lip: .09 * c.w, e: dark(TILES[i], 30), seam: '#ffffff80', felt: 200 }); P().write(g, l, 0, 0, F(c.w * .7), '#fff', { under: ['#0003', .04 * c.w] }); }), c.x + (i - 1.5) * (c.w + c.gap), c.y); });
     const card = ([x, y, w, h], r = 28) => S.pic(desk, S.piece(id('card', w, h), [-20, -20, w + 40, h + 70], g => { if (day) return P().card(g, 0, 0, w, h); P().shadow(g, '#0d062a66', 14, 18, () => { P().shape(g, 0, 8, w, h, r); g.fillStyle = '#1c1240'; g.fill(); }); P().felt(g, 0, 0, w, h, r, '#30225f', 256); P().shape(g, 1.5, 1.5, w - 3, h - 3, r - 1.5); g.strokeStyle = '#9b86e6'; g.lineWidth = 3; g.stroke(); }), x, y);
-    // A party of the house that one can join.
     const cut = (t, s, room) => { if (long(t, s) <= room) return t; while (t && long(t + '…', s) > room) t = t.slice(0, -1).trimEnd(); return t + '…'; };
+    const pet = (parent, a, more) => S.cat(parent, a.x, a.y, a.w, { i: m.cat, look: m.look, wins: m.wins || 0, mood: m.mood || 'happy', moods: ['happy', 'love', 'laugh', 'shock', ...(m.rx ? ['angry', 'sad', 'sleep', 'nervous', 'idle'] : [])], ...more });
+    // The real buttons and fields go where the drawing has them.
+    const page = box => { for (const e of box.querySelectorAll('[data-at]')) { const r = e.dataset.at === 'cat' ? { x: at.cat.x - at.cat.w / 2, y: at.cat.y - at.cat.w * 1.1, w: at.cat.w, h: at.cat.w * 1.1 } : spots[e.dataset.at]; e.hidden = !r; if (!r) continue; Object.assign(e.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px', fontSize: r.size ? r.size + 'px' : '' }); const h = hits.get(e.dataset.at); h?.takes(e); h?.off(!!e.disabled); } };
+    return { root, low, desk, crowd, ui, day, hits, id, hit, slab, button, figure, strip, sign, tiles, card, cut, pet, page };
+  }
+  function build(S, m, at, was) {
+    const { W, H } = S, { k, f, spots } = at, { low, desk, crowd, ui, day, hits, id, slab, button, figure, strip, sign, tiles, card, cut, pet, page } = kit(S, m, at);
+    // A party of the house that one can join.
     (m.open || []).forEach((p, i) => slab('open' + i, JSON.stringify(p), { c: '#ffd45c', e: '#b06f08', r: 20 * k, seam: '#fffbe8' }, (g, w, h) => { const s = 42 * k, n = p.heads.length || 1, x0 = -w / 2 + 12 * k; if (p.heads.length) p.heads.map((c, j) => [c, j]).reverse().forEach(([c, j]) => figure(g, Art.head(c, 'happy'), s, x0 + s / 2 + j * 25 * k, 0, 'happy')); else figure(g, BALL(), s, x0 + s / 2, 0);
       const gs = 15.5 * f, gw = p.go ? long(p.go, gs) + 26 * k : 0, tx = x0 + s + (n - 1) * 25 * k + 9 * k, room = w / 2 - 12 * k - gw - 8 * k - tx; if (gw) { const gh = 36 * k; g.save(); g.translate(w / 2 - 12 * k - gw / 2, 0); P().cushion(g, 'pill-hot', -gw / 2, -gh / 2, gw, gh); P().write(g, p.go, 0, 0, F(gs), '#fff'); g.restore(); } const v = Math.min(f, h / 56), ns = 17 * v; P().write(g, cut(p.name, ns, room), tx, -9.5 * v, F(ns), '#23465a', { align: 'left' }); P().write(g, p.say, tx, 10 * v, F(fit(p.say, 13.5 * v, room, 700), 700), '#4a4030', { align: 'left' }); }));
-    const pet = (parent, a, more) => S.cat(parent, a.x, a.y, a.w, { i: m.cat, look: m.look, wins: m.wins || 0, mood: m.mood || 'happy', moods: ['happy', 'love', 'laugh', 'shock', ...(m.rx ? ['angry', 'sad', 'sleep', 'nervous', 'idle'] : [])], ...more });
+
     let cat = null, demo = null;
 
     if (m.kind === 'door') {
@@ -123,11 +131,9 @@ const Porch = (() => {
       button('go', m.go, 'hot', 25 * k);
       if (m.rx) { const [x, y, w, h] = at.tray; card([x, y, w, h], 32); const t = at.rxTitle, tw = long(m.rx.title, t.size) + 8; S.pic(desk, S.piece(id('rxtitle', m.rx.title, t.size), [-tw / 2, -t.size, tw, 2 * t.size], g => P().write(g, m.rx.title, 0, 0, F(t.size), ink())), t.x, t.y); m.rx.all.forEach((n, i) => slab('rx' + i, n + m.cat + (m.look || ''), { c: day ? '#bfe3d6' : '#5a4699', e: day ? '#7fb8a4' : '#1a1238', r: 18 * k }, (g, w, h) => reaction(g, n, m.cat, m.look, Math.min(w * .92, h * 1.2)))); }
     }
-    return { cat, demo, hits, feel(mood, ms, hop = true) { cat.feel(mood, ms); if (hop) mood === 'angry' || mood === 'shock' ? cat.jolt() : mood === 'sad' ? cat.sink() : cat.hop(at.cat.w * .13); },
-      // The real buttons and fields go where the drawing has them.
-      page(box) { for (const e of box.querySelectorAll('[data-at]')) { const r = e.dataset.at === 'cat' ? { x: at.cat.x - at.cat.w / 2, y: at.cat.y - at.cat.w * 1.1, w: at.cat.w, h: at.cat.w * 1.1 } : spots[e.dataset.at]; e.hidden = !r; if (!r) continue; Object.assign(e.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px', fontSize: r.size ? r.size + 'px' : '' }); const h = hits.get(e.dataset.at); h?.takes(e); h?.off(!!e.disabled); } } };
+    return { cat, demo, hits, page, feel(mood, ms, hop = true) { cat.feel(mood, ms); if (hop) mood === 'angry' || mood === 'shock' ? cat.jolt() : mood === 'sad' ? cat.sink() : cat.hop(at.cat.w * .13); } };
   }
   Hall.add(['door', 'join', 'seek', 'seat'], { files, layout, build });
-  return { layout };
+  return { layout, kit, tall, two };
 })();
 window.Porch = Porch;

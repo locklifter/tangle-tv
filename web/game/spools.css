@@ -24,8 +24,7 @@
 .nums b,.nums .coin b{font:400 25px/27px var(--round);color:#33245e}.nums .coin b{color:#a85c00}.nums>div>svg,.nums .woolbutton{margin:0}
 /* the points arrive: a thread runs from the word to the spool, and the companion hops */
 .nums.nums{top:36px;height:auto;bottom:15px}.nums>div>svg,.nums .woolbutton{width:23px;height:23px}
-.dayend .spool.spool{height:112px}.soloend .spool.spool{height:116px}
-@media(max-height:760px) and (orientation:portrait){.spool.spool,.soloend .spool.spool,.dayend .spool.spool{height:106px}.watching .spool.spool{height:88px}.nums.nums{top:32px;bottom:13px;padding:3px 8px 5px}.nums.nums>div,.nums.nums .coin{grid-template-rows:24px 19px;gap:0}.nums.nums b,.nums.nums .coin b{font-size:22px;line-height:24px}.nums.nums>div>svg,.nums.nums .woolbutton{width:19px;height:19px}}
+@media(max-height:760px) and (orientation:portrait){.spool.spool{height:106px}.watching .spool.spool{height:88px}.nums.nums{top:32px;bottom:13px;padding:3px 8px 5px}.nums.nums>div,.nums.nums .coin{grid-template-rows:24px 19px;gap:0}.nums.nums b,.nums.nums .coin b{font-size:22px;line-height:24px}.nums.nums>div>svg,.nums.nums .woolbutton{width:19px;height:19px}}
 @media(max-width:340px){.between .spool,.endpage .spool{width:55vw}.nums.nums{left:6%;right:6%;padding-inline:4px}.nums.nums b,.nums.nums .coin b{font-size:20px}}
 
 .spool .medal{top:-36px;left:-20px}

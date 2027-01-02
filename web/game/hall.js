@@ -106,9 +106,9 @@ const Hall = (() => {
   async function open(m, { lost, still, from }) {
     const t0 = performance.now(); await need(m); if (!still()) return null; const holder = document.createElement('div'); holder.id = 'stage'; holder.className = 'getting'; document.getElementById('room').after(holder); let S; try { S = await Knit.open(holder, { lost, from }); } catch (e) { holder.remove(); throw e; }
     let d = null, gone = false; const leave = () => { S.close(); holder.remove(); if (!document.querySelector('#stage')) document.body.classList.remove('drawn'); }; if (!still()) { leave(); return null; }
-    const make = m => { const was = me.m; me.m = m; me.at = of(m).layout(m, S.W, S.H, edges()); d = of(m).build(S, m, me.at, was); me.troupe = d.troupe; me.ink = d.troupe?.ink || null; };
+    const make = m => { const was = me.m; me.m = m; me.at = of(m).layout(m, S.W, S.H, edges()); d = of(m).build(S, m, me.at, was); me.troupe = d.troupe; me.ink = d.ink || d.troupe?.ink || null; };
     const me = {
-      S, m, at: null, troupe: null, ink: null, count: t => d.count?.(t), pill: (...a) => d.pill(...a), feel: (...a) => d.feel?.(...a), begin: o => d.begin?.(o), get demo() { return d.demo; },
+      S, m, at: null, troupe: null, ink: null, count: t => d.count?.(t), pill: (...a) => d.pill(...a), feel: (...a) => d.feel?.(...a), begin: o => d.begin?.(o), get demo() { return d.demo; }, get own() { return d; },
       // The next screen on the same stage: what it lacks is painted out of sight first, then it takes the place of this one within one image.
       async become(m, still) { await me.ready(m, still); if (!still() || gone) return false; const had = me.m.kind === 'lobby' && m.kind === 'lobby' && new Set(me.m.seats.map(s => s.pid)); S.clear(); make(m); if (had && !quick.matches) for (const s of m.seats) if (!had.has(s.pid)) { const t = d.troupe.one(s.pid); S.frames(t.stand, [{ transform: 'translateY(-60px) scale(.3)' }, { transform: 'scale(1.1,.9)', offset: .6 }, { transform: 'scale(.97,1.04)', offset: .8 }, { transform: 'none' }], { duration: 480, easing: 'ease-out' }); } return true; },
       ready: (m, still) => prepare(m, () => still() && !gone, S),

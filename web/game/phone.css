@@ -100,14 +100,7 @@
 @media(max-width:760px){.tuning h1{font-size:30px}.tuning .gamecards{gap:10px}.gamecards.gamecards button{height:auto;min-height:118px;border-radius:22px;padding:10px 4px 14px;align-content:end}.tuning .troupe{height:52px}.tuning .gamecards .cat.cat{width:40px;margin:0 -7px}.gamecards button:nth-child(2) .cat:nth-of-type(n+3),.troupe em{display:none}.gamecards.gamecards b{font-size:16px}.gamecards small{font-size:12px}.panel.wheels.wheels{grid-template-columns:repeat(2,minmax(0,1fr));padding:14px;gap:14px 10px}.wheel b{font-size:18px}.wheel small{font-size:14px}.wheel button{width:38px;height:44px}.tuning>.bar{grid-template-columns:1fr 1fr}.tuning>.bar .huge{grid-column:1/-1;grid-row:1;min-width:0}}
 @media(orientation:portrait){#sides u{-webkit-mask:radial-gradient(ellipse 10.500vw 6vh at 10vw 9.600vh,#000 98%,#0000) 0 0/20vw 100%,linear-gradient(#000 0 0) 0 0/100% 10.400vh no-repeat;mask:radial-gradient(ellipse 10.500vw 6vh at 10vw 9.600vh,#000 98%,#0000) 0 0/20vw 100%,linear-gradient(#000 0 0) 0 0/100% 10.400vh no-repeat;top:-8vh}}
 .tuning.full .troupe em{margin-bottom:.5em;font-size:1.400em}
-/* 18. The end of a solo game: the companion on its spool, under the stars */
-.soloend{min-height:0;max-width:440px;gap:9px}.soloend .stars{display:flex;justify-content:center;align-items:end;margin:-6px 0 -34px;position:relative;z-index:3}.soloend .stars .star{filter:drop-shadow(0 4px 0 #0002)}.soloend .stars .star:nth-child(1){rotate:-10deg}.soloend .stars .star:nth-child(3){rotate:10deg}
-.soloend .onspool .bigcat{width:min(46vw,24vh,200px)}.soloend .verdict.verdict.verdict{margin:0;background:#24515c;color:#fff;border-radius:20px;padding:8px 18px 10px;font:400 17px/1.15 var(--round);text-shadow:none!important;width:fit-content}.soloend .verdict i{font-style:normal;color:#ffd75e}
-.soloend .picks{width:100%;box-sizing:border-box;grid-template-columns:minmax(0,1fr);gap:4px;padding:15px 12px 17px;margin-top:2px}.soloend .pick{place-content:start stretch;justify-items:stretch;background:none;box-shadow:none;padding:3px 2px 7px;gap:7px;border-radius:16px}.soloend .pick span{font-size:14px}
-.tiles.tiles{display:flex;justify-content:center;gap:var(--gap);--gap:4px;--w:#fff;width:100%;container-type:inline-size}.tiles u{text-decoration:none;flex:0 1 38px;min-width:0;aspect-ratio:6/7;border-radius:28%;display:grid;place-items:center;font:400 min(26px,calc((100cqw - (var(--n) - 1)*var(--gap))/var(--n)*.86))/1 var(--round);background:color-mix(in oklab,var(--w) 72%,#fff);color:#24414d;box-shadow:0 .18em 0 color-mix(in oklab,var(--w) 65%,#8d7f63)}.lost .tiles u{flex-basis:30px;font-size:min(21px,calc((100cqw - (var(--n) - 1)*var(--gap))/var(--n)*.86));--w:#fff!important}
-.tiles.n4{--w:#4fc78f}.tiles.n5{--w:#43b4ea}.tiles.n6{--w:#a17cf2}.best .n7 u:nth-child(6n+1){--w:#ff6f8e}.best .n7 u:nth-child(6n+2){--w:#ffae42}.best .n7 u:nth-child(6n+3){--w:#ffe066}.best .n7 u:nth-child(6n+4){--w:#4fc78f}.best .n7 u:nth-child(6n+5){--w:#43b4ea}.best .n7 u:nth-child(6n){--w:#a17cf2}
-.again{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:11px;width:100%;margin-top:5px}.again .hot{font:400 25px/1.1 var(--round);padding:14px 8px 17px;border-radius:24px}.again .line{display:grid;place-items:center;min-width:58px;padding:8px 12px 10px;line-height:1.1}.again .modeicon{width:30px;height:30px}.boardsum{text-align:center;font-weight:800;margin:22px auto 4px!important;max-width:26em;text-wrap:balance}
-.tvbox .soloend{min-height:0}
+.boardsum{text-align:center;font-weight:800;margin:22px auto 4px!important;max-width:26em;text-wrap:balance}
 /* 19. Settings: a sheet that rises from the bottom of the phone */
 #mixer h2,#mixer h3{margin:0;font:400 19px/1.2 var(--round)}#mixer h2{font-size:29px;text-align:center}.tvbox #mixer :is(h2,h3){display:none}#mixer .seg .modeicon{width:26px;height:26px}
 @media(min-width:761px){#mixer #mixsound{display:none}#mixer .seg button{display:inline-flex;align-items:center;gap:6px}}
@@ -127,6 +120,3 @@
 
 .arrow .modeicon{width:28px;height:28px}
 main:has(>.joining){overflow-x:clip}
-.tiles u{text-transform:uppercase}.soloend.soloend{width:100%}
-@media(max-height:760px) and (max-width:760px) and (orientation:portrait){.soloend .onspool .bigcat{width:min(40vw,20vh)}}
-@media(max-height:600px) and (max-width:760px) and (orientation:portrait){.soloend .stars{margin-top:-14px}.soloend .picks{padding-block:9px 10px}}

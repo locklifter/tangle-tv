@@ -58,27 +58,39 @@ function boardAndWords(letters, size, mine, shared, strike, hide, rule = null, o
     ${dead ? `<p class="soft">${T('Crossed-out words were found by someone else too, so they score nothing.')}</p>` : ''}
     ${rule?.quest ? '' : `<h3>${T('{0} left behind', plural(missed.length, 'everyday word'))}</h3><div class="words">${wordButtons(missed.slice(0, 40), null, false, hide)}</div>`}</div>`; // an adventure board can be played again, so what was missed stays a secret
 }
-let shown = null;
+let shown = null, standing1 = null; // standing1: today's standing, once it is known: { id, rows, others }
+// What solo.js shows of a game played alone.
+const pickOf = (title, w, best) => w && { title, word: Core.show(w).toUpperCase(), best };
+function bestBefore(r) { const same = records().filter(x => x.kind === r.kind && langOf(x) === langOf(r) && x.size === r.size && x.secs === r.secs && x.id !== r.id); return same.length ? Math.max(...same.map(x => x.score)) : null; }
+function picksOf(r) { const mine = new Set(r.w.map(w => w[0])); return [[T('Your finest word'), [...mine].sort(byValue)[0], true], [T('The one that got away'), Core.suggest(r.letters, r.size).filter(w => !mine.has(w)).sort(byValue)[0], false]].filter(x => x[1]); }
+function newsOf(r) {
+  const s = r.kind === 'daily' ? Core.streak(records().filter(x => x.kind === 'daily').map(x => x.day), today()) : 0, best = bestBefore(r);
+  return s ? T('{0} in a row. Next puzzle tomorrow.', plural(s, 'day')) : best === null ? '' : r.score > best ? `${T('New record!')} ${T('Before: {0}', best)}` : T('Your best is {0}.', best);
+}
+const unitOf = (n, what) => plural(n, what).replace(/^\S+\s/, '');
+function scoreOf(r) {
+  const daily = r.kind === 'daily', won = Shop.of(r, me.pid), rows = daily && standing1?.id === r.id ? standing1.rows : [];
+  return { kind: 'score', cat: me.cat, look: me.look, stars: starsOf(r), nums: [[String(r.score), Art.icon('star')], [String(r.w.length), Art.icon('list')], ...(won ? [['+' + won, '', true]] : [])], news: newsOf(r),
+    stand: rows.length ? { title: T('Today’s standing'), small: T('Buttons given tomorrow'), pts: T('pts'), no: T('hasn’t played yet'), rows } : null, picks: picksOf(r).map(x => pickOf(...x)), go: daily ? T('Play solo') : T('Play again'), copy: daily ? T('Copy result') : '', left: daily ? '' : Art.icon('list'), right: Art.icon('grid') };
+}
 function results(r, again) {
   endShow();
   if (veiled('party', 'results', () => results(r, again))) return;
   Core.use(langOf(r)); view = 'results'; shown = r; scene('party', 'results');
-  const same = records().filter(x => x.kind === r.kind && langOf(x) === langOf(r) && x.size === r.size && x.secs === r.secs && x.id !== r.id);
-  const best = same.length ? Math.max(...same.map(x => x.score)) : null;
-  const mine = r.w.map(w => w[0]);
-  const s = r.kind === 'daily' ? Core.streak(records().filter(x => x.kind === 'daily').map(x => x.day), today()) : 0;
-  const record1 = best !== null && r.score > best;
-  const got = starsOf(r), top = [...mine].sort(byValue)[0], missed = Core.suggest(r.letters, r.size).filter(w => !mine.includes(w)).sort(byValue)[0];
-  const card = (title, w, cls) => w ? `<button class="pick ${cls}" data-word="${esc(w)}" aria-pressed="false"><span>${title}</span><b class="tiles n${Math.min(7, w.length)}" style="--n:${w.length}">${[...word(w).replace(/<[^>]+>/g, '')].map(c => `<u>${c}</u>`).join('')}</b></button>` : '', fig = (v, name, cls = '') => `<div class="${cls}"><b>${v}</b>${name}</div>`, won = Shop.of(r, me.pid);
-  const news = s ? T('{0} in a row. Next puzzle tomorrow.', plural(s, 'day')) : best === null ? '' : record1 ? `<i>${T('New record!')}</i> ${T('Before: {0}', best)}` : T('Your best is {0}.', best);
-  if (!again) setTimeout(() => { if (shown === r && view === 'results') mood($('.bigcat .cat'), !r.score ? 'sad' : record1 ? 'love' : 'happy', 4000); }, 300);
-  app.innerHTML = `<div class="stack"><div class="waitroom endpage soloend topline ${r.kind === 'daily' ? 'dayend' : ''}"><div class="stars" role="img" aria-label="${T('{0} of 3 stars', got)}">${[1, 2, 3].map(n => star(n <= got)).join('')}</div>
-      <div class="onspool ${spoolOf(me.look)}" style="--c:${Art.at(me.cat).scarf}"><div class="bigcat">${Art.cat(me.cat, 'idle', 0, me.look)}</div><div class="spool"><div class="nums">${figOf(r.score, 'point')}${figOf(mine.length, 'word')}${won ? fig('+' + won, Art.button(), 'coin') : ''}</div></div></div>
-      ${news ? `<p class="verdict">${news}</p>` : ''}${r.kind === 'daily' && Store.saves ? '<div id="daystand"></div>' : ''}${top || missed ? `<div class="panel picks">${card(T('Your finest word'), top, 'best')}${card(T('The one that got away'), missed, 'lost')}</div>` : ''}
-      <div class="again ${r.kind === 'daily' ? 'day' : ''}">${r.kind === 'daily' ? `<button class="btn line" data-act="copy">${T('Copy result')}</button><button class="btn hot" data-act="solo">${T('Play solo')}</button>` : `<button class="btn line" data-act="solo" aria-label="${T('Settings')}">${Art.icon('list')}</button><button class="btn hot" data-act="solo-go">${T('Play again')}</button>`}<button class="btn line" data-act="to-board" aria-label="${T('See the board')}">${Art.icon('grid')}</button></div></div>
-    <p class="boardsum">${T('{0}, including {1} of {2} everyday words on the board.', plural(mine.length, 'word'), r.common[0], r.common[1])}</p>
-    ${r.kind === 'daily' && Store.saves ? '<div id="famday"></div>' : ''}<div class="two top">${boardAndWords(r.letters, r.size, mine, null)}</div></div>`;
-  if (r.kind === 'daily') house.today(r);
+  const daily = r.kind === 'daily', best = bestBefore(r), got = starsOf(r), won = Shop.of(r, me.pid), still = () => shown === r && view === 'results', button = (act, at, cls, text, name) => `<button class="btn ${cls}" data-act="${act}" data-at="${at}" ${name ? `aria-label="${name}"` : ''}>${text}</button>`;
+  hallPage(() => {
+    app.innerHTML = `<div class="hall porch alone"><h1>${T('{0} of 3 stars', got)}</h1>${ghostMe('happy')}<p class="nums">${plural(r.score, 'point')}, ${plural(r.w.length, 'word')}${won ? `, <b class="coin">+${won}</b>` : ''}</p><p>${newsOf(r)}</p><p id="daystand"></p>
+      <i hidden data-reveal='${esc(JSON.stringify({ letters: r.letters, size: r.size }))}'></i>${picksOf(r).map(([title, w], i) => `<button class="pick" data-word="${esc(w)}" data-at="pick${i}" aria-pressed="false" aria-label="${title}: ${esc(Core.show(w))}">${word(w)}</button>`).join('')}
+      ${daily ? button('solo', 'go', 'hot', T('Play solo')) + button('copy', 'copy', 'line', T('Copy result')) : button('solo', 'left', 'line', '', T('Settings')) + button('solo-go', 'go', 'hot', T('Play again'))}${button('to-board', 'right', 'line', '', T('See the board'))}</div>`; paintTabs();
+  }, () => scoreOf(r), () => { if (!again && still()) { hall.begin({}); mood($('.bigcat .cat'), !r.score ? 'sad' : best !== null && r.score > best ? 'love' : 'happy', 4000); } });
+  if (daily && Store.saves && standing1?.id !== r.id) house.today(r, still).then(d => { if (!d || !still()) return; standing1 = { id: r.id, ...d }; tellStanding(); if ($('.soloboard')) soloWords(r, true); else porchAgain(); });
+  else if (daily) tellStanding();
+}
+function tellStanding() { const p = $('#daystand'); if (p) p.textContent = (standing1?.rows || []).map(x => x.place ? `${x.place}. ${x.name}, ${plural(x.score, 'point')}` : `${x.name}, ${T('hasn’t played yet')}`).join('. '); }
+// The board of that game, with every word of it. It is as long as the words are many, so it is a page to scroll, apart.
+function soloWords(r, same) {
+  const mine = r.w.map(w => w[0]); app.innerHTML = `<div class="stack soloboard"><button class="btn line" data-act="from-board">${T('Back')}</button><p class="boardsum">${T('{0}, including {1} of {2} everyday words on the board.', plural(mine.length, 'word'), r.common[0], r.common[1])}</p>
+    ${standing1?.id === r.id ? standing1.others : ''}<div class="two top">${boardAndWords(r.letters, r.size, mine, null)}</div></div>`; if (!same) scrollTo(0, 0);
 }
 
 /* ---------- The end of a round for one player ----------
@@ -91,33 +103,21 @@ const star = on => `<svg class="star ${on ? 'on' : ''}" viewBox="-14 -14 28 28" 
 const starsOf = r => Core.goals(r.letters, r.size, r.secs).filter(g => r.score >= g).length;
 const verdicts = ['Just warming up', 'Nicely done!', 'Superb!', 'Purrfection!'];
 function finale(r) {
-  Core.use(langOf(r));
-  const same = records().filter(x => x.kind === r.kind && langOf(x) === langOf(r) && x.size === r.size && x.secs === r.secs && x.id !== r.id), best = same.length ? Math.max(...same.map(x => x.score)) : 0;
-  const goals = Core.goals(r.letters, r.size, r.secs), list = r.w.map(w => w[0]).sort((a, b) => a.length - b.length || (a < b ? -1 : 1)), end = Math.max(goals[2], best) * 1.12;
+  Core.use(langOf(r)); const best = bestBefore(r) || 0, goals = Core.goals(r.letters, r.size, r.secs), list = r.w.map(w => w[0]).sort((a, b) => a.length - b.length || (a < b ? -1 : 1)), end = Math.max(goals[2], best) * 1.12;
   if (!list.length) return results(r);
   view = 'finale'; shown = r; scene('night', 'play'); endShow(); scrollTo(0, 0);
-  const pace = Math.min(800, Math.max(150, 8000 / list.length)), at = n => Math.min(100, n / end * 100).toFixed(1);
-  let sum = 0, stars = 0, beaten = false;
-  const s = show = { timer: 0 }, later = (ms, f) => { clearTimeout(s.timer); s.timer = setTimeout(() => { if (show === s) f(); }, ms); };
-  app.innerHTML = `<div class="finale"><div class="f-top"><div class="bigcat">${Art.cat(me.cat, 'happy', 0, me.look)}</div><div class="f-score"><span class="big sum">0</span><small>${plural(0, 'point').split(' ')[1]}</small></div></div>
-    <div class="skein"><div class="track"><div class="wound" style="width:0%"><svg viewBox="0 0 100 100" aria-hidden="true"><image href="ball-pink.webp" width="100" height="100"/></svg></div></div>${goals.map(g => `<span class="goal" style="left:${at(g)}%">${star(false)}</span>`).join('')}${best ? `<span class="flag" style="left:${at(best)}%">${T('Best {0}', best)}</span>` : ''}</div>
-    <div class="f-word" aria-live="polite"><p class="kick">${T('Let’s count your words')}</p></div>
-    <div class="f-board">${board(r.letters, r.size)}</div>
-    <button class="btn line" data-act="skip">${T('Skip')}</button></div>`; paintTabs();
+  const pace = Math.min(800, Math.max(150, 8000 / list.length)), now = { sum: 0, stars: 0, beaten: false, text: T('Let’s count your words'), told: false }; // now: what is on view, should the screen be drawn again
+  const s = show = { timer: 0 }, mine = () => show === s, later = (ms, f) => { clearTimeout(s.timer); s.timer = setTimeout(() => { if (mine()) f(); }, ms); }, draw = f => { if (hall?.m.kind === 'sum' && hall.box?.isConnected) f(hall.own); }, say = t => { const p = $('.counted'); if (p) p.textContent = t; }, feel = (...a) => mood($('.bigcat .cat'), ...a);
+  const close = () => results(r); s.skip = close;
+  hallPage(() => { app.innerHTML = `<div class="hall porch finale"><p class="counted" aria-live="polite">${now.text}</p>${ghostMe('happy')}<button class="btn line" data-act="skip" data-at="skip">${T('Skip')}</button></div>`; paintTabs(); },
+    () => ({ kind: 'sum', told: now.told, cat: me.cat, look: me.look, letters: r.letters, size: r.size, gold: r.gold ?? -1, goals, best, end, bestText: T('Best {0}', best), beatText: T('New best!'), skip: T('Skip'), unit: n => unitOf(n, 'point'), now: () => now }), () => { if (mine()) later(700, step); });
+  later(9000, close); // it could not be drawn
   function add(w, last) {
-    const svg = $('.board'), path = Core.pathFor(r.letters, r.size, w) || [], p = Core.points(w), cat = $('.f-top .cat');
-    sum += p; trace(svg, path, r.size);
-    $('.f-word').innerHTML = `${pop(Core.show(w).toUpperCase(), 'good')}<span class="big plus">+${p}</span>`;
-    $('.sum').textContent = sum; $('.f-score small').textContent = plural(sum, 'point').split(' ')[1]; $('.wound').style.width = at(sum) + '%';
-    Fx.anim($('.sum'), [{ transform: `scale(${last ? 1.7 : 1.3})` }, { transform: 'none' }], { duration: last ? 500 : 240 });
-    if (last || pace > 450) Sound.play('word', fuss(w)); else Sound.play('score', Math.floor(sum / end * 12));
-    if (path.length && (last || pace > 300)) { const [x, y] = Fx.mid(svg.querySelector(`[data-i="${path.at(-1)}"]`)); Fx.burst(x, y, last ? 26 : 5, undefined, last ? ['pom', 'star'] : ['pom', 'scrap'], last ? 1.1 : .6); fireworks(w.length, x, y, .7); }
-    app.querySelectorAll('.goal').forEach((g, i) => {
-      if (i < stars || sum < goals[i]) return;
-      stars = i + 1; $('.star', g).classList.add('on'); Fx.anim(g, [{ transform: 'scale(2.6) rotate(-40deg)' }, { transform: 'none' }], { duration: 480 });
-      const [x, y] = Fx.mid(g); Fx.burst(x, y, 16, ['#ffdf5e', '#fff6c4', '#ff8fc0'], ['star'], .8); setTimeout(() => { if (show === s) Sound.play('join', me.cat); }, 120); mood(cat, 'love', 900);
-    });
-    if (best && !beaten && sum > best) { beaten = true; $('.flag').classList.add('beaten'); $('.flag').textContent = T('New best!'); Fx.anim($('.flag'), [{ transform: 'scale(2)' }, { transform: 'none' }], { duration: 420 }); Sound.play('crash'); }
+    const path = Core.pathFor(r.letters, r.size, w) || [], p = Core.points(w); now.sum += p; now.text = '';
+    if (last || pace > 450) Sound.play('word', fuss(w)); else Sound.play('score', Math.floor(now.sum / end * 12));
+    say(`${Core.show(w)}, +${p}`); draw(d => { const at = d.word(Core.show(w).toUpperCase(), path, p, now.sum, last); if (at && (last || pace > 300)) { Fx.burst(...at, last ? 26 : 5, undefined, last ? ['pom', 'star'] : ['pom', 'scrap'], last ? 1.1 : .6); fireworks(w.length, ...at, .7); } });
+    for (let i = now.stars; i < 3 && now.sum >= goals[i]; i++) { now.stars = i + 1; draw(d => { const at = d.star(i); Fx.burst(...at, 16, ['#ffdf5e', '#fff6c4', '#ff8fc0'], ['star'], .8); }); setTimeout(() => { if (mine()) Sound.play('join', me.cat); }, 120); feel('love', 900); }
+    if (best && !now.beaten && now.sum > best) { now.beaten = true; draw(d => d.beat()); Sound.play('crash'); }
   }
   let i = 0;
   function step() {
@@ -126,21 +126,15 @@ function finale(r) {
   }
   // A breath before the finest word.
   function hush() {
-    trace($('.board'), [], r.size); Sound.heat(0);
-    if (list.length < 3) return later(250, () => { add(list.at(-1), true); later(1500, verdict); });
-    Sound.play('roll', 1.3); mood($('.f-top .cat'), 'shock', 1400, false);
-    $('.f-word').innerHTML = `<p class="kick">${T('And your finest word…')}</p>`;
-    later(1400, () => { add(list.at(-1), true); Fx.shake(app, 6); later(1700, verdict); });
+    Sound.heat(0); if (list.length < 3) return later(250, () => { add(list.at(-1), true); later(1500, verdict); });
+    Sound.play('roll', 1.3); feel('shock', 1400, false); now.text = T('And your finest word…'); say(now.text); draw(d => d.say(now.text));
+    later(1400, () => { add(list.at(-1), true); draw(d => d.shake()); later(1700, verdict); });
   }
-  function verdict() {
-    const won = beaten || stars === 3 || (r.kind === 'daily' && stars > 0);
-    scene('party', 'none'); trace($('.board'), [], r.size); $('.finale').classList.add('told'); paintTabs();
-    $('.f-word').innerHTML = `<h1 class="slam">${beaten ? T('New best!') : T(verdicts[stars])}</h1>`;
-    mood($('.f-top .cat'), won || stars > 1 ? 'love' : 'happy', 5000);
-    if (won) { Sound.play('crash'); setTimeout(() => { if (show === s) Sound.play('air', me.cat); }, 350); Fx.confetti(110); Fx.cannon(-1, 36); Fx.cannon(1, 36); } else if (stars) { Sound.play('go'); Fx.confetti(stars * 25); } else Sound.play('love', me.cat);
+  async function verdict() {
+    const { stars, beaten } = now, won = beaten || stars === 3 || (r.kind === 'daily' && stars > 0);
+    now.told = true; now.text = beaten ? T('New best!') : T(verdicts[stars]); say(now.text); scene('party', 'none'); await drawHall(hallPage.model()); if (!mine()) return; draw(d => d.slam());
+    feel(won || stars > 1 ? 'love' : 'happy', 5000);
+    if (won) { Sound.play('crash'); setTimeout(() => { if (mine()) Sound.play('air', me.cat); }, 350); Fx.confetti(110); Fx.cannon(-1, 36); Fx.cannon(1, 36); } else if (stars) { Sound.play('go'); Fx.confetti(stars * 25); } else Sound.play('love', me.cat);
     later(won ? 4400 : 2200, close);
   }
-  const close = () => results(r);
-  s.skip = close;
-  later(900, step);
 }
