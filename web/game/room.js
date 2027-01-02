@@ -50,7 +50,7 @@ function curtain(name, behind) {
   box.id = 'drapes'; box.className = lightOf(name); box.setAttribute('aria-hidden', 'true'); box.innerHTML = '<i class="half"></i><i class="half r"></i>'; document.body.append(box); app.inert = true;
   let met; const mine = drapes = { shut: new Promise(ok => { met = ok; }), closing: true, until: null, end() { app.inert = false; mine.closing = false; met(); clearTimeout(mine.t); box.remove(); if (drapes === mine) drapes = null; } }, frames = (n, f) => requestAnimationFrame(() => n > 1 ? frames(n - 1, f) : f());
   let closed, opened, begun; const shut = async () => {
-    const shutting = closed(), t0 = performance.now(); mine.closing = false; app.inert = false; met(); try { behind(); } catch (e) { mine.end(); throw e; } await mine.until; await new Promise(ok => { frames(3, ok); setTimeout(ok, 1500); }); if (drapes !== mine) return;
+    const shutting = closed(), t0 = performance.now(); mine.closing = false; mine.still = true; app.inert = false; met(); try { behind(); } catch (e) { mine.end(); throw e; } await mine.until; await new Promise(ok => { frames(3, ok); setTimeout(ok, 1500); }); mine.still = false; if (drapes !== mine) return;
     const made = Math.round(performance.now() - t0); opened = smooth(); slide(none, away, 420, 'cubic-bezier(.5,0,.3,1)');
     mine.t = setTimeout(() => { mine.end(); if (Store.saves) fetch(`health?fps=curtain_shut-${shutting}_made-${made}_open-${opened()}_${innerWidth}x${innerHeight}x${devicePixelRatio}`).catch(() => {}); }, 430);
   }, start = () => { if (begun || drapes !== mine) return; begun = true; closed = smooth(); slide(away, none, 300, 'cubic-bezier(.4,0,.7,1)'); Sound.play('swish'); clearTimeout(mine.t); mine.t = setTimeout(shut, 320); };

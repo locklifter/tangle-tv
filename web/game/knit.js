@@ -201,8 +201,9 @@ const Knit = (() => {
       try { f(at); } catch (e) { console.warn('warm', e); } finally { warming = null; for (const g of off) g(); at.box.destroy({ children: true }); ({ root, moves, later, off } = was); S.root = root; }
       return drain(jobs, () => mine === turn);
     }
-    // A few thousandths of a second in each image, so that what moves goes on moving.
-    const drain = (jobs, wanted) => new Promise(ok => { const next = () => { if (over || resting || !wanted()) return ok(false); const t = performance.now(), n = painted; while (jobs.length && performance.now() - t < 4) jobs.shift()(); ahead += painted - n; if (!jobs.length) return ok(true); requestAnimationFrame(next); }; requestAnimationFrame(next); });
+    // A few thousandths of a second in each image, so that what moves goes on moving. Behind the closed curtain nothing does: there it takes nearly all the time there is.
+    const share = () => typeof drapes !== 'undefined' && drapes?.still ? 60 : 4;
+    const drain = (jobs, wanted) => new Promise(ok => { const next = () => { if (over || resting || !wanted()) return ok(false); const t = performance.now(), n = painted; while (jobs.length && performance.now() - t < share()) jobs.shift()(); ahead += painted - n; if (!jobs.length) return ok(true); requestAnimationFrame(next); }; requestAnimationFrame(next); });
     // The same for a screen that is made step by step: between enter and leave nothing is painted or shown, it all goes to a place of its own. done: what it lacked is painted, little by little.
     const aside = wanted => {
       const jobs = [], mine = turn, at = { box: new P.Container(), ui: document.createElement('div') }; let own = { root: at, moves: [], later: [], off: [] }, was = null, shut = false; const swap = to => { const old = { root, moves, later, off }; ({ root, moves, later, off } = to); S.root = root; return old; };
@@ -477,6 +478,12 @@ const Knit = (() => {
     const [vx, vy, vw] = g0.getAttribute('viewBox').split(' ').map(Number), r = g0.getBoundingClientRect(), z = r.width / vw, x = r.left - vx * z, y = r.top - vy * z, bulb = lit ?? +getComputedStyle(g0.querySelector('.bulb')).opacity, all = [...g0.children], lines = all.filter(e => e.matches('.string,.bulb'));
     return { x, y, z, key: [x, y, z, bulb], poms: all.filter(e => e.localName === 'g').map(e => { const [x, y] = e.getAttribute('transform').match(/-?[\d.]+/g).map(Number); return { e, x, y }; }), paint(g) { g.save(); g.translate(x, y); paint.art(lines, z, [], n => n.matches('.bulb') ? { a: bulb } : null)?.paint(g); g.restore(); } };
   }
+  // The room behind a screen of this stage (day, night or party), to be painted now or while another one is on view: its light comes from the stage and
+  // not from the page, which is still in the light of the screen before. key: the same one each time, or the picture is painted again.
+  function behind(stage, W, H) {
+    const d = document.body.dataset, now = lightOf(stage), lamps = hung(now === 'day' ? 0 : now === 'party' || !d.place ? 1 : .75);
+    return { now, hung: lamps, key: JSON.stringify(['play', now, d.place, W, H, lamps?.key]), paint(g) { scenery(g, W, H, now, true); lamps?.paint(g); } };
+  }
   // What moves behind the window: the cloud, snow, leaves or butterflies. z and x, y: where the window's picture stands. panes: the glass, as corners.
   function outside(W, H, now = document.body.dataset.scene) {
     const sky = document.querySelector('#room > .sky'); if (!sky) return null; const [, , vw, vh] = sky.getAttribute('viewBox').split(' ').map(Number), z = Math.max(W / vw, H / vh);
@@ -494,6 +501,6 @@ const Knit = (() => {
   // The room, as it stands behind every screen.
   const room = (g, W, H) => { const p = im(room.file(W, H)), z = Math.max(W / p.naturalWidth, H / p.naturalHeight), w = p.naturalWidth * z, h = p.naturalHeight * z; g.drawImage(p, (W - w) / 2, H - h, w, h); if (!day()) { g.fillStyle = '#170d3366'; g.fillRect(0, 0, W, H); } };
   room.file = (W, H) => `room-${day() ? 'day' : 'night'}-${H > W ? 'tall' : 'wide'}`;
-  return { get age() { return age; }, spent, chosen, next, open, load, need, have: names => names.every(n => pictures.get(n)?.im.naturalWidth), sheetsIn, paint: { ...paint, figure, cloth, card, title, room, scenery, sceneryFiles, outside, hung }, css, day, hex };
+  return { get age() { return age; }, spent, chosen, next, open, load, need, have: names => names.every(n => pictures.get(n)?.im.naturalWidth), sheetsIn, paint: { ...paint, figure, cloth, card, title, room, scenery, sceneryFiles, outside, hung, behind }, css, day, hex };
 })();
 window.Knit = Knit;

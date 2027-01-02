@@ -8,7 +8,8 @@ const Hall = (() => {
   const others = {}, of = m => others[m.kind] || { files, layout, build };
   const P = () => Knit.paint, quick = Fx.still, TILES = ['#d9604c', '#b97d10', '#2f8a70', '#6f64c4'], DOTS = ['#7468c9', '#e0a032', '#3fa587', '#4b97cc', '#d9604c'];
   const TONES = { fight: ['#ff8a5e', '#b2492a', '#4a1420', '#ffe3cf'], coop: ['#9fe0bd', '#4f9c79', '#17463c', '#f5fff4'], gold: ['#ffd75e', '#bd8a1c', '#5a3a06', '#fff8dc'], flash: ['#8fe3ea', '#3f98a3', '#0f4550', '#f2ffff'], big: ['#ffb3d1', '#c06a90', '#5c1a3a', '#fff3f8'] };
-  const files = m => [...new Set(['felt', 'stitch', ...P().sceneryFiles(), ...Troupe.files(m.seats), ...Knit.sheetsIn((m.kind === 'home' ? Art.logo() : '') + Art.ball() + (m.powers || []).map(Art.power).join(''))])];
+  const stageOf = m => ['count', 'announce'].includes(m.kind) ? 'night' : 'day';
+  const files = m => [...new Set(['felt', 'stitch', ...P().sceneryFiles(lightOf(stageOf(m))), ...Troupe.files(m.seats), ...Knit.sheetsIn((m.kind === 'home' ? Art.logo() : '') + Art.ball() + (m.powers || []).map(Art.power).join(''))])];
   const F = (s, w) => P().font(s, w), long = (t, f) => P().measure(t, f), fit = (t, size, room, w) => Math.min(size, size * room / Math.max(1, long(t, F(size, w))));
 
   /* ---------- Where everything goes ---------- */
@@ -62,8 +63,8 @@ const Hall = (() => {
     const t = g.getTransform(), dots = Math.max(1, Math.floor(w * .87 * t.a / n)), left = Math.round(t.a * (x + w / 2) + t.e - n * dots / 2), top = Math.round(t.d * (y + w / 2) + t.f - n * dots / 2); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#000'; for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) g.fillRect(left + c * dots, top + r * dots, dots, dots); g.restore();
   }
   function build(S, m, at) {
-    const { W, H } = S, { k } = at, root = S.root.box, hung = P().hung(), by = Knit.next('back'), key = JSON.stringify(['play', document.body.dataset.scene, document.body.dataset.place, W, H, hung?.key]);
-    S.back(g => { P().scenery(g, W, H, undefined, true); hung?.paint(g); }, '', by, key); const garland = S.garland(root, hung), sky = S.group(root), signs = S.group(root), desk = S.group(root), low = S.group(root), crowd = S.group(root), air = S.group(root), ui = { box: desk, ui: S.root.ui };
+    const { W, H } = S, { k } = at, root = S.root.box, place = P().behind(stageOf(m), W, H), { hung } = place, by = Knit.next('back');
+    S.back(place.paint, '', by, place.key); const garland = S.garland(root, hung), sky = S.group(root), signs = S.group(root), desk = S.group(root), low = S.group(root), crowd = S.group(root), air = S.group(root), ui = { box: desk, ui: S.root.ui };
     garland.light(1); const buttons = new Map(), pills = new Map();
     if (at.version) { const v = at.version; S.pic(signs, S.piece(`version|${v.lines.join('|')}|${Math.round(v.w)}|${Knit.day()}`, [0, 0, v.w, v.h], g => { P().shape(g, 0, 0, v.w, v.h, .8 * v.f); g.fillStyle = `color-mix(in srgb, ${Knit.css('--halo')} 86%, transparent)`; g.fill(); v.lines.forEach((t, i) => P().write(g, t, .7 * v.f, .175 * v.f + (i + .5) * 1.25 * v.f, F(v.f, 800), Knit.css('--fg'), { align: 'left' })); }), v.x, v.y); }
     if (m.kind === 'home') { const l = at.logo, art = P().figure(Art.logo(), l.w); S.pic(signs, S.piece(`logo|${Math.round(l.w)}`, [-l.w / 2, 0, l.w, art.h], g => art.paint(g, 0, art.h / 2)), l.x, l.y); strip(S, air, 'say', m.say, at.say.x, at.say.y, fit(m.say, at.say.size, at.say.room, 800)); }
@@ -98,6 +99,8 @@ const Hall = (() => {
     return { troupe, count, pill, ui, buttons, garland };
   }
 
+  // The same out of sight, on the stage of another drawing (S): a count, say.
+  async function prepare(m, still, S) { await need(m); if (still()) await S.warm(() => of(m).build(S, m, of(m).layout(m, S.W, S.H, edges()))); }
   const edges = () => { const e = Object.assign(document.createElement('i'), { style: 'position:fixed;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom) 0' }); document.body.append(e); const s = getComputedStyle(e), out = [parseFloat(s.paddingTop) || 0, parseFloat(s.paddingBottom) || 0]; e.remove(); const all = [...document.querySelectorAll('header button')].map(b => b.getBoundingClientRect()).filter(r => r.width); return [...out, Math.min(innerWidth, ...all.map(r => r.left))]; };
   const need = async m => { await Knit.load(); await Knit.need(...of(m).files(m)); await document.fonts.ready; };
   async function open(m, { lost, still, from }) {
@@ -108,7 +111,7 @@ const Hall = (() => {
       S, m, at: null, troupe: null, ink: null, count: t => d.count?.(t), pill: (...a) => d.pill(...a), feel: (...a) => d.feel?.(...a), begin: o => d.begin?.(o), get demo() { return d.demo; },
       // The next screen on the same stage: what it lacks is painted out of sight first, then it takes the place of this one within one image.
       async become(m, still) { await me.ready(m, still); if (!still() || gone) return false; const had = me.m.kind === 'lobby' && m.kind === 'lobby' && new Set(me.m.seats.map(s => s.pid)); S.clear(); make(m); if (had && !quick.matches) for (const s of m.seats) if (!had.has(s.pid)) { const t = d.troupe.one(s.pid); S.frames(t.stand, [{ transform: 'translateY(-60px) scale(.3)' }, { transform: 'scale(1.1,.9)', offset: .6 }, { transform: 'scale(.97,1.04)', offset: .8 }, { transform: 'none' }], { duration: 480, easing: 'ease-out' }); } return true; },
-      async ready(m, still) { await need(m); if (still() && !gone) await S.warm(() => of(m).build(S, m, of(m).layout(m, S.W, S.H, edges()))); },
+      ready: (m, still) => prepare(m, () => still() && !gone, S),
       // The page over the drawing: its buttons, and where the companions are.
       page(box) {
         if (d.page) return d.page(box);
@@ -118,6 +121,6 @@ const Hall = (() => {
       show() { document.body.classList.add('drawn'); holder.className = ''; me.took ??= Math.round(performance.now() - t0); }, close() { if (gone) return; gone = true; leave(); }, give() { if (gone) return null; gone = true; holder.remove(); return S; },
     }; make(m); return me;
   }
-  return { open, layout, row, label, add(kinds, maker) { for (const k of kinds) others[k] = maker; } };
+  return { open, prepare, layout, row, label, add(kinds, maker) { for (const k of kinds) others[k] = maker; } };
 })();
 window.Hall = Hall;

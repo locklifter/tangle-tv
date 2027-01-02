@@ -220,6 +220,13 @@ function readyParty() {
   readyParty.t = setTimeout(async () => { if (!still()) return; const h = { ...at.h, round: 1, letters: [...(at.h.lang === 'fr' ? 'eaisnrtoludcmpgbv' : 'eaionrtlsudgcmpbh')].concat([...'fhvyqkwjx']).slice(0, at.h.size ** 2), gold: -1, special: '' };
     try { await d.ready(hallOf({ ...h, phase: 'count' }, null), still); if (!still()) return; await withTable(); if (still()) await Table.prepare(tableOf(h), still, d.S); } catch (e) { console.warn('table', e); } }, 700);
 }
+// The page between two rounds gets ready while the winner of the round is looked at (S: the stage of the count).
+function readyRecap(S, still) { setTimeout(async () => { if (!still()) return; try { const m = hallOf({ ...party.h, phase: 'results' }); await withHall(m); if (still()) await Hall.prepare(m, still, S); } catch (e) { console.warn('recap', e); } }, 1600); } // once the sceptre has come down
+// Behind that page, what the next round needs: its count, and the letters that have not come yet.
+function readyNext() {
+  const at = party, d = hall, { h } = at, r = h.round, still = () => party === at && at.h.phase === 'results' && at.h.round === r && hall === d && d.box.isConnected; if (r >= h.rounds) return; clearTimeout(readyNext.t);
+  readyNext.t = setTimeout(async () => { if (!still()) return; try { const next = { ...h, round: r + 1, special: '', gold: -1 }; await d.ready(hallOf({ ...next, phase: 'count' }, null), still); if (!still()) return; await withTable(); if (still()) await Table.prepare(tableOf(next), still, d.S); } catch (e) { console.warn('recap', e); } }, 3500); // once the mentions have come
+}
 const tableMark = () => JSON.stringify([innerWidth, innerHeight, document.body.dataset.scene, placeNow, Art.skinned(), lang, party.painted.replace('["collect"', '["play"'), party.h.looks]);
 const overSays = h => h.coop ? [T('Time’s up!'), T('Goal reached!')] : [T('Time’s up!')], reached = h => h.coop && h.have >= h.goal ? 1 : 0;
 async function drawTable(fresh, tries = 0) {
@@ -271,7 +278,7 @@ function hostPaint() {
     }[h.phase]()}</div>`; };
     if (h.phase === 'count' || h.phase === 'lobby' && !party.tune) hallPage(paint, () => hallOf(h, intro), () => { // drawn: what comes next gets ready behind it
       if (h.phase !== 'count') return readyParty(); if (intro) { if (news) { Fx.confetti(50); h.seats.forEach(p => mood($(`.seat[data-pid="${p}"] .cat`), 'love', 2500)); } const d = hall, m = hallOf(h, null); d.ready(m, () => hall === d && party === at && d.m.kind === 'announce'); } readyTable();
-    }); else if (h.phase === 'results' && !h.coop) hallPage(paint, () => hallOf(h), () => tellRecap(news)); else paint();
+    }); else if (h.phase === 'results' && !h.coop) hallPage(paint, () => hallOf(h), () => { tellRecap(news); readyNext(); }); else paint();
     sides(h.phase === 'count');
     if (h.phase === 'play' || h.phase === 'collect') drawTable(news && h.phase === 'play');
     if (news && h.phase === 'play') h.letters.forEach((_, i) => setTimeout(() => Sound.play('deal', i), i * 38));

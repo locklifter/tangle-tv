@@ -4,7 +4,7 @@
 const Recap = (() => {
   const P = () => Knit.paint, F = (s, w) => P().font(s, w), long = (t, s, w) => P().measure(t, F(s, w)), fit = (t, s, room, w) => Math.min(s, s * room / Math.max(1, long(t, s, w)));
   const TONE = { 4: '#4fc78f', 5: '#43b4ea', 6: '#a17cf2' }, RAIN = ['#ff6f8e', '#ffae42', '#ffe066', '#4fc78f', '#43b4ea', '#a17cf2'], ink = () => Knit.day() ? '#23465a' : '#fff6e6';
-  const files = m => [...new Set(['felt', 'stitch', ...[3, 4, 5, 6, 7].map(n => Art.cord(n)[0]), ...P().sceneryFiles(), ...Troupe.files(m.seats), ...Knit.sheetsIn(Art.tray(m.size) + Art.tile(0, 0, 0) + Art.glyph('A', 0, 0) + m.awards.map(a => Art.head(a.cat, 'happy', a.look)).join(''))])].filter(Boolean);
+  const files = m => [...new Set(['felt', 'stitch', ...[3, 4, 5, 6, 7].map(n => Art.cord(n)[0]), ...P().sceneryFiles(lightOf('party')), ...Troupe.files(m.seats), ...Knit.sheetsIn(Art.tray(m.size) + Art.tile(0, 0, 0) + Art.glyph('A', 0, 0) + m.awards.map(a => Art.head(a.cat, 'happy', a.look)).join(''))])].filter(Boolean);
 
   /* ---------- Where everything goes ---------- */
   function layout(m, W, H, [up, down, gear]) {
@@ -25,8 +25,8 @@ const Recap = (() => {
 
   /* ---------- What is painted ---------- */
   function build(S, m, at) {
-    const { W, H } = S, { k } = at, root = S.root.box, hung = P().hung(), day = Knit.day(), by = Knit.next('back'), key = JSON.stringify(['play', document.body.dataset.scene, document.body.dataset.place, W, H, hung?.key]);
-    S.back(g => { P().scenery(g, W, H, undefined, true); hung?.paint(g); }, '', by, key); const garland = S.garland(root, hung), sky = S.group(root), low = S.group(root), desk = S.group(root), crowd = S.group(root), air = S.group(root); garland.light(1);
+    const { W, H } = S, { k } = at, root = S.root.box, place = P().behind('party', W, H), { hung } = place, day = Knit.day(), by = Knit.next('back');
+    S.back(place.paint, '', by, place.key); const garland = S.garland(root, hung), sky = S.group(root), low = S.group(root), desk = S.group(root), crowd = S.group(root), air = S.group(root); garland.light(1);
     const cloth = (g, w, h) => { if (day) return P().card(g, 0, 0, w, h); const r = Math.min(28, h * .3); P().shadow(g, '#0d062a66', 14, 18, () => { P().shape(g, 0, 8, w, h, r); g.fillStyle = '#1c1240'; g.fill(); }); P().felt(g, 0, 0, w, h, r, '#30225f', 256); P().shape(g, 1.5, 1.5, w - 3, h - 3, r - 1.5); g.strokeStyle = '#9b86e6'; g.lineWidth = 3; g.stroke(); };
     S.pic(desk, Hall.label(S, 'recap', m.title, at.title), at.title.x, at.title.y);
     const p = at.panel, big = (at.wide ? 20 : 17) * k, x = p.x + p.w / 2; S.pic(desk, S.piece(`panel|recap|${m.head}|${Math.round(p.w)}|${Math.round(p.h)}|${day}`, [-20, -20, p.w + 40, p.h + 70], g => { cloth(g, p.w, p.h); P().write(g, m.head, p.w / 2, (at.wide ? 2.3 : 1.25) * big, F(big), ink()); }), p.x, p.y);

@@ -142,7 +142,7 @@ function startShow(players, log, l, done, { kind = 'plain', title, maps, extra =
   const after = () => kind === 'round' ? award() : secret ? climb() : hush();
   // The round's winner is given a sceptre, which comes down turning into their paw.
   function award() {
-    addUp(); Sound.heat(0); change('award'); if (!winners.length) { Sound.play('sad', players[0].cat); return later(2600, done); }
+    addUp(); Sound.heat(0); change('award'); const at = party; if (s.draw && at?.h?.phase === 'tally' && view === 'host') readyRecap(s.draw.S, () => show === s && party === at && at.h.phase === 'tally'); if (!winners.length) { Sound.play('sad', players[0].cat); return later(2600, done); }
     s.draw?.award(); Sound.play('fanfare'); setTimeout(() => { if (show === s) Sound.play('applause'); }, 1300);
     winners.forEach(pid => setTimeout(() => { if (show === s) Sound.play('love', players.find(p => p.pid === pid).cat); }, Fx.still.matches ? 0 : 950)); later(6500, done);
   }

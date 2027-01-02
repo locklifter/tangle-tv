@@ -5,7 +5,7 @@
 // When its time is over the board gives way to a few words (finish); the companions stay where they are.
 const Table = (() => {
   const P = () => Knit.paint, quick = Fx.still, everyone = m => [...m.left, ...m.right];
-  const files = m => [...new Set(['felt', 'ball-pink', 'ball-gold', 'ball-coral', ...P().sceneryFiles(), ...Troupe.files(everyone(m)), ...Knit.sheetsIn(Art.tray(m.size) + Art.tile(0, 0, 0) + Art.glyph('A', 0, 0) + Art.ball() + everyone(m).map(s => Art.head(s.cat, 'happy', s.look)).join('') + [...Fight.tricks, ...Fight.helps, 'shield'].map(Art.power).join(''))])];
+  const files = m => [...new Set(['felt', 'ball-pink', 'ball-gold', 'ball-coral', ...P().sceneryFiles(lightOf('night')), ...Troupe.files(everyone(m)), ...Knit.sheetsIn(Art.tray(m.size) + Art.tile(0, 0, 0) + Art.glyph('A', 0, 0) + Art.ball() + everyone(m).map(s => Art.head(s.cat, 'happy', s.look)).join('') + [...Fight.tricks, ...Fight.helps, 'shield'].map(Art.power).join(''))])];
 
   /* ---------- Where everything goes ---------- */
   function layout(m, W, H, [up, down, gear]) {
@@ -29,9 +29,9 @@ const Table = (() => {
 
   /* ---------- Everything that stands there ---------- */
   function build(S, m, at) {
-    const { W, H } = S, { k } = at, root = S.root.box, F = (s, w) => P().font(s, w), day = Knit.day(), hung = P().hung(), by = Knit.next('back'), key = JSON.stringify(['play', document.body.dataset.scene, document.body.dataset.place, W, H, hung?.key]);
-    const room = g => { P().scenery(g, W, H, undefined, true); hung?.paint(g); }; S.back(room, '', by, key);
-    S.back(g => { room(g); const G = g.createRadialGradient(0, 0, 0, 0, 0, 1); G.addColorStop(.25, '#1b0f3a00'); G.addColorStop(1, '#1b0f3ad9'); g.save(); g.translate(W / 2, H * .45); g.scale(W * .707, H * .778); g.fillStyle = G; g.fillRect(-2, -2, 4, 4); g.restore(); }, 'late', by, 'late' + key); // the last seconds: the room goes dark around the board
+    const { W, H } = S, { k } = at, root = S.root.box, F = (s, w) => P().font(s, w), day = Knit.day(), place = P().behind('night', W, H), { hung } = place, by = Knit.next('back');
+    const room = place.paint; S.back(room, '', by, place.key);
+    S.back(g => { room(g); const G = g.createRadialGradient(0, 0, 0, 0, 0, 1); G.addColorStop(.25, '#1b0f3a00'); G.addColorStop(1, '#1b0f3ad9'); g.save(); g.translate(W / 2, H * .45); g.scale(W * .707, H * .778); g.fillStyle = G; g.fillRect(-2, -2, 4, 4); g.restore(); }, 'late', by, 'late' + place.key); // the last seconds: the room goes dark around the board
     const garland = S.garland(root, hung), sky = S.group(root), signs = S.group(root), clock = S.group(root), slab = S.group(root, S.snap(at.board.x + at.board.w / 2), S.snap(at.board.y + at.board.w / 2)), desk = S.group(root), low = S.group(root), crowd = S.group(root), air = S.group(root), over = S.group(root);
     const t = at.title, label = (name, text, look) => { const size = Math.min(t.size, t.size * t.room / (P().measure(text, F(t.size)) + 1.7 * t.size)), w = P().measure(text, F(size)) + 4 * size, top = Math.max(t.hang, 2 * size); return S.piece(`sign|${name}|${text}|${size.toFixed(1)}`, [-w / 2, -top - size, w, top + 3.2 * size], g => P().title(g, text, 0, 0, size, top, look)); };
     const title = S.pic(signs, label('title', m.title, day ? { thread: '#e58a78' } : { cloth: '#5a47a0', lip: '#2b1d5c', ink: '#fff3e2', thread: '#f08fbb' }), t.x, t.y), dial = S.dial(clock, at.clock); dial.set('0:00', 1, false);
