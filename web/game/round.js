@@ -204,10 +204,11 @@ function bindBoard() {
   hold(svg, 'touchstart', 'touchmove'); hold($('.play'), 'touchmove'); hold($('#words'), 'touchstart'); pullWords($('#words'));
   let last = null;
   const place = (x, y) => { const b = svg.getBoundingClientRect(), unit = b.width / (round.size + .36); return [(x - b.left) / unit - .18, (y - b.top) / unit - .18]; };
-  const at = (x, y) => {
+  // The first touch takes a letter anywhere in its square. A slide needs its circle: the gaps let a diagonal pass between two neighbours.
+  const at = (x, y, whole) => {
     const [cx, cy] = place(x, y), col = Math.floor(cx), row = Math.floor(cy);
     if (col < 0 || row < 0 || col >= round.size || row >= round.size) return -1;
-    return Math.hypot(cx - col - .5, cy - row - .47) < .43 ? row * round.size + col : -1;
+    return whole || Math.hypot(cx - col - .5, cy - row - .5) < .43 ? row * round.size + col : -1;
   };
   const touches = i => Core.neighbours(round.size)[round.sel.at(-1)].includes(i);
   svg.onpointerdown = e => {
@@ -215,7 +216,7 @@ function bindBoard() {
     if (round.mal?.kind === 'cat') { e.preventDefault(); return tickle(e); }
     e.preventDefault(); try { svg.setPointerCapture(e.pointerId); } catch {}
     last = { id: e.pointerId, x: e.clientX, y: e.clientY };
-    const i = at(e.clientX, e.clientY);
+    const i = at(e.clientX, e.clientY, true);
     round.moved = false; round.tap = false;
     if (tied(i)) { Sound.play('again'); pen?.fight.tug(); return select([]); }
     if (i < 0) return select([]);
