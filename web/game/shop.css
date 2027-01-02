@@ -7,7 +7,6 @@
 @media(prefers-reduced-motion:no-preference){.coins .woolbutton{animation:coin .8s .5s cubic-bezier(.3,1.5,.5,1) backwards}@keyframes coin{0%{transform:scale(0) rotate(-200deg)}}}
 /* The parties open in the house */
 #open{display:grid;gap:10px;width:100%;box-sizing:border-box}#open[hidden]{display:none}#open h2{margin:0;text-align:center}
-body.prizing #earned{display:none}
 /* Between rounds: the board and, right under it and just as wide, one card with the title, the word and what it means. Nothing in it changes size from word to word. */
 .missedword.missedword{position:static;height:auto;min-height:0;box-sizing:border-box;width:100%;margin:.55em 0 0;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;align-content:start;gap:.3em;padding:.5em .7em .55em;background:var(--cream);color:var(--ink);border-radius:1em;box-shadow:0 .25em 0 var(--lip);text-shadow:none;container-type:inline-size}
 .missedword:empty{visibility:hidden}.missedword h3{margin:0;font-size:1.05em;line-height:1.15}.missedword .slot{height:2.3em;display:grid;align-items:center}

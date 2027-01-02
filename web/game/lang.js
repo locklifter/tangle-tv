@@ -175,7 +175,7 @@ function paintLang() {
   const set = (s, text) => document.querySelectorAll(s).forEach(e => { e.textContent = T(text); });
   const label = (s, text) => document.querySelectorAll(s).forEach(e => { e.setAttribute('aria-label', T(text)); if (e.title) e.title = T(text); });
   set('claude-share button', 'Share');
-  label('.brand', 'Back to start'); label('#sound', 'Settings'); label('#mixer', 'Settings'); window.paintMixer?.();
+  label('.brand', 'Back to start'); label('#sound', 'Settings'); label('#mixer', 'Settings'); label('#brag', 'Show off on the TV'); window.paintMixer?.();
   const b = document.getElementById('lang'), other = lang === 'fr' ? 'en' : 'fr', name = other === 'fr' ? 'Jouer en français' : 'Play in English';
   b.textContent = other.toUpperCase(); b.lang = other; b.title = name; b.setAttribute('aria-label', name);
 }

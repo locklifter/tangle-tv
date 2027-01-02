@@ -29,10 +29,6 @@
 
 /* The steps of the reveal and of the podium are spools: grey thread tinted in the player's colour between wooden rims, and a felt label (wool: spool.py) */
 /* The wardrobe keeps what is still to be won a secret, and what was won remembers why */
-/* Something new was won: its padlock opens and shows what it hid */
-.unlock{position:relative;flex:none;display:grid;place-items:center}.unlock .lock{position:absolute;inset:0;margin:auto;opacity:0}
-@media(prefers-reduced-motion:no-preference){.unlock .lock{animation:lockgo 1.15s both}.unlock .shackle{transform-origin:42px 28px;animation:shackle 1.15s both}.unlock .wearicon:not(.lock){animation:lockin .45s .92s cubic-bezier(.3,1.7,.5,1) both}#earned .what{animation:whatin .3s 1s both}
-@keyframes lockgo{0%{opacity:1}12%,36%{rotate:-9deg}24%,48%{rotate:9deg}58%{rotate:none;scale:1}78%{opacity:1;scale:1.2}100%{opacity:0;scale:1.7}}@keyframes shackle{0%,56%{transform:none}72%,100%{transform:translateY(-6px) rotate(24deg)}}@keyframes lockin{from{opacity:0;transform:scale(.2)}}@keyframes whatin{from{opacity:0}}}
 /* From a look around every screen */
 .topline:not(.panel) .grow>p,.stack:not(.panel)>h1+p:not(.soft,.crownline,.big){background:color-mix(in srgb,var(--halo) 84%,transparent);border-radius:14px;padding:.25em .7em .3em;margin-left:-.4em;width:fit-content;text-shadow:none!important}
 @media(max-width:360px){#tabs button{font-size:12.5px}.found .row{flex-wrap:nowrap}.found .row .btn{flex:1;padding-inline:8px;font-size:15px}}

@@ -13,20 +13,31 @@ function ask(yes) {
 const closeAsk = () => { const id = $('#ask .offer')?.dataset.id; $('#ask').hidden = true; shutPane($('#ask')); $('#ask').innerHTML = ''; onYes = null; if (id) { behind(false); toItem(id); } };
 // The windows are drawn by windows.js on a small stage of their own, which goes a little after the last one is closed. Their real buttons are here at once, plain until the drawing is.
 const pane = { d: null, turn: 0, rest: 0, keep: 20000 };
-const topPane = () => [$('#ask'), $('#prize'), $('#meaning')].find(b => b.m && !b.hidden); // one stage: it draws the window that is over the others
-function showPane(box, m) { clearTimeout(pane.rest); box.m = m; box.classList.remove('painted', 'bare'); box.classList.add('getting'); drawPane(); }
+// One stage: it draws what is over the others. The messages, the list, the card and those of the big screen (notes.js) come after the windows.
+const notes = () => [$('.bragcard'), $('#brag'), $('#dare'), $('#earned'), $('#fresh')], topPane = () => [$('#ask'), $('#prize'), $('#meaning'), ...notes()].find(b => b?.m && !b.hidden);
+// ready: called once, when the picture is there or at once if something lies over it: what comes with it (sounds, how long it stays) starts then.
+function showPane(box, m, ready) {
+  clearTimeout(pane.rest); box.m = m; const held = pane.d && box.contains(pane.d.holder) && box.classList.contains('painted'); // the same box again: its drawing stays until the new one is there
+  if (!held) { box.classList.remove('painted', 'bare'); box.classList.add('getting'); }
+  if (ready) { let told; m.ready = () => { if (!told && box.m === m) { told = true; ready(); } }; setTimeout(m.ready, 4000); }
+  drawPane(); if (ready && topPane() !== box) m.ready();
+}
 async function drawPane(tries = 0) {
-  const box = topPane(); if (!box) return; const m = box.m, mine = ++pane.turn, still = () => mine === pane.turn && topPane() === box && box.m === m;
+  const box = topPane(); for (const b of notes()) b?.classList.toggle('under', !!b.m && !b.hidden && b !== box); // out of sight while another has the stage
+  if (!box) return; const m = box.m, mine = ++pane.turn, still = () => mine === pane.turn && topPane() === box && box.m === m;
   try {
-    await part('knit.js'); if (m.thing) await part('troupe.js').then(() => part('hall.js')).then(() => part('porch.js')).then(() => part('stall.js')); await part('windows.js');
+    await part('knit.js'); if (m.thing) await part('troupe.js').then(() => part('hall.js')).then(() => part('porch.js')).then(() => part('stall.js')); await part('windows.js'); if (notes().includes(box)) await part('notes.js');
     const d = await Windows.open(box, m, { had: pane.d, still, lost: () => { pane.d?.end(); pane.d = null; drawPane(); } }); if (!d) return;
-    pane.d = d; d.page(box); box.classList.remove('getting', 'bare'); box.classList.add('painted');
-  } catch (e) { console.warn('windows', e); if (!still()) return; if (tries < 3) return setTimeout(() => still() && drawPane(tries + 1), 400); pane.d?.holder.remove(); box.classList.remove('getting', 'painted'); box.classList.add('bare'); } // the buttons of the page, as they are
+    pane.d = d; d.page(box); box.classList.remove('getting', 'bare'); box.classList.add('painted'); m.ready?.();
+  } catch (e) { console.warn('windows', e); if (!still()) return; if (tries < 3) return setTimeout(() => still() && drawPane(tries + 1), 400); pane.d?.holder.remove(); box.classList.remove('getting', 'painted'); box.classList.add('bare'); m.ready?.(); } // the buttons of the page, as they are
 }
 function shutPane(box) { // once the box is hidden
   if (!box.m) return; box.m = null; pane.turn++; box.classList.remove('getting', 'painted', 'bare'); if (topPane()) return drawPane();
   pane.d?.holder.remove(); clearTimeout(pane.rest); pane.rest = setTimeout(() => { pane.d?.end(); pane.d = null; }, pane.keep);
 }
+// A message, a phone's list or a card: shown with its real elements, and put away.
+function showNote(box, m, html, ready) { box.innerHTML = html; box.hidden = false; showPane(box, m, ready); }
+function shutNote(box) { clearTimeout(box.timer); box.hidden = true; shutPane(box); box.innerHTML = ''; }
 addEventListener('resize', () => { clearTimeout(pane.sized); pane.sized = setTimeout(() => drawPane(), 120); });
 let tabsKey = '';
 const stall = Art.icon('shop');
@@ -84,10 +95,10 @@ const soloGo = () => { Core.use(lang); startRound({ kind: 'solo', letters: Core.
 const acts = {
   solo, daily, family,
   'solo-go': soloGo, 'to-board': () => soloWords(shown), 'from-board': () => results(shown, true), 'cat-next': b => nextMe(+b.dataset.d),
-  spend: () => { $('#earned').hidden = true; $('#tabs [data-go=shop]')?.click(); },
+  spend: () => { shutNote($('#earned')); $('#tabs [data-go=shop]')?.click(); },
   'daily-go': () => { Core.use(lang); startRound({ kind: 'daily', day: today(), letters: Core.board(4, Core.random('tangle-' + today() + (lang === 'fr' ? '-fr' : ''))), size: 4, secs: 180 }); },
   whose: b => { closeMeaning(); whoseWords = b.dataset.v; boardPage(rereading.of, true, rereading.mark); },
-  brag: () => openBrag(), metoo: b => { $('#dare').hidden = true; showOff(b.dataset.kind, true); }, mywords: () => partyWords(), 'from-words': () => { if (!party) return; party.seen = ''; phoneView(); }, bragdone: () => { $('#brag').hidden = true; }, 'co-stop': () => { if (party?.h?.coop) { party.h.lives = 0; if (party.h.passed) party.h.level++; hostNext(); } },
+  brag: () => openBrag(), metoo: b => { shutNote($('#dare')); showOff(b.dataset.kind, true); }, mywords: () => partyWords(), 'from-words': () => { if (!party) return; party.seen = ''; phoneView(); }, bragdone: () => shutNote($('#brag')), 'co-stop': () => { if (party?.h?.coop) { party.h.lives = 0; if (party.h.passed) party.h.level++; hostNext(); } },
   journey: () => journey(), 'quest-go': b => questGo(b.dataset.id), 'use-place': b => { setPlace(b.dataset.id === place ? '' : b.dataset.id); journey(world); },
   meaningdone: () => closeMeaning(), meaningmore: b => moreMeaning(b), wordbefore: () => nextWord(-1), wordafter: () => nextWord(1),
   closet: () => openCloset(), closetdone: () => closeCloset(), prizeon: () => nextPrize(true), prizenext: () => nextPrize(), 'shop-buy': b => { buyIt(b); },
@@ -229,10 +240,11 @@ window.Playing = () => { const g = party && !party.h ? hostState() : null; retur
 const NEWS = 'tangle.news'; // for this tab only
 function versionNote(ready) {
   const box = document.getElementById('fresh'), busy = ready && !Net.tv && (party || ['round', 'over'].includes(view)); // never over a board. In a party a phone changes by itself between two rounds
-  if (busy || ready === false) { box.hidden = true; return; }
+  if (busy || ready === false) return shutNote(box);
   if (!box.hidden && box.dataset.ready === String(!!ready)) return;
-  box.dataset.ready = String(!!ready); box.innerHTML = `${Art.icon('star')}<span><b>${ready ? T('A new version is ready') : T('Tangle is up to date')}</b>${ready ? T(Net.tv ? 'It installs when this party ends.' : 'Touch to install it') : T('You have the newest version.')}</span>`;
-  box.disabled = !ready || Net.tv; box.hidden = false; clearTimeout(box.timer); if (!ready) box.timer = setTimeout(() => { box.hidden = true; }, 6000);
+  const title = ready ? T('A new version is ready') : T('Tangle is up to date'), say = ready ? T(Net.tv ? 'It installs when this party ends.' : 'Touch to install it') : T('You have the newest version.');
+  box.dataset.ready = String(!!ready); clearTimeout(box.timer);
+  showNote(box, { kind: 'fresh', tv: document.body.classList.contains('tvbox'), title, say }, `<div class="winpage"><button class="btn line" data-at="go" ${!ready || Net.tv ? 'disabled' : ''}><b>${title}</b> <span>${say}</span></button></div>`, () => { if (!ready) box.timer = setTimeout(() => shutNote(box), 6000); });
 }
 function renew() { try { sessionStorage.setItem(NEWS, '1'); } catch {} location.reload(); }
 document.getElementById('fresh').addEventListener('click', renew);

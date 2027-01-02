@@ -1,8 +1,19 @@
 /* Accessories, seasons, daylight, the tabs, reading from the sofa, statistics. */
 /* Accessories */
 .tvbox .modes{display:none}
-.wearicon{width:100%;height:56px}
-#earned{position:fixed;z-index:24;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:var(--cream);color:var(--ink);border-radius:22px;padding:10px 20px 10px 14px;box-shadow:0 6px 0 var(--lip),0 14px 30px #0004;text-align:left;width:max-content;max-width:calc(100vw - 20px)}#earned[hidden]{display:none}#earned .wearicon{width:52px;height:46px;flex:none}#earned b{display:block;font:400 19px/1.1 var(--round)}
+/* What appears over a page: the messages at the foot, a new version, the list of what to show off and the card of someone who does (notes.js draws them,
+   the real elements lie on the drawing). The page around them is still touched and scrolled. Bare: plain buttons and a plain card. */
+.note{position:fixed;inset:0;pointer-events:none}.note[hidden],.note.under{visibility:hidden}#earned{z-index:24}#fresh{z-index:26}#dare{z-index:49}#brag{z-index:50}
+.note .winpage{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));translate:-50% 0;width:max-content;max-width:calc(100vw - 20px);pointer-events:auto}.tabbed .note .winpage{bottom:88px}
+.note .btn b,.note .btn span{display:block}.note .panel{display:grid;gap:10px;max-height:82vh;overflow:auto;width:min(560px,100vw - 20px);text-align:center}.note .panel::before{pointer-events:none}.note .feats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.note .feats button{display:grid;background:var(--tint);color:var(--ink);overflow-wrap:anywhere}
+.tvbox #fresh .winpage{left:24px;top:12px;bottom:auto;translate:none}
+#dare .winpage{top:calc(62px + env(safe-area-inset-top,0px));bottom:auto}
+.note.painted .winpage i[data-at]{position:absolute;pointer-events:auto}.note.painted button{pointer-events:auto}.note.painted .winpage :is(h2,strong,b,span):not(button *){position:absolute;width:2px;height:2px;margin:0;overflow:hidden;opacity:0;white-space:nowrap}
+.note.painted .scroller{position:absolute;overflow:hidden auto;scrollbar-width:none;overscroll-behavior:contain}
+/* The big screen's card of someone who shows off (brag.js): the dark behind is its own. */
+.bragcard{position:fixed;inset:0;z-index:60;display:grid;place-content:center;background:#1c123ab8;pointer-events:none;overflow:hidden;text-align:center}.bragcard.sidebyside{background:#1c123ae6}.bragcard:not(.painted,.bare){opacity:0}.bragcard.painted{animation:fadein .25s}.bragcard.bye{opacity:0;transition:opacity .35s}@keyframes fadein{from{opacity:0}}
+.bragcard .panel{max-width:90vw;display:grid;gap:.2em;color:var(--ink)}.bragcard .who{font:400 2.4em/1.1 var(--round)}.bragcard .feat{font:400 4em/1.1 var(--round);color:var(--hottext);overflow-wrap:anywhere}.bragcard ol{list-style:none;padding:0}.bragcard.painted .winpage :is(h2,p,.feat,ol){position:absolute;width:2px;height:2px;margin:0;overflow:hidden;opacity:0;white-space:nowrap}
+.tabbed main{padding-bottom:96px}
 /* Seasons */
 @media(prefers-reduced-motion:no-preference){.fall{animation:fall 13s linear infinite;animation-delay:calc(var(--i)*-1.7s)}.flutter{animation:flutter 17s ease-in-out infinite alternate;animation-delay:calc(var(--i)*-6s)}}
 @keyframes fall{0%{transform:translate(0,0)}25%{transform:translate(16px,155px)}50%{transform:translate(-10px,310px)}75%{transform:translate(14px,465px)}to{transform:translate(0,620px)}}
@@ -24,17 +35,7 @@ body[data-scene=day] :is(.dots,.crowd){color:var(--ink);text-shadow:0 0 4px var(
 /* Everyone together */
 .allin{gap:1.2em}
 /* Showing off */
-.bragcard{position:fixed;inset:0;z-index:60;display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;gap:0;background:#1c123ab8;animation:fadein .25s;pointer-events:none;overflow:hidden}.bragcard.bye{opacity:0;transition:opacity .35s}@keyframes fadein{from{opacity:0}}
-.bragcard .rays{position:absolute;left:50%;top:50%;width:170vmax;height:170vmax;translate:-50% -50%;background:repeating-conic-gradient(var(--c) 0 12deg,transparent 12deg 24deg);opacity:.3;-webkit-mask:radial-gradient(#000,transparent 62%);mask:radial-gradient(#000,transparent 62%)}
-.bragcard .cat{position:relative;width:min(34vw,54vh);z-index:1;margin-right:-1.5em}.bragcard .panel{position:relative;min-width:min(42vw,24em);max-width:52vw;text-align:center;padding:1.4em 2.4em;display:grid;gap:.2em;color:var(--ink)}.bragcard p{margin:0;font-size:1.35em}.bragcard .who{font:400 2.4em/1.1 var(--round)}.feat{font-size:min(6.4em,12vw);line-height:1.1;color:var(--hottext)}.feat.aword{font-size:min(3.8em,7vw);overflow-wrap:anywhere;text-transform:uppercase}.bragcard .dare{font-weight:800}
-.bragcard.sidebyside{--u:min(100vw/960,100vh/540);display:flex;flex-direction:column;background:#1c123ae6;color:#fff}.sidebyside h2{position:relative;margin:calc(18*var(--u)) 0 0;font:400 calc(40*var(--u))/1.1 var(--round);color:#ffe08a;text-shadow:none}.sidebyside .dare{position:relative;font-size:calc(21*var(--u));line-height:1.3;text-shadow:none}
-.sidebyside .tpod{position:relative;gap:calc(var(--gap)*var(--u));margin-bottom:calc(14*var(--u))}.sidebyside .tpod>div{width:calc(var(--w)*var(--u))}.bragcard.sidebyside .tpod .cat{width:calc(var(--cw)*var(--u));height:calc(var(--cw)*var(--u));margin:0 0 calc(-14*var(--u))}.sidebyside .tpod .sp{--h:calc(var(--hh)*var(--u))!important;justify-content:center;padding:0}.sidebyside .tpod .sp b{white-space:nowrap}
-@media(orientation:portrait){.bragcard.sidebyside{--u:min(100vw/540,100vh/700)}}
-#dare{position:fixed;left:12px;right:12px;top:calc(62px + env(safe-area-inset-top,0px));z-index:49;max-width:440px;margin:0 auto;box-sizing:border-box;padding:12px 16px 16px;border-radius:22px;background:#fff8ea;color:#3b2a6b;box-shadow:0 5px 0 #cdb48f,0 12px 28px #0007;display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px 12px;align-items:center;animation:darein .35s}#dare[hidden]{display:none}@keyframes darein{from{translate:0 -40px;opacity:0}}
-#dare>svg{width:64px;height:auto}#dare p{margin:0;display:grid;line-height:1.25;font-size:15px}#dare p b{font-size:17px}#dare strong{font:400 26px/1.1 var(--round);color:#c2255c;text-align:right;overflow-wrap:anywhere;max-width:42vw}#dare .btn{grid-column:1/-1;margin:0;font-size:22px!important;padding:9px 16px 13px!important;overflow-wrap:anywhere}
-#brag{position:fixed;left:10px;right:10px;bottom:10px;z-index:50;max-width:560px;margin:auto;max-height:82vh;overflow:auto}#brag[hidden]{display:none}.feats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.feats button{display:grid;gap:2px;padding:12px 8px;border-radius:16px;background:var(--tint);color:var(--ink);text-align:center;font-weight:700;line-height:1.2}.feats b{font:400 25px/1.1 var(--round);color:var(--hottext);overflow-wrap:anywhere}
 .allin .cat{width:min(15vw,11em)}.allin b{font-size:1.3em}.at-final .allin{font-size:1.1em}
-@media(max-width:760px){.bragcard{grid-template-columns:minmax(0,1fr);justify-items:center}.bragcard .cat{width:52vw;margin:0 0 -2em}.bragcard .panel{max-width:90vw}}
 /* Room for the shared ball of wool under the timer */
 .tv .crowd.allin .cat{width:min(14vw,8.5em)}.crowd.allin .cat{width:6em}
 /* ---------- Home, tabs and leaving ---------- */
@@ -45,7 +46,6 @@ body[data-scene=day] :is(.dots,.crowd){color:var(--ink);text-shadow:0 0 4px var(
 /* The tabs are drawn with the page (hall.js). Plain, and after a moment so that they are not seen in passing, only while no drawing is there. */
 #tabs:not(.inked){background:var(--cream);box-shadow:inset 0 3px 0 var(--rim);animation:winwait 0s .4s backwards}#tabs.inked button{opacity:0}
 #tabs button{flex:1;display:grid;justify-items:center;gap:1px;min-height:56px;padding:5px 2px 4px;font-size:14px;line-height:1.1;text-shadow:none;white-space:nowrap;border-radius:16px}#tabs .modeicon{width:27px;height:27px}#tabs [aria-current]{background:var(--ink);color:var(--cream)}
-.tabbed main{padding-bottom:96px}.tabbed #earned{bottom:88px}
 #ask{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:16px;background:#1c123a99}#ask[hidden]{display:none}#ask .panel{max-width:420px;gap:12px}#ask .row{justify-content:center}
 @media(max-width:760px){.together .more{gap:8px}.together .more .btn{font-size:15px;padding:7px 8px 9px}
   .modeicon{width:50px;height:50px}}

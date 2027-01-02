@@ -1,5 +1,5 @@
 // The windows that open over any page (leave?, what the shop offers, a prize), drawn by knit.js on a small see-through stage of their own. start.js and closet.js say what there is to show
-// and keep the real buttons; `layout` says where everything goes, in page units of the screen. The dark behind is the window's own, in the styles.
+// and keep the real buttons (notes.js adds the messages and the cards of the big screen); `layout` says where everything goes, in page units of the screen. The dark behind is the window's own, in the styles.
 //   m: { kind: 'leave', sad: the companion is there, cat, look, title, text, stay, go }
 //      { kind: 'offer', thing: { id, rx, cat, slot, n }, cat, look, worn: the look with it on, name, before, price, after, oops, buy, no }
 //      { kind: 'prize', thing, cat, look, worn, tier, bought, kick, name, tag, how, yes, no, open, since: when it was shown }
@@ -11,7 +11,8 @@ const Windows = (() => {
   // As few lines as the room asks, and as even as they can be.
   const even = (t, s, room, w) => { let out = wrap(t, s, room, w); for (let r = room - 8; out.length > 1 && r > 40; r -= 8) { const l = wrap(t, s, r, w); if (l.length > out.length) break; out = l; } return out; };
   const widest = (lines, s, w) => Math.max(0, ...lines.map(l => long(l, s, w)));
-  const files = m => m.kind === 'meaning' ? [...new Set(['felt', 'stitch', ...(m.board ? [...Knit.sheetsIn(Art.tray(m.board.size) + Art.tile(0, 0, 0) + Art.glyph('A', 0, 0)), ...[3, 4, 5, 6, 7].map(n => Art.cord(n)[0])] : [])])] : ['felt', 'stitch', 'button', ...Knit.sheetsIn(Art.cat(m.cat, 'love', 0, m.look)), ...(m.kind === 'leave' ? Knit.sheetsIn(Art.cat(m.cat, 'sad', 0, m.look)) : Stall.pictures([m.thing], m.cat, m.worn)), ...(m.thing?.rx ? ['rx', ...Knit.sheetsIn(Art.cat(m.cat, 'love', 0, Object.assign([...(m.look || [])], { 0: Emote.all.party.hat })))] : [])];
+  const added = {}; // the kinds of notes.js: { files(m), layout(m, W, H, at), build(S, m, at, { root, piece, button, hits }) }
+  const files = m => added[m.kind] ? added[m.kind].files(m) : m.kind === 'meaning' ? [...new Set(['felt', 'stitch', ...(m.board ? [...Knit.sheetsIn(Art.tray(m.board.size) + Art.tile(0, 0, 0) + Art.glyph('A', 0, 0)), ...[3, 4, 5, 6, 7].map(n => Art.cord(n)[0])] : [])])] : ['felt', 'stitch', 'button', ...Knit.sheetsIn(Art.cat(m.cat, 'love', 0, m.look)), ...(m.kind === 'leave' ? Knit.sheetsIn(Art.cat(m.cat, 'sad', 0, m.look)) : Stall.pictures([m.thing], m.cat, m.worn)), ...(m.thing?.rx ? ['rx', ...Knit.sheetsIn(Art.cat(m.cat, 'love', 0, Object.assign([...(m.look || [])], { 0: Emote.all.party.hat })))] : [])];
 
   /* ---------- The thing tried on or won, as the companion has it ---------- */
   // base: the width it is given; tall: how high a companion may be; over: a hat may stick out above, it is not counted. Gives its width and height, and draw(S, parent, x, top).
@@ -89,7 +90,7 @@ const Windows = (() => {
     if (!m.tv) spot(at, 'shut', x + w - 44, y - 20, 46, 46); if (mini) at.mini = { x: x + pad + (wide - mini) / 2, y: y + head, w: mini };
     if (turn) { const tx = x + pad + (wide - 92 - gap) / 2, ty = y + head + (mini && mini + 14); spot(at, 'before', tx, ty, 46, 44); spot(at, 'after', tx + 46 + gap, ty, 46, 44); } return at;
   }
-  const layout = (m, W, H) => ({ leave, offer, prize, meaning })[m.kind](m, W, H, { spots: {} });
+  const layout = (m, W, H) => (added[m.kind]?.layout || { leave, offer, prize, meaning }[m.kind])(m, W, H, { spots: {} });
 
   /* ---------- What is painted ---------- */
   // Letters with their dark edge, as on the page: the edge first, the colour over it.
@@ -100,8 +101,9 @@ const Windows = (() => {
     const button = (parent, name, text, kind, size, ox = 0, oy = 0) => { const r = at.spots[name], b = S.button({ box: parent, ui: S.root.ui }, { ...r, x: r.x - ox, y: r.y - oy, text, kind, size: fit(text, size, r.w - 24, kind === 'hot' ? undefined : 900), el: document.createElement('button') }); let el = null; hits.set(name, { takes(e) { if (el !== e) { el = e; b.takes(e); } }, off: b.off }); };
     // A pale strip that lets the words be read, as on the page.
     const pill = (name, x, y, w, h, paints, tag) => piece(root, name + '|' + tag, x, y, w, h, g => { P().shape(g, -w / 2, -h / 2, w, h, 16); g.fillStyle = `color-mix(in srgb, ${css('--halo')} 80%, transparent)`; g.fill(); paints(g); });
-    let reveal = null, list = null;
-    if (m.kind === 'meaning') list = meaningParts(S, m, at, { root, piece, button, hits });
+    let reveal = null, list = null, more = null;
+    if (added[m.kind]) { more = added[m.kind].build(S, m, at, { root, piece, button, hits }); list = more?.list; }
+    else if (m.kind === 'meaning') list = meaningParts(S, m, at, { root, piece, button, hits });
     else if (at.card) { const [x, y, w, h] = at.card; S.pic(root, S.piece(id('card', w, h), [-30, -30, w + 60, h + 90], g => P().plate(g, w, h)), x, y); }
     if (m.kind === 'leave') {
       const t = at.title, w = widest(t.lines, t.size) + 1.7 * t.size, h = t.h;
@@ -120,7 +122,7 @@ const Windows = (() => {
     }
     if (m.kind === 'prize') reveal = prizeParts(S, m, at, { root, id, piece, button });
     S.draw();
-    return { hits, reveal: () => reveal?.(), busy(v) { hits.get('yes')?.off(v); }, page(box) { list?.(box); for (const e of box.querySelectorAll('[data-at]')) { const r = at.spots[e.dataset.at] || at.inner?.[e.dataset.at]; if (!r) continue; Object.assign(e.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' }); const h = hits.get(e.dataset.at); h?.takes(e); if (e.disabled) h?.off(true); } } };
+    return { hits, show: more?.show, reveal: () => reveal?.(), busy(v) { hits.get('yes')?.off(v); }, page(box) { list?.(box); for (const e of box.querySelectorAll('[data-at]')) { const r = at.spots[e.dataset.at] || at.inner?.[e.dataset.at]; if (!r) continue; Object.assign(e.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' }); const h = hits.get(e.dataset.at); h?.takes(e); if (e.disabled) h?.off(true); } } };
   }
 
   const WOOLS = ['#ff8ba0', '#ffbd63', '#ffe37a', '#72d3a4', '#6cc6ee', '#b79cf5'], SIGNS = { before: 'M40 13L21 32L40 51', after: 'M24 13L43 32L24 51', shut: 'M17 17L47 47M47 17L17 47' };
@@ -186,6 +188,6 @@ const Windows = (() => {
     const holder = Object.assign(document.createElement('div'), { className: 'winstage' }); holder.style.cssText = `width:${W}px;height:${H}px`; if (had) holder.style.visibility = 'hidden'; box.prepend(holder); let S; try { S = await Knit.open(holder, { lost, own: true }); } catch (e) { holder.remove(); throw e; }
     if (!still()) { S.end(); holder.remove(); return null; } const me = { S, holder, at: layout(m, W, H), end() { S.end(); holder.remove(); } }; try { Object.assign(me, build(S, m, me.at)); } catch (e) { me.end(); throw e; } /* or each try would leave a stage open */ had?.end(); holder.style.visibility = ''; return me;
   }
-  return { open, layout };
+  return { open, layout, add(kinds, of) { for (const k of kinds) added[k] = of; } };
 })();
 window.Windows = Windows;

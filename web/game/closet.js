@@ -6,20 +6,25 @@ function feats() {
   return Brag.pick({ records: all, crown: Core.winsInARow(tables(), me.name, me.pid), days: Core.streak(days, today()), stars: Quest.total(), wear: things().filter(x => x.got).length });
 }
 const bragButton = () => party?.g?.big ? `<button class="btn line bragbtn" data-act="brag">${T('Show off on the TV')}</button>` : '';
-function openBrag() { const f = feats(); $('#brag').innerHTML = `<div class="bar"><h2 class="grow">${T('Show off on the TV')}</h2><button class="btn line" data-act="bragdone">${T('Done')}</button></div>${f.length ? `<div class="feats">${Brag.list(f)}</div>` : `<p>${T('Finish a round first, then you’ll have something to show off.')}</p>`}`; $('#brag').hidden = false; }
+// The list is drawn by notes.js over these buttons; it scrolls when it is longer than the screen.
+function openBrag() {
+  const f = feats(), title = T('Show off on the TV'), done = T('Done'), none = f.length ? '' : T('Finish a round first, then you’ll have something to show off.');
+  showNote($('#brag'), { kind: 'brag', title, done, none, feats: Brag.said(f) }, `<div class="winpage panel"><i data-at="card"></i><h2>${title}</h2><button class="btn line" data-act="bragdone" data-at="done">${done}</button><div class="scroller">${none ? `<p>${none}</p>` : `<div class="feats">${Brag.list(f)}</div>`}</div></div>`);
+}
 let bragAt = 0;
 function showOff(kind, answer) {
   const f = feats().find(x => x[0] === kind); if (!f || !party || !answer && Date.now() - bragAt < 3000) return;
-  bragAt = Date.now(); party.bg1 = [Date.now() % 1e8, ...f]; publishMine(); $('#brag').hidden = true; navigator.vibrate?.([20, 40, 20]); Sound.play('love', me.cat);
+  bragAt = Date.now(); party.bg1 = [Date.now() % 1e8, ...f]; publishMine(); shutNote($('#brag')); navigator.vibrate?.([20, 40, 20]); Sound.play('love', me.cat);
 }
 // Somebody shows off on the TV: the other phones may show the same thing of theirs, as long as it is up there.
 let dared = null;
 function dareMe(g) {
   const b = g?.boast, on = b && b.pid !== me.pid && !b.in.includes(me.pid) && g.seats.includes(me.pid) && !party?.h && ['lobby', 'results', 'final'].includes(g.phase), at = on ? g.seats.indexOf(b.pid) : -1, box = $('#dare');
-  if (at < 0) { box.hidden = true; if (!b) dared = null; return; }
+  if (at < 0) { shutNote(box); if (!b) dared = null; return; }
   if (dared === b.id) return; dared = b.id;
-  const mine = feats().find(x => x[0] === b.feat[0]), who = (party.peers || []).map(x => x.data?.p).find(p => p?.pid === b.pid); if (!mine) { box.hidden = true; return; }
-  box.innerHTML = Brag.dare(b, esc(clean(String(who?.name || '')) || T('Player')), Math.round(num(g.cats[at], 0, Art.cats.length - 1, 0)), lookOf(who?.look), mine); box.hidden = false; navigator.vibrate?.(30);
+  const mine = feats().find(x => x[0] === b.feat[0]), who = (party.peers || []).map(x => x.data?.p).find(p => p?.pid === b.pid); if (!mine) return shutNote(box);
+  const { m, html } = Brag.dare(b, clean(String(who?.name || '')) || T('Player'), Math.round(num(g.cats[at], 0, Art.cats.length - 1, 0)), lookOf(who?.look), mine);
+  showNote(box, m, html); navigator.vibrate?.(30);
 }
 
 /* ---------- The wardrobe ---------- */
@@ -66,7 +71,7 @@ function rxPut(id) {
   const [x, y] = Fx.mid($('.mirror')); Emote.fly(id, x, y, party?.g ? myCat() : me.cat, me.look, true); Sound.play(Emote.all[id].sound || id, me.cat);
 }
 function openCloset() {
-  const box = $('#closet'); $('#earned').hidden = true; if (!box.hidden) return; covered = $('.hall', app) ? { model: hallPage.model, then: hallPage.then } : null; box.hidden = false; document.body.classList.add('dressing'); paintTabs(); drawCloset();
+  const box = $('#closet'); shutNote($('#earned')); if (!box.hidden) return; covered = $('.hall', app) ? { model: hallPage.model, then: hallPage.then } : null; box.hidden = false; document.body.classList.add('dressing'); paintTabs(); drawCloset();
 }
 // Puts it away; the page that comes next takes the stage. closeCloset goes back to the one that was there.
 function shutCloset() { const box = $('#closet'); if (box.hidden) return; box.hidden = true; box.innerHTML = ''; document.body.classList.remove('dressing'); hallPage.model = covered?.model; hallPage.then = covered?.then; covered = null; }
@@ -84,22 +89,30 @@ function paidDay() {
   Local.set('daysSeen', [...seen, ...fresh].slice(-40));
   const box = $('#earned'), last = days[fresh.at(-1)], sum = fresh.reduce((s, d) => s + days[d].n, 0), day = fresh.at(-1).slice(0, 10);
   const name = fresh.length > 1 ? T('Your last daily puzzles') : day === Core.dayBefore(today()) ? T('Yesterday’s puzzle') : T('Puzzle of {0}', new Date(day + 'T12:00').toLocaleDateString(locale(), { day: 'numeric', month: 'long' }));
-  box.innerHTML = `${Art.button()}<span class="what"><b>+${plural(sum, 'button')}</b>${name}${fresh.length === 1 && last.of > 1 ? T(': {0} out of {1}', nth(last.place), last.of) : ''}</span>`;
-  box.dataset.act = 'spend'; box.classList.add('paid'); box.hidden = false; clearTimeout(box.timer); Sound.play('love', me.cat);
-  if (!Fx.still.matches) setTimeout(() => { const r = box.getBoundingClientRect(); if (r.width) Fx.burst(r.left + 40, r.top + r.height / 2, 14, ['#ffdf5e', '#fff6c4', '#ff8fc0'], ['star', 'pom'], .7); }, 350);
-  box.timer = setTimeout(() => { box.hidden = true; }, 10000); return true;
+  const title = '+' + plural(sum, 'button'), say = name + (fresh.length === 1 && last.of > 1 ? T(': {0} out of {1}', nth(last.place), last.of) : '');
+  earnedNote(box, { title, say, paid: true }, 'spend', () => {
+    Sound.play('love', me.cat); box.timer = setTimeout(() => shutNote(box), 10000);
+    if (!Fx.still.matches) setTimeout(() => { const r = $('button', box)?.getBoundingClientRect(); if (r?.width) Fx.burst(r.left + 40, r.top + r.height / 2, 14, ['#ffdf5e', '#fff6c4', '#ff8fc0'], ['star', 'pom'], .7); }, 350);
+  }); return true;
+}
+// The message at the foot of the page (notes.js draws it). Touching it does `act`.
+function earnedNote(box, m, act, ready) {
+  clearTimeout(box.timer); box.classList.toggle('paid', !!m.paid);
+  showNote(box, { kind: 'earned', ...m }, `<div class="winpage"><button class="btn line" data-act="${act}" data-at="go"><b>${m.title}</b> <span>${m.say}</span></button></div>`, ready);
 }
 // Says so when something new was earned. The first look at an older player's results counts as one piece of news.
 function earned() {
   if (Net.tv || (party?.h && !party.playing)) return;
   if (paidDay()) return;
   const got = things().filter(x => x.got), seen = Local.get('wearSeen', []), fresh = got.filter(x => !seen.includes(x.id)); if (!fresh.length) return;
-  Local.set('wearSeen', got.map(x => x.id)); const box = $('#earned'); box.dataset.act = 'closet'; box.classList.remove('paid');
+  Local.set('wearSeen', got.map(x => x.id)); const box = $('#earned');
   if (fresh.length < 4) return showPrizes(fresh); // more than that is an older player's results on a new device
   if (view === 'quest-end' && $('.soloboard')) { newWear = fresh.map(x => x.id); boardPage(rereading.of, true, rereading.mark); Sound.play('love', me.cat); return; } // after an adventure board there is a place for it in the page, under the buttons
-  box.innerHTML = `${fresh.slice(0, 3).map(x => `<span class="unlock">${Art.wearIcon(x.id)}${Art.lock(x.tier)}</span>`).join('')}<span class="what"><b>${fresh.length > 1 ? T('{0} new accessories!', fresh.length) : T('New: {0}!', T(fresh[0].name))}</b>${T('Touch to dress up')}</span>`;
-  box.hidden = false; Sound.play('tap', me.cat); clearTimeout(box.timer);
-  setTimeout(() => { if (box.hidden) return; Sound.play('love', me.cat); box.querySelectorAll('.unlock').forEach(u => { const r = u.getBoundingClientRect(); Fx.burst(r.left + r.width / 2, r.top + r.height / 2, 12, ['#ffdf5e', '#fff6c4', '#ff8fc0'], ['star', 'pom'], .7); }); }, Fx.still.matches ? 0 : 900); box.timer = setTimeout(() => { box.hidden = true; }, 8000);
+  const icons = fresh.slice(0, 3).map(x => ({ id: x.id, tier: x.tier }));
+  earnedNote(box, { title: T('{0} new accessories!', fresh.length), say: T('Touch to dress up'), icons }, 'closet', () => {
+    Sound.play('tap', me.cat); box.timer = setTimeout(() => shutNote(box), 8000);
+    setTimeout(() => { if (box.hidden) return; Sound.play('love', me.cat); const at = box.classList.contains('painted') && pane.d?.at.icons; for (const a of at || []) Fx.burst(a.x, a.y, 12, ['#ffdf5e', '#fff6c4', '#ff8fc0'], ['star', 'pom'], .7); }, Fx.still.matches ? 0 : 900);
+  });
 }
 
 // The great moment: a padlock fills the screen, opens, and the companion wears what it hid.
