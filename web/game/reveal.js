@@ -36,8 +36,12 @@ function endShow() {
   if (s.draw) queueMicrotask(() => { if ($('.hall', app)) { leaveStage(); front = s.draw; } else (drapes?.shut || Promise.resolve()).then(() => s.draw.close()); });
 }
 // Parts of the game that only some screens need, each fetched once.
-const parts = {};
-const part = f => parts[f] ||= new Promise((ok, no) => { document.head.append(Object.assign(document.createElement('script'), { src: f, onload: ok, onerror() { this.remove(); delete parts[f]; no(Error(f)); } })); });
+const parts = {}, kept = {};
+// A page fetches them all as soon as it is open, without running them: after an update of the server, it would otherwise get parts of the new
+// version that don't fit those it already runs. That showed the bare page of a round on the TV (2027-01-02).
+const keepParts = () => Promise.all((window.TANGLE_SERVER?.parts || []).map(async f => { for (let i = 0; i < 3 && !kept[f]; i++) try { const r = await fetch(f); if (!r.ok) throw Error(f); kept[f] = URL.createObjectURL(new Blob([await r.text(), '\n//# sourceURL=' + f], { type: 'text/javascript' })); } catch { await new Promise(ok => setTimeout(ok, 500)); } }));
+if (document.readyState === 'complete') keepParts(); else addEventListener('load', keepParts);
+const part = f => parts[f] ||= new Promise((ok, no) => { document.head.append(Object.assign(document.createElement('script'), { src: kept[f] || f, onload: ok, onerror() { this.remove(); delete parts[f]; no(Error(f)); } })); });
 const drawing = (f = 'count.js') => part('knit.js').then(() => /count|podium/.test(f) && part('troupe.js')).then(() => part(f)); // troupe.js: the reactions
 const warmUp = () => { drawing().then(() => Count.warm()).catch(() => {}); drawing('podium.js').then(() => Podium.warm()).catch(() => {}); };
 // While a round is played, the big screen rehearses the count that comes after it (see count.js): the same players, and words made of this board's letters.

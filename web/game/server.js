@@ -26,13 +26,15 @@ const files = {}, marks = {};
 const hash = b => crypto.createHash('sha256').update(b).digest('hex').slice(0, 16);
 // The version of the game. Every page tells it, so that a party notices a phone that still runs an older one.
 const v = hash(Object.keys(types).filter(f => /\.(js|css)$|^index/.test(f)).sort().map(f => hash(read(f))).join()).slice(0, 8);
+// The parts that a page only runs when a screen needs them (see `part` in reveal.js): the scripts that index.html does not name.
+const parts = Object.keys(types).filter(f => f.endsWith('.js') && !joined.parts.includes(f) && !joined.files['index.html'].includes(`src="${f}"`) && !['pwa.js', 'sw.js', 'pieces.js', 'pixi.min.js'].includes(f));
 // What makes the game an app that can be installed. Browsers only allow it over https (or on the same computer).
 const head = `<link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="icon-apple.png"><link rel="icon" type="image/png" href="icon-192.png"><meta name="theme-color" content="#8fd3b6"><meta name="apple-mobile-web-app-title" content="Tangle"><script src="pwa.js" defer></script>`;
 // The TV app shows this page on the TV and drives it with its remote.
-let tvPage = joined.files['index.html'].replace('<!--server-->', () => `<link rel="icon" type="image/png" href="icon-192.png"><script>window.TANGLE_SERVER=${JSON.stringify({ url, v, tv: true, site: true, ...keeps })}</script>`).replace('width=device-width,initial-scale=1', 'width=1280');
+let tvPage = joined.files['index.html'].replace('<!--server-->', () => `<link rel="icon" type="image/png" href="icon-192.png"><script>window.TANGLE_SERVER=${JSON.stringify({ url, v, tv: true, site: true, parts, ...keeps })}</script>`).replace('width=device-width,initial-scale=1', 'width=1280');
 for (const f of Object.keys(types).filter(f => f !== 'tv')) {
   let body = read(f);
-  if (f === 'index.html') body = Buffer.from(String(body).replace('<!--server-->', () => `<script>window.TANGLE_SERVER=${JSON.stringify({ url, v, ...keeps })}</script>${head}`));
+  if (f === 'index.html') body = Buffer.from(String(body).replace('<!--server-->', () => `<script>window.TANGLE_SERVER=${JSON.stringify({ url, v, parts, ...keeps })}</script>${head}`));
   if (f === 'index.html') files.tv = zlib.gzipSync(tvPage = Buffer.from(tvPage), { level: 9 }), marks.tv = hash(tvPage);
   files[f] = types[f] === 'application/json' ? null : /^text/.test(types[f]) ? zlib.gzipSync(body, { level: 9 }) : body; marks[f] = hash(body); // meanings are packed when first asked for
 }
