@@ -10,7 +10,7 @@ async function host(saved, placed) {
   if (!placed) await window.Remote?.place(saved ? 'resume' : 'host');
   if (view !== 'host') return;
   await Net.refresh();
-  if (Net.offline()) { view = 'lost'; app.innerHTML = `<div class="stack center"><h1>${T('The TV isn’t on a network')}</h1><p>${T('Connect the TV to your Wi-Fi in its settings, then try again.')}</p><button class="btn hot" data-act="host">${T('Try again')}</button></div>`; return; }
+  if (Net.offline()) { view = 'lost'; return stuckPage(T('The TV isn’t on a network'), T('Connect the TV to your Wi-Fi in its settings, then try again.'), ['data-act="host"', T('Try again')]); }
   if (!await connect({ code: saved?.code || newCode(), h, playing: !!saved?.playing, words: {}, peers: [], ref: saved?.ref || Fight.fresh() })) return;
   touched = Date.now(); stayAwake();
   if (party.playing) publishMine();

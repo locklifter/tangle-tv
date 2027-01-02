@@ -109,11 +109,12 @@ const Family = ({ app, byValue, tables, today, crowns }) => {
   const household = d => d.players.filter(p => key(p.name)).sort((a, b) => (b.at || 0) - (a.at || 0));
   // Before today's puzzle: who has played it. The scores stay secret until this player has played too.
   async function waiting(say) {
-    let d = null; const at = () => app.querySelector('.daywho');
-    try { d = await load(); } catch {} if (!d || !at()) return;
+    let d = null;
+    try { d = await load(); } catch {} if (!d) return;
     const mine = Local.get('me', {}), me = key(mine.name), played = new Set(d.daily.map(p => key(p.name))), named = household(d).filter(p => key(p.name) !== me);
-    const others = [...named.filter(p => played.has(key(p.name))), ...named.filter(p => !played.has(key(p.name)))].slice(0, 7), n = others.length + 1; say(n < 2); if (n < 2) return;
-    at().innerHTML = `<ul style="--n:${n > 4 ? Math.ceil(n / 2) : n}">${others.map(p => { const on = played.has(key(p.name)); return `<li class="${on ? 'ok' : 'wait'} ${n > 6 && String(p.name).length > 9 ? 'long' : ''}"><span>${face(p, on ? 'happy' : 'idle')}${on ? tick : ''}</span><b>${safe(p.name)}</b><small>${on ? T('has played') : T('not yet')}</small></li>`; }).join('')}<li><span>${face(mine)}</span><b>${T('You')}</b><small>${T('your turn')}</small></li></ul>`; at().hidden = false;
+    const others = [...named.filter(p => played.has(key(p.name))), ...named.filter(p => !played.has(key(p.name)))].slice(0, 7), n = others.length + 1; if (n < 2) return say(true, null);
+    const face = (p, mood, on, name, said) => ({ cat: Math.min(Art.cats.length - 1, Math.max(0, p.cat | 0)), look: (p.look || []).map(x => x | 0), mood, on, name, say: said });
+    say(false, { n: n > 4 ? Math.ceil(n / 2) : n, list: [...others.map(p => { const on = played.has(key(p.name)); return face(p, on ? 'happy' : 'idle', on, String(p.name), on ? T('has played') : T('not yet')); }), face(mine, 'happy', null, T('You'), T('your turn'))] });
   }
   return { show, waiting, today: todayOf };
 };

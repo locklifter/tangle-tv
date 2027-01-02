@@ -3,6 +3,16 @@
 const savedLine = () => !Store.saves ? null : { text: Store.state === 'saved' ? T('Saved on your home server too.') : T('Waiting for the home server. Nothing is lost: it will be sent later.'), link: T('Find my results') };
 // A page of one card, drawn by ledger.js like the statistics. page: what stays in writing, with the real buttons.
 const cardPage = (title, cards, page) => hallPage(() => { app.innerHTML = `<div class="hall porch find drawnlong"><div class="scroller"><div>${title ? `<h1>${title}</h1>` : ''}${page}</div></div></div>`; paintTabs(); }, () => ({ kind: 'find', tv: Net.tv, title, faces: [], tabs: [], cards }));
+// A page that says the game can't go on: one card with a sad companion. The network may be what is gone, so it is plain buttons at once (`bare`), drawn as soon as the
+// drawing files are there, and stays as it is if they never come. go and find: [attributes, words] of its buttons, the second one quieter.
+function stuckPage(title, text, go, find) {
+  const button = ([attr, label], at, kind) => `<button class="btn ${kind}" data-at="${at}" ${attr}>${label}</button>`;
+  const model = () => ({ kind: 'find', tv: Net.tv, title: '', faces: [], tabs: [], cards: [{ type: 'none', pic: { cat: me.cat, look: me.look, mood: 'sad' }, title, text, go: { text: go[1], at: 'go' }, find: find && { text: find[1], at: 'find' } }] });
+  app.innerHTML = `<div class="hall porch find stuck bare getting${Net.tv ? '' : ' drawnlong'}"><div class="scroller"><div><h1>${title}</h1><p>${text}</p>${button(go, 'go', 'hot')}${find ? button(find, 'find', 'line') : ''}</div></div></div>`; paintTabs();
+  $('#holding')?.remove(); hallPage.model = model; hallPage.then = null; const box = $('.hall', app); // nothing of the page before may wait on top of it
+  if (!$('#closet').hidden) { covered = { model }; return; }
+  drawHall(model()).then(ok => ok && box.classList.remove('bare', 'getting'), e => console.warn('hall', e));
+}
 const gathering = () => cardPage('', [{ type: 'none', pic: { cat: 17, mood: 'happy' }, title: T('Gathering everyone’s results…') }], `<p>${T('Gathering everyone’s results…')}</p>`);
 async function findMe() {
   view = 'find'; scene('day', 'lobby'); const say = T('Choose your name to bring your results and crowns to this device.'), back = T('Back');

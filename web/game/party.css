@@ -21,7 +21,6 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th{t
   .two,.play{grid-template-columns:minmax(0,1fr)}
   .logo{max-width:340px}
   .row .btn{flex:1 1 auto}.btn.huge{font-size:20px;min-height:56px}
-  .catpick{grid-template-columns:repeat(6,minmax(0,1fr))}.catpick .cat{max-width:64px;margin:auto}
   .play{gap:12px;align-items:start}.buddy{width:76px}.score{font-size:44px}.say{height:56px;margin:2px 0 6px}.chip b{font-size:24px}
   .found .words{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;order:-1}.found .words li{flex:none}
   .couch{flex-wrap:wrap}.seat{flex-basis:21%}.seat .cat{width:5em}.cushion{top:4.700em}.stage{grid-template-columns:minmax(0,1fr);gap:1em}.stage .board{width:84vw}
@@ -71,12 +70,9 @@ nav .langs{border:2px solid currentColor;border-radius:12px;padding:4px 9px;marg
 /* The end of a round for one player */
 .stars{display:flex;gap:4px;font-size:22px;margin:2px 0 4px;filter:drop-shadow(0 2px 0 #3a2a5566)}
 .version{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-weight:800;min-height:44px}.version .btn{font-size:16px;min-height:40px;padding:6px 16px 9px}
-/* Sixteen companions to choose from: smaller tiles where the screen is small, so that the button below stays in sight */
-@media (max-width:640px){.catpick .cat{max-width:54px}.catpick button{padding:6px 1px 3px;border-radius:13px}}
-@media (min-width:641px) and (max-height:760px){.catpick button{padding:4px 4px 1px}.panel.stack:has(.catpick){gap:12px}}
 .install{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-weight:800}.install .btn{font-size:16px;min-height:44px;padding:6px 16px 9px}
 /* A party on the big screen, read from the couch */
-.hosting:not([data-stage=day]) header :is([data-go],.langs){visibility:hidden}.hosting:not([data-stage=day]) header .icon{opacity:.55}.hosting header .icon:is(:hover,:focus){opacity:1}
+.hosting:not([data-stage=day]) header :is([data-go],.langs){visibility:hidden}.hosting:not([data-stage=day]) header .icon{--dim:.55;opacity:var(--dim)}.hosting header .icon.icon:is(:hover,:focus){--dim:1}
 .at-results .stack>p:first-child{font:400 1.500em/1.1 var(--round)}
 .tv .seat b{font-size:1.150em}
 @keyframes cheering{0%{transform:scale(.2) rotate(-9deg);opacity:0}12%{transform:scale(1.120) rotate(-3deg);opacity:1}18%,78%{transform:scale(1) rotate(-3deg);opacity:1}to{transform:translateY(-60px) rotate(-3deg);opacity:0}}
@@ -104,5 +100,4 @@ body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opa
 .gap{flex:0 0 1.600em}.side0 b{background:#a86400;color:#fff}.side1 b{background:#3f49b8;color:#fff}
 .sides{display:flex;gap:2em;justify-content:center;align-items:flex-end;width:100%;margin-top:3em}
 @media(max-width:760px){.sides{gap:.6em}}
-
 /* Volume */

@@ -254,7 +254,7 @@ const Count = (() => {
       stop(pid, total, under, place, h) { const s = who(pid); s.set(h); s.say(total, true); if (staged) { s.out = true; tint(s, 0xb9b2b9); S.to(s.ray, { alpha: .12 }, 500); const t = rank.get(place), o = t && S.pic(s.lift, t, s.plan.w / 2 - .1 * s.plan.em, 2.65 * s.plan.em); if (o && !quick) { o.scale.set(2); S.to(o, { scale: 1 }, 420, { ease: 'bounce' }); } } else s.words(under); for (const c of s.cats) { c.feel('sad', 1800); c.sink(); } },
       shock(ms) { for (const s of spools.values()) for (const c of s.cats) { c.feel('shock', ms); c.jolt(); } }, drum() { if (!quick) S.run(4600, v => { const i = Math.floor(v * 60); crowd.x = (i % 2 ? 1 : -1) * (.5 + i / 18); crowd.y = (i % 4 < 2 ? 1 : -1) * i / 40; }, { ease: 'line', done: () => { crowd.x = crowd.y = 0; } }); },
       goto(p, own) { run?.to(p, own, 1); }, button() { for (const [s, b] of Object.entries(buttons)) b.box.visible = s === at; const e = !apart && app.querySelector('.reveal [data-act=skip]'), r = here.row; if (e) Object.assign(e.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' }); if (e && buttons[at] && buttons[at].on !== e) { buttons[at].on = e; buttons[at].takes(e); } S.draw(); },
-      show() { document.body.classList.add('drawn'); holder.className = ''; },
+      show() { document.body.classList.add('drawn'); holder.className = ''; S.draw(); },
       give() { me.undo?.forEach(f => f()); leave(); return S; }, // the next drawing goes on with its stage
       close() { me.undo?.forEach(f => f()); drop(); if (!aside && !document.querySelector('#stage')) document.body.classList.remove('drawn'); },
     });

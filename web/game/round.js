@@ -24,9 +24,8 @@ const inkMark = () => JSON.stringify([innerWidth, innerHeight, document.body.dat
 async function draw(fresh, tries = 0) {
   const box = $('.play'), mine = ++pens, r = round, as = inkMark(), still = () => mine === pens && round === r && view === 'round' && box.isConnected, old = pen;
   const ready = (async () => {
-    await null; let d = null; const icons = { rotate: 'turn', finish: 'flag' }, el = s => document.querySelector('header ' + s), seen = e => e?.offsetWidth;
-    const m = { letters: [...r.letters], size: r.size, gold: r.gold, cat: myCat(), look: me.look, fight: r.special === 'fight', faces: r.special === 'fight' && party?.g?.cats || [], aim: !!(r.quest || r.co), rule: r.special && r.special !== 'fight' ? T(specials[r.special].short) : '', tools: [...box.querySelectorAll(':scope>button')].map(b => ({ el: b, text: b.textContent, icon: Art.icon(icons[b.dataset.act]), flip: b.dataset.act === 'finish' })),
-      corner: ['.brand', '#lang', '#sound'].map(el).filter(seen).map(e => ({ el: e, x: e.getBoundingClientRect().left, text: e.id === 'lang' ? e.textContent : '', icon: e.querySelector('svg')?.outerHTML })) };
+    await null; let d = null; const icons = { rotate: 'turn', finish: 'flag' };
+    const m = { letters: [...r.letters], size: r.size, gold: r.gold, cat: myCat(), look: me.look, fight: r.special === 'fight', faces: r.special === 'fight' && party?.g?.cats || [], aim: !!(r.quest || r.co), rule: r.special && r.special !== 'fight' ? T(specials[r.special].short) : '', tools: [...box.querySelectorAll(':scope>button')].map(b => ({ el: b, text: b.textContent, icon: Art.icon(icons[b.dataset.act]), flip: b.dataset.act === 'finish' })) };
     const open = () => Play.open(m, { still, lost: () => { if (pen === d) { dropPen(); if (still() && tries < 3) draw(false, tries + 1); } } });
     try { await drawing('play.js'); d = still() ? await open() : null; } catch (e) { console.warn('play', e); if (still() && tries < 3) { await new Promise(ok => setTimeout(ok, 400)); return draw(fresh, tries + 1); } }
     if (!d || !still()) return d?.close(); await (drapes?.shut || 0); if (!still()) return d.close();
@@ -36,7 +35,7 @@ async function draw(fresh, tries = 0) {
   if (fresh || !old) holdScreen(ready);
 }
 // Fetched on the page before, so that the round opens at once.
-const readyRound = () => { const has = icon => ({ icon: Art.icon(icon) }); drawing('play.js').then(() => Play.ready({ cat: myCat(), look: me.look, size: 4, tools: [has('turn'), has('flag')], corner: [...document.querySelectorAll('header svg')].map(e => ({ icon: e.outerHTML })) })).catch(() => {}); };
+const readyRound = () => { const has = icon => ({ icon: Art.icon(icon) }); drawing('play.js').then(() => Play.ready({ cat: myCat(), look: me.look, size: 4, tools: [has('turn'), has('flag')] })).catch(() => {}); };
 const dropPen = () => { const d = pen; pen = null; d?.close(); };
 // The page's own copies go where the drawing has them.
 function placePage() {

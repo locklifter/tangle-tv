@@ -89,8 +89,6 @@ function paidDay() {
   if (!Fx.still.matches) setTimeout(() => { const r = box.getBoundingClientRect(); if (r.width) Fx.burst(r.left + 40, r.top + r.height / 2, 14, ['#ffdf5e', '#fff6c4', '#ff8fc0'], ['star', 'pom'], .7); }, 350);
   box.timer = setTimeout(() => { box.hidden = true; }, 10000); return true;
 }
-// What the household's places will bring tomorrow.
-const dayPrize = alone => Store.saves ? `<div class="panel dayprize"><h3>${T('To win, given tomorrow')}</h3><ol>${(alone ? [Shop.daily.alone] : Shop.daily.places).map((n, i) => `<li class="p${i + 1}">${alone ? '' : `<em>${nth(i + 1)}</em>`}${Art.button()}<b>${n}</b></li>`).join('')}</ol>${alone ? '' : `<p>${T('And {0} for everyone else', plural(Shop.daily.rest, 'button'))}</p>`}</div>` : '';
 // Says so when something new was earned. The first look at an older player's results counts as one piece of news.
 function earned() {
   if (Net.tv || (party?.h && !party.playing)) return;

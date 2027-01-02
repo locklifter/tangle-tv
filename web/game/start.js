@@ -34,9 +34,11 @@ $('#sound').innerHTML = Art.icon('gear'); $('.brand').innerHTML = Art.icon('back
 function paintTabs() {
   document.body.classList.toggle('athome', view === 'home');
   const busy = busyNow(), on = !Net.tv && !busy && !party && !['lost', 'join', 'find', 'finale'].includes(view), worn = !$('#closet').hidden, key = [on, busy, view, worn, lang, Store.saves, shopDot].join(); if (key === tabsKey) return; tabsKey = key;
-  document.body.classList.toggle('busy', busy); document.body.classList.toggle('tabbed', on); $('#tabs').hidden = !on; if (!on) return;
-  const tab = (attr, icon, name, here) => `<button ${attr} ${here ? 'aria-current="page"' : ''}>${icon.startsWith('<') ? icon : Art.icon(icon)}<span>${name}</span></button>`;
-  $('#tabs').innerHTML = tab('data-go="home"', 'play', T('Play'), !worn && !['stats', 'family', 'shop'].includes(view)) + tab('data-act="closet"', 'hat', T('Wardrobe'), worn) + tab(`data-go="shop" ${shopDot ? `class="dot" aria-label="${T('Shop')}, ${T('something you can buy')}"` : ''}`, stall, T('Shop'), !worn && view === 'shop') + (Store.saves ? tab('data-act="family"', 'house', T('House'), !worn && view === 'family') : '') + tab('data-go="stats"', 'bars', T('Stats'), !worn && view === 'stats');
+  document.body.classList.toggle('busy', busy); document.body.classList.toggle('tabbed', on); $('#tabs').hidden = !on; if (!on) { window.tabsNow = null; return window.Hall?.tabs(); }
+  // What the tabs show, for the drawing of them (hall.js); under it, the real buttons.
+  const tab = (attr, icon, label, chosen, dot = false) => ({ attr, icon: icon.startsWith('<') ? icon : Art.icon(icon), label, chosen, dot });
+  window.tabsNow = [tab('data-go="home"', 'play', T('Play'), !worn && !['stats', 'family', 'shop'].includes(view)), tab('data-act="closet"', 'hat', T('Wardrobe'), worn), tab('data-go="shop"', stall, T('Shop'), !worn && view === 'shop', !!shopDot), ...(Store.saves ? [tab('data-act="family"', 'house', T('House'), !worn && view === 'family')] : []), tab('data-go="stats"', 'bars', T('Stats'), !worn && view === 'stats')];
+  $('#tabs').innerHTML = window.tabsNow.map(t => `<button ${t.attr} ${t.chosen ? 'aria-current="page"' : ''} ${t.dot ? `class="dot" aria-label="${T('Shop')}, ${T('something you can buy')}"` : ''}>${t.icon}<span>${t.label}</span></button>`).join(''); window.Hall?.tabs();
 }
 function go(name, sure) {
   if (!sure && !Net.tv && busyNow()) return ask(() => go(name, true));
@@ -126,7 +128,7 @@ function choose(key, v) {
     sendHost(); return hostRoom();
   }
   opts[key] = +v; Local.set('opts', opts);
-  app.querySelectorAll(`[data-seg=${key}] button`).forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
+  app.querySelectorAll(`[data-seg=${key}] button`).forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)); porchAgain();
 }
 addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) { const c = e.target.closest('.home .cat, .bigcat .cat, .buddy .cat'); if (c) { const m = ['love', 'laugh', 'shock'][Math.floor(Math.random() * 3)]; mood(c, m); Sound.play(m, me.cat); } return; }

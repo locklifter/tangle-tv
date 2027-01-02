@@ -60,10 +60,10 @@ setInterval(() => { stayAwake(); rests(); if (party?.room && !document.hidden &&
 function leaveParty() { endShow(); Brag.reset(); $('#brag').hidden = $('#dare').hidden = true; if (party) { party.room?.leave(); party = null; round = null; forget(); Local.del('joined'); } }
 // A round of a party is kept, for whoever leaves it and comes back before it ends.
 const forget = () => { if (Local.get('live', null)?.kind !== 'party') Local.del('live'); };
-function lost() { endShow(); party = null; round = null; view = 'lost'; scene('day', 'lobby'); app.innerHTML = `<div class="stack center"><h1>${T('Connection lost')}</h1><p>${T('Open the party again to carry on. Your score is kept on the party screen.')}</p><button class="btn hot" data-go="home">${T('Back to start')}</button></div>`; }
+function lost() { endShow(); party = null; round = null; view = 'lost'; scene('day', 'lobby'); stuckPage(T('Connection lost'), T('Open the party again to carry on. Your score is kept on the party screen.'), ['data-go="home"', T('Back to start')]); }
 function noRoom() {
   party = null; view = 'lost'; scene('day', 'lobby');
-  app.innerHTML = `<div class="stack center" style="max-width:600px;margin:auto"><h1>${T('This device can’t join')}</h1><p>${Net.needsAccount ? T('Party screens connect only for people signed in to Claude who have been invited to this page. Sign in and reload.') : T('The game server did not answer. Check that this device is on the same Wi-Fi.')}</p><div class="row"><button class="btn hot" data-act="solo">${T('Play solo')}</button><button class="btn line" data-go="home">${T('Back to start')}</button></div></div>`;
+  stuckPage(T('This device can’t join'), Net.needsAccount ? T('Party screens connect only for people signed in to Claude who have been invited to this page. Sign in and reload.') : T('The game server did not answer. Check that this device is on the same Wi-Fi.'), ['data-act="solo"', T('Play solo')], ['data-go="home"', T('Back to start')]);
 }
 // A page that only says something, and the one that looks for a party by its code. When nobody answers for a while it says so, and goes on looking.
 function sayPage(cls, m, button, attr = '') {

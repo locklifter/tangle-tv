@@ -1,9 +1,9 @@
 // A round on this device, drawn by knit.js from what round.js says: nothing is read from the page. Everything has its place from `layout`, in page
 // units. The page only holds what a drawing cannot be: real buttons for fingers, keys and screen readers, and the words in writing (round.js).
-//   Play.open(m, { lost, still })   m: { letters, size, gold, cat, look, fight, aim, rule, tools: [{ el, text, icon, flip }], corner: the same }
+//   Play.open(m, { lost, still })   m: { letters, size, gold, cat, look, fight, aim, rule, tools: [{ el, text, icon, flip }] }
 const Play = (() => {
   const P = () => Knit.paint, calm = Fx.still, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  const files = m => [...new Set(['felt', 'ball-pink', 'ball-gold', 'ball-coral', ...P().sceneryFiles(), ...Knit.sheetsIn(Art.cat(m.cat, 'idle', 0, m.look) + Art.tray(m.size) + Art.tile(0, 0, 0) + Art.glyph('A', 0, 0) + Art.head(m.cat, 'shock') + [...new Set(m.faces || [])].map(c => Art.cat(c)).join('') + [...m.tools, ...m.corner].map(b => b.icon || '').join('') + (m.fight ? [...Fight.tricks, ...Fight.helps].map(Art.power).join('') + Art.power('shield') + Art.onCell('bow', 0, 0, 1) + Art.onCell('fog', 0, 0, 1) : '')), ...[3, 4, 5, 6, 7].map(n => Art.cord(n)[0])])];
+  const files = m => [...new Set(['felt', 'ball-pink', 'ball-gold', 'ball-coral', ...P().sceneryFiles(), ...Knit.sheetsIn(Art.cat(m.cat, 'idle', 0, m.look) + Art.tray(m.size) + Art.tile(0, 0, 0) + Art.glyph('A', 0, 0) + Art.head(m.cat, 'shock') + [...new Set(m.faces || [])].map(c => Art.cat(c)).join('') + m.tools.map(b => b.icon || '').join('') + (m.fight ? [...Fight.tricks, ...Fight.helps].map(Art.power).join('') + Art.power('shield') + Art.onCell('bow', 0, 0, 1) + Art.onCell('fog', 0, 0, 1) : '')), ...[3, 4, 5, 6, 7].map(n => Art.cord(n)[0])])];
 
   /* ---------- Where everything goes ---------- */
   // top: where the corner buttons end. low: what the phone keeps for itself at the bottom. k: how big things are, 1 on an ordinary phone.
@@ -90,7 +90,6 @@ const Play = (() => {
 
     /* ---------- Buttons ---------- */
     const icon = b => b.icon && P().read(b.icon).firstElementChild.innerHTML, tools = m.tools.map((b, i) => { const r = at.tools[i]; return S.button({ box: desk, ui: null }, { ...r, text: b.text, icon: icon(b), flip: b.flip, kind: 'tool', size: Math.min(16.5 * k, 16.5 * k * (r.w - 66 * k) / P().measure(b.text, body(16.5 * k))), el: b.el }); });
-    const corner = m.corner.map(b => S.button({ box: desk, ui: null }, { x: b.x, y: up + 6, w: 42, h: 42, text: b.text || '', icon: icon(b), kind: 'label', size: 14, el: b.el }));
 
     /* ---------- The goal of a quest or of a team, and what is special in this round ---------- */
     const aim = (() => { let o = null, was = ''; const a = at.aim, pad = 14 * k; return { set({ text, n, of, stars = null }, hop) {
@@ -145,7 +144,7 @@ const Play = (() => {
 
     /* ---------- What the round asks for ---------- */
     const u = () => board.u, tipOf = tip => tip && [board.box.x + tip[0] * u(), board.box.y + tip[1] * u()], me = {
-      S, at, parts: { bar: fight.box, say: say.box, score: score.box, clock: dial.box }, took: 0, late: () => S.painted() - painted, clock: dial.set, tick: () => pulse(dial.box, 1.14), swell: () => pulse(dial.box, 1.35, 500), score: score.set, say, words, aim, fight, float, corner, middle, get sheets() { return board.sheets; }, spot: c => board.middle(c),
+      S, at, parts: { bar: fight.box, say: say.box, score: score.box, clock: dial.box }, took: 0, late: () => S.painted() - painted, clock: dial.set, tick: () => pulse(dial.box, 1.14), swell: () => pulse(dial.box, 1.35, 500), score: score.set, say, words, aim, fight, float, middle, get sheets() { return board.sheets; }, spot: c => board.middle(c),
       follow(path, tip) { board.trace(path, tipOf(tip)); const i = path.at(-1); if (i === undefined) return cat.gaze(0, 0); const [x, y] = tipOf(tip) || board.middle(i), a = x - at.cat.x, b = y - at.cat.y + at.cat.w * .7, r = Math.hypot(a, b) || 1; cat.gaze(a / r, b / r); },
       // A word is let go. to: the word on the line, when it was good.
       release(path, how, to) { board.leave(path, how); const goal = how === true && words.where(to); if (!goal || still0()) return; const n = path.length; path.forEach((c, i) => { const o = board.copy(c, front), [x, y] = board.middle(c), a = goal[0] + (i - (n - 1) / 2) * Math.min(goal[2] / n, 14), b = goal[1], top = Math.min(.9, Math.abs(b - y) / H + .25) * u(); o.visible = false; run(430, alive(o, v => { o.visible = true; o.x = x + (a - x) * v; o.y = y + (b - y) * v * v - Math.sin(v * Math.PI) * top; o.scale.set(1 - .8 * v); o.rotation = Math.sin(v * Math.PI) * (i % 2 ? .3 : -.3); o.alpha = v > .85 ? (1 - v) / .15 : 1; }), { ease: 'line', wait: 60 + i * 30, done: () => { if (!o.destroyed) o.destroy({ children: true }); } }); }); },
@@ -158,8 +157,8 @@ const Play = (() => {
       shiver() { garland.shiver(); },
       used(cells) { board.used(cells); }, glow(on) { board.glow(on); }, deal() { board.deal(); },
       turn(letters, gold, from) { const was = board; board = S.board(root, at.board.x, at.board.y, at.board.w, { n: m.size, letters, gold: gold ?? -1, loose: true }); root.addChildAt(board.box, root.getChildIndex(was.box)); was.box.destroy({ children: true }); if (from) board.swing(from); S.draw(); },
-      show() { document.body.classList.add('drawn', 'inked'); holder.className = ''; me.took = Math.round(performance.now() - t0); S.warm(() => { const works = []; for (let n = 4; n < 9; n++) fireworks(n, 0, 0, .6, 0, false, (...a) => works.push([a[5], a[6]])); S.ready({ works }); S.ready({ kinds: ['star'], colors: ['#ffdf5e', '#fff6c4'] }); }); },
-      close() { document.body.classList.remove('inked'); shut(); if (!document.querySelector('#stage')) document.body.classList.remove('drawn'); },
+      show() { document.body.classList.add('drawn'); holder.className = ''; S.draw(); me.took = Math.round(performance.now() - t0); S.warm(() => { const works = []; for (let n = 4; n < 9; n++) fireworks(n, 0, 0, .6, 0, false, (...a) => works.push([a[5], a[6]])); S.ready({ works }); S.ready({ kinds: ['star'], colors: ['#ffdf5e', '#fff6c4'] }); }); },
+      close() { shut(); if (!document.querySelector('#stage')) document.body.classList.remove('drawn'); },
     };
     return me;
   }

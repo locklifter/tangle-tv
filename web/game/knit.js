@@ -127,6 +127,14 @@ const Knit = (() => {
   // The picture behind everything covers the whole screen: it is copied as it is, with nothing to mix.
   const COPY = { vertex: 'attribute vec2 aPosition; attribute vec2 aUV; varying highp vec2 vUV; uniform mat3 uProjectionMatrix; uniform mat3 uWorldTransformMatrix; uniform mat3 uTransformMatrix; void main() { gl_Position = vec4((uProjectionMatrix * uWorldTransformMatrix * uTransformMatrix * vec3(aPosition, 1.0)).xy, 0.0, 1.0); vUV = aUV; }', fragment: 'precision mediump float; uniform sampler2D uTexture; varying highp vec2 vUV; void main() { gl_FragColor = vec4(texture2D(uTexture, vUV).rgb, 1.0); }' };
   const FADE = { ...COPY, fragment: 'precision mediump float; uniform sampler2D uTexture; uniform float uMix; varying highp vec2 vUV; void main() { gl_FragColor = vec4(texture2D(uTexture, vUV).rgb * uMix, uMix); }' };
+  /* The buttons at the top (back, the language, the settings, and on the TV's front page the household and the statistics) lie over every page, whichever drawing
+     shows it. So the stage that is on view draws them itself, last of all, just before an image: where the real ones are and as they are. Those are out of sight (the
+     header has the class `inked`) exactly while that is so. Something of the page that may move or change them calls for a new look; they are painted again only if it did. */
+  const head = { on: null, asked: true, as: '', had: false }, header = document.querySelector('header'), headed = on => { head.on = on; header?.classList.toggle('inked', !!on); };
+  const headNow = () => [...header.querySelectorAll('button')].map(el => { const r = el.getBoundingClientRect(), s = getComputedStyle(el); return r.width && s.visibility !== 'hidden' && { el, x: r.left, y: r.top, w: Math.round(r.width), h: Math.round(r.height), text: el.id === 'lang' ? el.textContent.trim() : '', icon: el.querySelector('svg')?.innerHTML || '', dim: +s.getPropertyValue('--dim') || 1 }; }).filter(Boolean);
+  if (header) { const ask = () => { head.asked = true; head.on?.draw(); }, see = (e, o) => new MutationObserver(ask).observe(e, o), app = document.getElementById('app');
+    see(header, { subtree: true, childList: true, characterData: true }); see(document.body, { attributes: true, attributeFilter: ['class', 'data-stage', 'data-scene'] }); if (app) see(app, { childList: true }); addEventListener('resize', ask); document.fonts.ready.then(ask);
+    for (const t of ['focusin', 'focusout', 'pointerover', 'pointerout']) header.addEventListener(t, ask); }
   // holder: a box of the page that the stage fills. lost: called if the screen drops its graphics; the stage must then be opened again.
   // from: gives the stage of the drawing that is on view, if there is one: it goes on with the new one, so that nothing is ever empty in between.
   async function open(holder, { lost, from, own } = {}) { // own: a small see-through stage beside the other one (settings.js)
@@ -149,7 +157,7 @@ const Knit = (() => {
       if (later.some(w => w.at <= now)) { const due = later.filter(w => w.at <= now); later = later.filter(w => w.at > now); for (const w of due) { w.f(); dirty = true; if (mine !== turn) return wake(); } }
       let busy = false; for (const m of moves) { if (m.over) continue; if (m.idle && doze) { m.at += gap; continue; } busy = true; let v = (now - m.at) / m.ms; if (v < 0) continue; if (m.loop) { v %= m.back ? 2 : 1; if (v > 1) v = 2 - v; } else if (v >= 1) { v = 1; m.over = true; } m.f(m.ease(v)); dirty = true; if (m.over) m.done?.(); if (over) return; if (mine !== turn) return wake(); }
       if (moves.some(m => m.over)) moves = moves.filter(m => !m.over);
-      if (dirty) { dirty = false; app.render(); if (Meter.on) Meter.image(!thrifty || moves.some(m => !m.idle)); seen?.(t, performance.now() - start); }
+      if (!own && atTop()) dirty = true; if (dirty) { dirty = false; app.render(); if (Meter.on) Meter.image(!thrifty || moves.some(m => !m.idle)); seen?.(t, performance.now() - start); }
       if (busy || moves.length && !doze || dirty) wake(); else { was = 0; seen?.(0); if (later.length) alarm = setTimeout(() => { was = performance.now() - 16; now = Math.max(now, Math.min(...later.map(w => w.at))); wake(); }, Math.max(0, Math.min(...later.map(w => w.at)) - now)); }
     }
     const after = (ms, f) => { const w = { at: now + ms, f }; later.push(w); wake(); return () => { later = later.filter(x => x !== w); }; };
@@ -184,12 +192,23 @@ const Knit = (() => {
     let warming = null, ahead = 0, root = null, rear = null, rears = new Map(), veil = null, off = []; const slowly = new Set(), walls = new Map(), wallStore = { pages: [], pieces: new Map() }; // walls: pictures behind that come back, the last used at the end
     // Too many sheets: those no screen has asked for lately go, the oldest first. What the screen that ends used, and what was got ready
     // behind it for the next one, stays: all of it used to go at once, just when the podium came (2.4 s of stillness on the TV, 2027-01-01).
+    // One more layer, over everything the screen puts on the stage (the tabs: hall.js). Asked again, or cleared, what it held goes.
+    // The buttons of the page's header, when this stage is the one on view. Says if something of them is new.
+    let heads = null, hands = null; const unhead = () => { hands?.abort(); heads?.destroy({ children: true }); heads = hands = null; }, atTop = () => {
+      if (!header || header.querySelector('svg:not(.feltic)') || holder.id !== 'stage' || holder.classList.contains('getting') || heads && head.on === S && !head.asked) return false;
+      const list = headNow(), as = JSON.stringify([day(), list.map(({ el, ...b }) => b)]); head.asked = false; if (heads && head.on === S && head.as === as) return false;
+      const lacks = sheetsIn(list.map(b => b.icon).join('')).filter(n => !im(n).naturalWidth); if (lacks.length) { need(...lacks).then(() => { head.asked = true; if (!over && !resting) draw(); }).catch(() => {}); return false; } // the real ones until then
+      unhead(); hands = new AbortController(); heads = app.stage.addChild(new P.Container()); head.as = as; const had = painted;
+      for (const b of list) button({ box: heads, ui: null }, { ...b, kind: 'label', size: 14, signal: hands.signal }).box.alpha = b.dim;
+      ahead += painted - had; headed(S); return true;
+    };
+    let topmost = null; const top = () => { topmost?.destroy({ children: true }); draw(); return topmost = app.stage.addChild(new P.Container()); };
     function thin() {
       const size = () => kept.pages.reduce((n, p) => n + p.pixelWidth * p.pixelHeight, 0) / (SIZE * SIZE); if (size() <= 9) return; age++;
       for (const s of [...kept.pages].sort((a, b) => a.used - b.used)) { if (size() <= 7 || s.used >= lap - 1) break; if (s === puffs?.s) continue; kept.pages.splice(kept.pages.indexOf(s), 1); if (kept.now === s) { kept.now = null; kept.x = kept.y = kept.tall = 0; } for (const m of [kept.byName, kept.pieces]) for (const [name, t] of m) if (t.source === s) { m.delete(name); if (m === kept.pieces) t.destroy(); } s.unload(); s.destroy(); }
       if (size() > 14) { empty(kept); kept = store(); puffs = null; }
     }
-    function clear() { turn++; if (kept.pages.some(s => s.used === lap)) lap++; /* a stage is often cleared twice between two screens */ warming = null; slowly.clear(); wallStore.pages = wallStore.pages.filter(s => { if ([...walls.values()].includes(s)) return true; s.unload(); s.destroy(); return false; }); /* those left half done */ for (const f of off) f(); off = []; moves = []; later = []; ui.replaceChildren(); root?.box.destroy({ children: true }); veil?.destroy(); veil = null; /* closed in the middle of a fade */ rears.forEach(r => r.destroy()); rears.clear(); rear = null; for (const [key, s] of walls) { if (walls.size <= 7) break; walls.delete(key); wallStore.pages.splice(wallStore.pages.indexOf(s), 1); s.unload(); s.destroy(); } empty(brief); brief = store(); thin(); root = S.root = { box: new P.Container(), ui }; app.stage.addChild(root.box); draw(); }
+    function clear() { turn++; unhead(); topmost?.destroy({ children: true }); topmost = null; if (kept.pages.some(s => s.used === lap)) lap++; /* a stage is often cleared twice between two screens */ warming = null; slowly.clear(); wallStore.pages = wallStore.pages.filter(s => { if ([...walls.values()].includes(s)) return true; s.unload(); s.destroy(); return false; }); /* those left half done */ for (const f of off) f(); off = []; moves = []; later = []; ui.replaceChildren(); root?.box.destroy({ children: true }); veil?.destroy(); veil = null; /* closed in the middle of a fade */ rears.forEach(r => r.destroy()); rears.clear(); rear = null; for (const [key, s] of walls) { if (walls.size <= 7) break; walls.delete(key); wallStore.pages.splice(wallStore.pages.indexOf(s), 1); s.unload(); s.destroy(); } empty(brief); brief = store(); thin(); root = S.root = { box: new P.Container(), ui }; app.stage.addChild(root.box); draw(); }
     // What does not move, painted once behind everything. A screen that changes paints several, each under its name, and turns to them later.
     const sheetOn = (s, y0 = 0, y1 = H, glsl = COPY) => new P.Mesh({ geometry: new P.MeshGeometry({ positions: new Float32Array([0, y0, W, y0, W, y1, 0, y1]), uvs: new Float32Array([0, y0 / H, 1, y0 / H, 1, y1 / H, 0, y1 / H]), indices: new Uint32Array([0, 1, 2, 0, 2, 3]) }), shader: P.Shader.from({ gl: glsl, resources: { uTexture: s, mixing: { uMix: { value: 1, type: 'f32' } } } }) });
     function back(paints, name = '', by = undefined, same = '') { // by: a way of painting, from Knit.next. same: the picture is kept under this key and not painted again
@@ -236,7 +255,7 @@ const Knit = (() => {
       turn: { c: '#d9cdf5', felt: 140, r: 15, lip: 4, e: '#a893d6' }, shut: { c: '#f8c3b4', felt: 140, lip: 4, e: '#cf8570' }, more: { c: '#ffe0c2', felt: 160, ink: '#a81f50', r: 12, lip: 3, e: '#dcb18a', f: 800 }, // on the card of a meaning
       gold: { pill: 'pill-gold', ink: '#24414d' },
     })[kind];
-    function button(at, { x, y, w, h, text = '', icon, kind = 'line', size = 18, act, name = text, data = {}, el = null, flip = false }) { // el: a button that is already on the page; see also `takes`. flip: its icon after the words
+    function button(at, { x, y, w, h, text = '', icon, kind = 'line', size = 18, act, name = text, data = {}, el = null, flip = false, signal }) { // el: a button that is already on the page; see also `takes`. signal: the button of the page outlives this drawing of it, which lets go of it then. flip: its icon after the words
       const mine = !el;
       const box = group(at.box, snap(x + w / 2), snap(y + h / 2)), own = looks(kind, size), id = `b|${kind}|${w}|${h}|${size}|${text}|${icon ? icon.length + icon.slice(-60) : ''}|${day()}`; if (mine) { el = lay(document.createElement('button'), x, y, w, h); el.type = 'button'; el.textContent = text; el.setAttribute('aria-label', name); Object.assign(el.dataset, data); at.ui.append(el); } let dark = false, down = false;
       const paints = (look, lit) => { const r = look.r ?? own.r ?? 999, l = look.lip || 0, thick = Math.min(3, h * .06), // a cushion is one piece, its shadow with it
@@ -250,8 +269,8 @@ const Knit = (() => {
       const low = pic(box, P.Texture.EMPTY), top = pic(box, P.Texture.EMPTY), lit = () => document.activeElement === el && (window.Remote || el.matches(':focus-visible')); let was = '';
       const show = () => { if (box.destroyed) return; const gold = lit() && !dark, key = gold + '|' + dark; if (key !== was) { was = key; const look = gold ? looks('gold', size) : own, [a, b] = paints(look, gold); low.visible = !!a; if (a) face(low, a); face(top, b); } const soft = down && !low.visible; top.y = down ? Math.max(3, (own.lip || 0) - 1) : 0; top.scale.set(soft ? .975 : 1, soft ? .94 : 1); // a cushion gives way
         if (!own.lip) low.y = 0; draw(); };
-      const takes = it => { el = it; for (const [t, v] of [['pointerdown', 1], ['pointerup', 0], ['pointercancel', 0], ['pointerleave', 0]]) on(el, t, () => { down = !!v && !dark; if (!box.destroyed) show(); }); for (const t of ['focus', 'blur']) on(el, t, () => { if (!box.destroyed) show(); });
-      on(el, 'click', e => { if (!e.detail) { down = true; show(); after(90, () => { down = false; if (!box.destroyed) show(); }); } act?.(el); }); show(); }; takes(el);
+      const takes = it => { el = it; for (const [t, v] of [['pointerdown', 1], ['pointerup', 0], ['pointercancel', 0], ['pointerleave', 0]]) on(el, t, () => { down = !!v && !dark; if (!box.destroyed) show(); }, { signal }); for (const t of ['focus', 'blur']) on(el, t, () => { if (!box.destroyed) show(); }, { signal });
+      on(el, 'click', e => { if (!e.detail) { down = true; show(); after(90, () => { down = false; if (!box.destroyed) show(); }); } act?.(el); }, { signal }); show(); }; takes(el);
       return { el, box, takes, off(v) { dark = el.disabled = !!v; show(); } };
     }
 
@@ -474,11 +493,11 @@ const Knit = (() => {
       for (const l of [false, true]) { sets[l] = make(l); sets[l].all.visible = false; }
       return { box, set(text, left, last) { const s = sets[!!last], fresh = s !== now; if (fresh) { if (now) now.all.visible = false; now = s; s.all.visible = true; s.turn(held); } if (fresh || text !== said) { s.text(text); said = text; } if (left !== goal) { const a = held; goal = left; run(Math.abs(left - a) < .1 ? 950 : 1, v => { if (goal !== left) return; held = a + (left - a) * v; now.turn(held); }, { ease: 'line' }); } draw(); } }; // it runs on from one second to the next
     }
-    const S = { garland, frames, figure, dial, W, H, k, root: null, gl, app, ui, to, run, after, draw, clear, back, warm, aside, cover, piece, raw, pic, face, group, type, strand, wool, spell, ribbon, medal, turnTo, button, hand, panel, sewn, cat, spool, board, burst, confetti, cannon, toss, ready, rocket, zone, scroller, snap, watch: f => { seen = f; }, sheets: () => kept.pages.length + brief.pages.length + walls.size, painted: () => painted - ahead, dots: () => [kept, brief, wallStore].flatMap(s => s.pages).reduce((n, p) => n + p.pixelWidth * p.pixelHeight, 0), get now() { return now; }, lost: () => gl.isContextLost(),
+    const S = { top, garland, frames, figure, dial, W, H, k, root: null, gl, app, ui, to, run, after, draw, clear, back, warm, aside, cover, piece, raw, pic, face, group, type, strand, wool, spell, ribbon, medal, turnTo, button, hand, panel, sewn, cat, spool, board, burst, confetti, cannon, toss, ready, rocket, zone, scroller, snap, watch: f => { seen = f; }, sheets: () => kept.pages.length + brief.pages.length + walls.size, painted: () => painted - ahead, dots: () => [kept, brief, wallStore].flatMap(s => s.pages).reduce((n, p) => n + p.pixelWidth * p.pixelHeight, 0), get now() { return now; }, lost: () => gl.isContextLost(),
       // Closed, it keeps its pieces for the next screen; end: for good.
-      close() { if (over || resting) return; clear(); resting = true; cancelAnimationFrame(asked); asked = 0; clearTimeout(alarm); eye.disconnect(); seen = null; app.canvas.remove(); ui.remove(); if (spare || S.lost()) S.end(); else spare = S; },
-      again(box, gone) { holder = box; lost = gone; resting = false; was = 0; eye.observe(document.body, { attributes: true, attributeFilter: ['class'] }); holder.append(app.canvas, ui); app.renderer.background.color = css('--halo') || '#e4f2e2'; clear(); return S; },
-      end() { if (over) return; age++; if (spare === S) spare = null; empty(brief); empty(kept); empty(wallStore); walls.clear(); over = true; cancelAnimationFrame(asked); clearTimeout(alarm); eye.disconnect(); ui.remove(); app.destroy({ removeView: true }, { children: true }); } };
+      close() { if (over || resting) return; if (head.on === S) headed(null); clear(); resting = true; cancelAnimationFrame(asked); asked = 0; clearTimeout(alarm); eye.disconnect(); seen = null; app.canvas.remove(); ui.remove(); if (spare || S.lost()) S.end(); else spare = S; },
+      again(box, gone) { if (head.on === S) headed(null); holder = box; lost = gone; resting = false; was = 0; eye.observe(document.body, { attributes: true, attributeFilter: ['class'] }); holder.append(app.canvas, ui); app.renderer.background.color = css('--halo') || '#e4f2e2'; clear(); return S; },
+      end() { if (over) return; if (head.on === S) headed(null); hands?.abort(); age++; if (spare === S) spare = null; empty(brief); empty(kept); empty(wallStore); walls.clear(); over = true; cancelAnimationFrame(asked); clearTimeout(alarm); eye.disconnect(); ui.remove(); app.destroy({ removeView: true }, { children: true }); } };
     clear(); return S;
   }
 

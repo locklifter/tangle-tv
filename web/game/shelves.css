@@ -1,24 +1,6 @@
 /* Real shelves, and solo in pictures. */
 /* ---------- Batch 5: real shelves, solo in pictures ---------- */
 /* 2. Solo: choose with pictures */
-.solox{position:relative}
-.solox .scat{position:absolute;right:22px;top:-18px;width:118px;z-index:3;pointer-events:none;text-align:center}
-.solox .scat>svg{width:100%;display:block;overflow:visible}
-.solox>.panel{margin-top:22px!important;padding:16px 16px 18px!important}
-.solox .field.langs{display:flex!important;align-items:center;justify-content:space-between;gap:10px}
-.solox .field.langs .seg{margin:0!important}
-.seg.pics{display:grid!important;gap:9px!important;grid-template-columns:repeat(var(--n),minmax(0,1fr))}
-.seg.pics button{display:grid!important;justify-items:center;align-content:end;gap:5px;padding:9px 2px 10px!important;border-radius:18px!important;font:400 17px/1 var(--round)!important;white-space:nowrap}
-.seg .mini{display:grid;grid-template-columns:repeat(var(--s),1fr);gap:3px;padding:5px;border-radius:9px;background:#2b1a58;box-shadow:inset 0 0 0 2px #b79af0}
-.seg .mini u{width:calc((58px - (var(--s) - 1)*3px)/var(--s));aspect-ratio:1;border-radius:3px;background:#fff1d2;box-shadow:0 1px 0 #c9a877}
-.seg .mini u.on{background:#ff6f9c;box-shadow:0 1px 0 #b93563}
-.seg .yb{display:grid;place-items:center}.seg .yb svg{width:var(--d);height:var(--d);display:block}
-.seg.pics [aria-pressed=true]{outline:3px solid #ff6f9c;outline-offset:-3px}
-@media(max-width:350px){.solox .scat{width:100px;right:12px;top:-6px}.seg.pics button{font-size:15px!important}}
-.seg.pics[data-seg=size] button{grid-template-columns:auto auto;justify-content:center;align-items:center;gap:12px;padding:7px 4px 10px!important;font-size:20px!important}
-.seg .yb{height:44px}.seg .yb svg{scale:.92}
-.solox>.panel{gap:10px!important}
-@media(max-width:350px){.seg.pics[data-seg=size] button{gap:7px;font-size:17px!important}}
 /* Titles inside a panel or beside buttons stay their own size */
 .topline.panel h1:not(.logo):not(.huge1):not([class*=sp-]){margin:0 auto 6px 0!important;font-size:25px!important}.topline.panel h1:not(.logo):not(.huge1):not([class*=sp-])::before,.topline.panel h1:not(.logo):not(.huge1):not([class*=sp-])::after{display:none}
 /* Everyone's words after a round */

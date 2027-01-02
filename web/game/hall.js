@@ -102,7 +102,45 @@ const Hall = (() => {
   // The same out of sight, on the stage of another drawing (S): a count, say.
   async function prepare(m, still, S) { await need(m); if (still()) await S.warm(() => of(m).build(S, m, of(m).layout(m, S.W, S.H, edges()))); }
   const edges = () => { const e = Object.assign(document.createElement('i'), { style: 'position:fixed;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom) 0' }); document.body.append(e); const s = getComputedStyle(e), out = [parseFloat(s.paddingTop) || 0, parseFloat(s.paddingBottom) || 0]; e.remove(); const all = [...document.querySelectorAll('header button')].map(b => b.getBoundingClientRect()).filter(r => r.width && r.left > innerWidth / 2); return [...out, Math.min(innerWidth, ...all.map(r => r.left))]; };
-  const need = async m => { await Knit.load(); await Knit.need(...of(m).files(m)); await document.fonts.ready; };
+  /* ---------- The tabs of a phone, over every page ---------- */
+  // start.js (`paintTabs`) says what they are (`tabsNow`) and keeps the real buttons in #tabs. Their places and colours are read from those, which are out of sight
+  // (class `inked`) exactly while this drawing of them is on view: a touch on the bar stops there, and never reaches what is drawn under it.
+  const ICONS = () => Knit.sheetsIn(['play', 'hat', 'shop', 'house', 'bars'].map(n => Art.icon(n)).join(''));
+  let barred = null, pressed = null; // barred: the stage that is on view
+  function tabs(me = barred) {
+    const nav = document.querySelector('#tabs'); if (!me || !nav) return; let drawn = false;
+    try {
+      const S = me.S, box = S.top(), R = nav.getBoundingClientRect();
+      if (window.tabsNow && !nav.hidden && R.height) {
+        const day = Knit.day(), cream = Knit.css('--cream') || '#fff6e4', buttons = [...nav.children], { width: w, height: h } = R;
+        box.visible = !document.body.classList.contains('prizing'); // a prize has the screen to itself
+        S.pic(box, S.piece(`tabs|bar|${Math.round(w)}|${Math.round(h)}|${cream}`, [-24, -24, w + 48, h + 48], g => {
+          const edge = y => { g.beginPath(); g.roundRect(0, y, w, h - y, [24, 24, 0, 0]); };
+          P().shadow(g, day ? '#3a2a5540' : '#0d062a66', -4, 18, () => { edge(0); g.fillStyle = day ? Knit.css('--rim') || cream : '#9b86e6'; g.fill(); });
+          edge(3); g.save(); g.clip(); g.fillStyle = day ? cream : '#30225f'; g.fillRect(0, 0, w, h); P().multiply(g, () => { g.fillStyle = P().weave(g, 'felt', 0, 0, 256); g.fillRect(0, 0, w, h); }); g.restore();
+        }), S.snap(R.left), S.snap(R.top));
+        window.tabsNow.forEach((t, i) => {
+          const b = buttons[i]; if (!b) return; const r = b.getBoundingClientRect(), s = getComputedStyle(b), icon = b.querySelector('svg').getBoundingClientRect(), said = b.querySelector('span').getBoundingClientRect(), size = parseFloat(s.fontSize), ring = document.activeElement === b && b.matches(':focus-visible'), mx = r.left + r.width / 2, my = r.top + r.height / 2;
+          const name = `tabs|${t.icon.length}|${t.label}|${t.chosen}|${t.dot}|${ring}|${Math.round(r.width)}|${Math.round(r.height)}|${size}|${s.color}|${cream}`;
+          S.pic(box, S.piece(name, [-r.width / 2 - 6, -r.height / 2 - 6, r.width + 12, r.height + 12], g => {
+            if (t.chosen || ring) { P().shape(g, -r.width / 2, -r.height / 2, r.width, r.height, 16); if (t.chosen) { g.fillStyle = s.backgroundColor; g.fill(); } if (ring) { g.strokeStyle = Knit.css('--ink') || '#23465a'; g.lineWidth = 3; g.stroke(); } }
+            P().figure(t.icon, icon.width).paint(g, icon.left + icon.width / 2 - mx, icon.top + icon.height / 2 - my);
+            g.letterSpacing = s.letterSpacing === 'normal' ? '0px' : s.letterSpacing; P().write(g, t.label, 0, said.top + said.height / 2 - my, P().font(size, +s.fontWeight), s.color); g.letterSpacing = '0px';
+            if (t.dot) { const x = 17, y = -r.height / 2 + 10; g.beginPath(); g.arc(x, y, 8.5, 0, 7); g.fillStyle = cream; g.fill(); g.beginPath(); g.arc(x, y, 6, 0, 7); g.fillStyle = '#e2593f'; g.fill(); }
+          }), S.snap(mx), S.snap(my + (pressed === i ? 2 : 0)));
+        });
+        drawn = true;
+      }
+    } catch (e) { console.warn('hall', e); me.S.top(); }
+    nav.classList.toggle('inked', drawn);
+  }
+  const unbarred = me => { if (barred !== me) return; barred = null; document.querySelector('#tabs')?.classList.remove('inked'); };
+  { const nav = document.querySelector('#tabs'), press = i => { if (pressed !== i) { pressed = i; tabs(); } };
+    nav.addEventListener('pointerdown', e => press([...nav.children].indexOf(e.target.closest('button')))); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) nav.addEventListener(n, () => press(null));
+    for (const n of ['focusin', 'focusout']) nav.addEventListener(n, () => requestAnimationFrame(() => tabs()));
+    let away = false; new MutationObserver(() => { const to = document.body.classList.contains('prizing'); if (to !== away) { away = to; tabs(); } }).observe(document.body, { attributes: true, attributeFilter: ['class'] }); }
+
+  const need = async m => { await Knit.load(); await Knit.need(...of(m).files(m), ...ICONS()); await document.fonts.ready; };
   async function open(m, { lost, still, from }) {
     const t0 = performance.now(); await need(m); if (!still()) return null; const holder = document.createElement('div'); holder.id = 'stage'; holder.className = 'getting'; document.getElementById('room').after(holder); let S; try { S = await Knit.open(holder, { lost, from }); } catch (e) { holder.remove(); throw e; }
     let d = null, gone = false; const leave = () => { S.close(); holder.remove(); if (!document.querySelector('#stage')) document.body.classList.remove('drawn'); }; if (!still()) { leave(); return null; }
@@ -110,7 +148,7 @@ const Hall = (() => {
     const me = {
       S, m, at: null, troupe: null, ink: null, count: t => d.count?.(t), pill: (...a) => d.pill(...a), feel: (...a) => d.feel?.(...a), begin: o => d.begin?.(o), get demo() { return d.demo; }, get own() { return d; },
       // The next screen on the same stage: what it lacks is painted out of sight first, then it takes the place of this one within one image.
-      async become(m, still) { if (d.change && me.m.kind === m.kind && still() && !gone && d.change(m)) { me.m = m; return true; } await me.ready(m, still); if (!still() || gone) return false; const had = me.m.kind === 'lobby' && m.kind === 'lobby' && new Set(me.m.seats.map(s => s.pid)); S.clear(); make(m); if (had && !quick.matches) for (const s of m.seats) if (!had.has(s.pid)) { const t = d.troupe.one(s.pid); S.frames(t.stand, [{ transform: 'translateY(-60px) scale(.3)' }, { transform: 'scale(1.1,.9)', offset: .6 }, { transform: 'scale(.97,1.04)', offset: .8 }, { transform: 'none' }], { duration: 480, easing: 'ease-out' }); } return true; },
+      async become(m, still) { if (d.change && me.m.kind === m.kind && still() && !gone && d.change(m)) { me.m = m; return true; } await me.ready(m, still); if (!still() || gone) return false; const had = me.m.kind === 'lobby' && m.kind === 'lobby' && new Set(me.m.seats.map(s => s.pid)); S.clear(); make(m); if (barred === me) tabs(me); if (had && !quick.matches) for (const s of m.seats) if (!had.has(s.pid)) { const t = d.troupe.one(s.pid); S.frames(t.stand, [{ transform: 'translateY(-60px) scale(.3)' }, { transform: 'scale(1.1,.9)', offset: .6 }, { transform: 'scale(.97,1.04)', offset: .8 }, { transform: 'none' }], { duration: 480, easing: 'ease-out' }); } return true; },
       ready: (m, still) => prepare(m, () => still() && !gone, S),
       // The page over the drawing: its buttons, and where the companions are.
       page(box) {
@@ -118,9 +156,9 @@ const Hall = (() => {
         for (const e of box.querySelectorAll('[data-at]')) { const r = me.at.spots[e.dataset.at]; e.hidden = !r; if (!r) continue; Object.assign(e.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' }); const hot = e.matches('.hot'), text = e.textContent.trim(), had = d.buttons.get(e.dataset.at); if (had?.text === text) had.takes(e); else { had?.box.destroy({ children: true }); const quiet = e.dataset.act === 'leave'; d.buttons.set(e.dataset.at, Object.assign(S.button(d.ui, { ...r, text, kind: hot ? 'hot' : quiet ? 'leave' : 'line', size: hot ? me.at.big : /^aid/.test(e.dataset.at) ? Math.min(me.at.wide ? 17 * me.at.k : 13 * me.at.k, me.at.small) : me.at.small || me.at.big * .8, el: e }), { text })); } d.buttons.get(e.dataset.at).off(e.disabled); }
         box.querySelectorAll('.seat').forEach(d.troupe.bind);
       },
-      show() { document.body.classList.add('drawn'); holder.className = ''; me.took ??= Math.round(performance.now() - t0); }, close() { if (gone) return; gone = true; leave(); }, give() { if (gone) return null; gone = true; holder.remove(); return S; },
+      show() { document.body.classList.add('drawn'); holder.className = ''; barred = me; tabs(me); me.took ??= Math.round(performance.now() - t0); }, close() { if (gone) return; gone = true; unbarred(me); leave(); }, give() { if (gone) return null; gone = true; unbarred(me); holder.remove(); return S; },
     }; try { make(m); } catch (e) { me.close(); throw e; } return me; // a stage that is left open weighs on the TV
   }
-  return { open, edges, prepare, layout, row, label, add(kinds, maker) { for (const k of kinds) others[k] = maker; } };
+  return { open, tabs: () => tabs(), edges, prepare, layout, row, label, add(kinds, maker) { for (const k of kinds) others[k] = maker; } };
 })();
 window.Hall = Hall;

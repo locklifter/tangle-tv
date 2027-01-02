@@ -120,7 +120,7 @@ const Podium = (() => {
       play() { const list = [...d.cats.values()], c = list[Math.floor(Math.random() * list.length)], what = Math.floor(Math.random() * 3); if (what === 0) { c.cat.feel('happy', 1600); c.cat.hop(.12 * c.w); } else if (what === 1) { const s = Math.random() < .5 ? -1 : 1; c.cat.gaze(s, 0); S.after(900, () => c.cat.gaze(-s, 0)); S.after(1800, () => c.cat.gaze(0, 0)); } else { c.cat.feel('happy', 1500); c.cat.clap(1500); } },
       // The real things of the page over the drawn ones: the buttons, and a place for each companion, where a message from its phone flies up.
       page(el) { const put = (e, x, y, w, h) => Object.assign(e.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); el.querySelectorAll(':scope>button').forEach((b, i) => { const r = at.buttons[i]; if (!r) return; put(b, r.x, r.y, r.w, r.h); if (d.buttons[i].on !== b) { d.buttons[i].on = b; d.buttons[i].takes(b); } }); for (const c of d.cats.values()) { const e = el.querySelector(`.perch[data-pid="${c.pid}"]`), [x, y] = c.at(); if (e) put(e, x - c.w / 2, y - c.w * 1.15, c.w, c.w * 1.15); } },
-      show() { document.body.classList.add('drawn'); holder.className = ''; }, close: leave, give() { holder.remove(); return S; }, // the next drawing goes on with its stage
+      show() { document.body.classList.add('drawn'); holder.className = ''; S.draw(); }, close: leave, give() { holder.remove(); return S; }, // the next drawing goes on with its stage
       get crowned() { return [...d.cats.values()].filter(c => c.cat.worn?.visible || c.cat.old?.visible).map(c => c.pid).sort(); }, get late() { return S.painted() - me.was; },
     };
     function H() { return S.H; } if (!at.ribbons.length) ribbon(-1); me.was = S.painted(); return me;

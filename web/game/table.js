@@ -103,7 +103,7 @@ const Table = (() => {
         const lay = (e, x, y, w, h) => { if (e) Object.assign(e.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); }, b = at.board, u = b.w / (m.size + .36), board = box.querySelector('.board'), timer = box.querySelector('#timer'), c = at.clock; box.querySelectorAll('.seat').forEach(d.troupe.bind); if (!board) return; lay(board, b.x, b.y, b.w, b.w); board.knit = (list, o) => S.frames(d.slab, list, o, [b.w, b.w]);
         board.querySelectorAll('.tile').forEach((e, i) => { lay(e, (i % m.size + .24) * u, (Math.floor(i / m.size) + .24) * u, .88 * u, .88 * u); e.knit = (list, o) => d.board.bump(i, list, o); }); lay(timer, c.x - c.d / 2, c.y - c.d / 2, c.d, c.d); timer.knit = (list, o) => S.frames(d.dial.box, list, o, [c.d, c.d]);
       },
-      show() { document.body.classList.add('drawn'); holder.className = ''; }, close() { if (gone) return; gone = true; mine.forEach(f => f()); leave(); }, give() { if (gone) return null; gone = true; mine.forEach(f => f()); holder.remove(); return S; }, // the next drawing goes on with its stage
+      show() { document.body.classList.add('drawn'); holder.className = ''; S.draw(); }, close() { if (gone) return; gone = true; mine.forEach(f => f()); leave(); }, give() { if (gone) return null; gone = true; mine.forEach(f => f()); holder.remove(); return S; }, // the next drawing goes on with its stage
       // The next page is there already: only the room stays behind it, until the last firework is over.
       rest() { beat?.stop?.(); d.glow.visible = false; d.empty(); S.turnTo('', 400); document.body.classList.remove('drawn'); setTimeout(me.close, 1500); },
     }; return me;

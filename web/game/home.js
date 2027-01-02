@@ -56,28 +56,30 @@ function doorOf() {
 /* ---------- Settings pieces ---------- */
 // The clock: a ring of wool that winds up as the time goes by, its ball at the end.
 const clockText = left => left > 0 && left <= 10 ? String(left) : mmss(left);
-const seg = (key, value, list) => `<div class="seg" data-seg="${key}">${list.map(([v, l]) => `<button data-v="${v}" aria-pressed="${String(v) === String(value)}">${l}</button>`).join('')}</div>`;
-// The size and the time are chosen by their picture: a small board, a ball of wool that grows with the minutes.
-const miniBoard = (n, on) => `<span class="mini" style="--s:${n}">${Array.from({ length: n * n }, (_, i) => `<u${on.includes(i) ? ' class="on"' : ''}></u>`).join('')}</span>`;
-const pics = (n, html) => html.replace('class="seg"', `class="seg pics" style="--n:${n}"`);
-const sizeField = o => `<div class="field">${T('Board')}${pics(2, seg('size', o.size, [[4, miniBoard(4, [0, 1, 6, 7, 11]) + '4 × 4'], [5, miniBoard(5, [1, 2, 8, 12, 13, 19]) + '5 × 5']]))}</div>`;
-const timeField = o => `<div class="field">${T('Time')}${pics(4, seg('secs', o.secs, [[60, '1 min'], [90, '1½ min'], [120, '2 min'], [180, '3 min']].map(([v, l]) => [v, `<span class="yb" style="--d:${Math.round(48 * Math.sqrt(v / 180))}px"><svg viewBox="-9 -8.5 117 117">${Art.ball()}</svg></span>${l}`])))}</div>`;
-
-const langField = () => `<div class="field langs">${T('Language')}${seg('lang', lang, [['en', 'English'], ['fr', 'Français']])}</div>`;
-
+// The solo options, before.js draws them: what there is to choose, and under the drawing the real buttons.
+const soloOf = () => ({ kind: 'solopick', title: T('Solo'), cat: me.cat, look: me.look, whoLabel: T('Your companion'), picks: myChoice().map(i => ({ i, on: i === me.cat })), langLabel: T('Language'), langs: [['en', 'English', lang === 'en'], ['fr', 'Français', lang === 'fr']], sizeLabel: T('Board'), sizes: [4, 5].map(n => [n, `${n} × ${n}`, +opts.size === n]), timeLabel: T('Time'), times: [[60, '1 min'], [90, '1½ min'], [120, '2 min'], [180, '3 min']].map(([v, l]) => [v, l, +opts.secs === v]), go: T('Start') });
 function solo() {
   view = 'solo'; scene('day', 'lobby');
-  app.innerHTML = `<div class="stack solox" style="max-width:560px;margin:auto"><h1>${T('Solo')}</h1><div class="scat" aria-hidden="true">${Art.cat(me.cat, 'happy', 0, me.look)}</div><div class="panel stack">${pickCat()}${langField()}${sizeField(opts)}${timeField(opts)}</div><button class="btn hot" data-act="solo-go">${T('Start')}</button></div>`;
+  hallPage(() => {
+    const m = soloOf(), group = (key, name, list, at) => `<h2>${name}</h2><div class="seg" data-seg="${key}" role="group" aria-label="${name}">${list.map(([v, l, on], i) => `<button data-v="${v}" data-at="${at}${i}" aria-pressed="${on}">${l}</button>`).join('')}</div>`;
+    app.innerHTML = `<div class="hall porch eve solox drawnlong"><div class="scroller"><div><h1>${m.title}</h1><h2>${m.whoLabel}</h2><div class="seg" role="group" aria-label="${m.whoLabel}">${m.picks.map((p, i) => `<button type="button" data-cat="${p.i}" data-at="c${i}" aria-label="${T(Art.cats[p.i].name)}" aria-pressed="${p.on}">${T(Art.cats[p.i].name)}</button>`).join('')}</div>${group('lang', m.langLabel, m.langs, 'lang')}${group('size', m.sizeLabel, m.sizes, 'size')}${group('secs', m.timeLabel, m.times, 'secs')}<button class="btn hot" data-act="solo-go" data-at="go">${m.go}</button></div></div></div>`;
+    paintTabs();
+  }, soloOf);
 }
+// Today's puzzle before one plays it (before.js draws it). What the household brings comes a moment later (family.js, `waiting`).
+const eve = { alone: false, who: null };
+function dayinOf() {
+  const s = Core.streak(records().filter(r => r.kind === 'daily').map(r => r.day), today()), now = new Date(), part = o => now.toLocaleDateString(locale(), o), week = part({ weekday: 'long' }), { alone } = eve;
+  return { kind: 'dayin', title: T('Today’s puzzle'), cat: me.cat, look: me.look, week: week[0].toUpperCase() + week.slice(1), day: now.getDate(), month: part({ month: 'long' }), said: part({ weekday: 'long', day: 'numeric', month: 'long' }),
+    run: s > 1 ? [String(s), T('days<br>in a row').split('<br>')] : null, prize: Store.saves ? { title: T('To win, given tomorrow'), places: (alone ? [Shop.daily.alone] : Shop.daily.places).map((n, i) => [alone ? '' : nth(i + 1), n]), rest: alone ? '' : T('And {0} for everyone else', plural(Shop.daily.rest, 'button')) } : null,
+    who: eve.who, go: T('Play my board'), note: T('3 minutes, one try') };
+}
+// What a screen reader tells of it.
+const daySaid = m => `<p>${esc(m.said)}</p>${m.run ? `<p>${m.run[0]} ${m.run[1].join(' ')}</p>` : ''}${m.prize ? `<ul><li>${m.prize.title}</li>${m.prize.places.map(([n, b]) => `<li>${n} ${plural(b, 'button')}</li>`).join('')}${m.prize.rest ? `<li>${m.prize.rest}</li>` : ''}</ul>` : ''}${m.who ? `<ul>${m.who.list.map(p => `<li>${esc(p.name)} ${p.say}</li>`).join('')}</ul>` : ''}`;
 function daily() {
   const done = dailyDone();
   if (done) return results(done, true);
-  view = 'daily'; scene('day', 'lobby');
-  const s = Core.streak(records().filter(r => r.kind === 'daily').map(r => r.day), today()), now = new Date(), part = o => esc(now.toLocaleDateString(locale(), o)), week = part({ weekday: 'long' });
-  app.innerHTML = `<div class="stack dayin"><h1>${T('Today’s puzzle')}</h1>
-    <div class="dayhero"><div class="daycal" role="img" aria-label="${part({ weekday: 'long', day: 'numeric', month: 'long' })}"><i></i><i></i><div class="sheet"><b>${week[0].toUpperCase() + week.slice(1)}</b><strong>${now.getDate()}</strong><em>${part({ month: 'long' })}</em></div></div>
-      <div class="daypal"><div class="bigcat">${Art.cat(me.cat, 'happy', 0, me.look)}</div>${s > 1 ? `<p class="dayrun"><b>${s}</b> <span>${T('days<br>in a row')}</span></p>` : ''}</div></div>
-    ${dayPrize(Local.get('alone', false))}${Store.saves ? '<div class="panel daywho" hidden></div>' : ''}
-    <div class="daygo"><button class="btn hot" data-act="daily-go">${T('Play my board')}</button><p>${T('3 minutes, one try')}</p></div></div>`;
-  if (Store.saves) house.waiting(alone => { const box = $('.dayin .dayprize'); Local.set('alone', alone); if (box) box.outerHTML = dayPrize(alone); });
+  view = 'daily'; scene('day', 'lobby'); Object.assign(eve, { alone: Local.get('alone', false), who: null });
+  hallPage(() => { const m = dayinOf(); app.innerHTML = `<div class="hall porch eve dayin drawnlong"><div class="scroller"><div><h1>${m.title}</h1><div class="daysaid">${daySaid(m)}</div><div class="daygap"></div><div class="daygo"><button class="btn hot" data-act="daily-go">${m.go}</button></div><p>${m.note}</p></div></div></div>`; paintTabs(); }, dayinOf);
+  if (Store.saves) house.waiting((alone, who) => { const box = $('.hall.dayin'); Local.set('alone', alone); if (!box || view !== 'daily') return; Object.assign(eve, { alone, who }); $('.daysaid', box).innerHTML = daySaid(dayinOf()); porchAgain(); });
 }

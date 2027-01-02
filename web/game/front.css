@@ -20,13 +20,8 @@
 #ways{display:none}.athome #ways{display:contents}#ways [data-act=family]{margin-right:4px}#ways [hidden]{display:none}
 /* The end of a party: the winner fills the screen */
 /* The phone at the end of a game: your own podium */
-/* Buttons for the daily puzzle */
-.dayprize{background:var(--cream);color:var(--ink);border-radius:22px;padding:11px 14px 14px;box-shadow:0 5px 0 var(--lip),0 12px 24px #0002;width:min(100%,380px);margin-inline:auto}.dayprize p{margin:0 0 9px;font:800 15px/1.2 Nunito,sans-serif}
-.dayprize ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:7px}.dayprize li{display:grid;justify-items:center;gap:2px;border-radius:15px;padding:7px 2px 8px;background:var(--tint)}.dayprize .p1{background:#ffd75e;color:#4a3510}.dayprize .p2{background:#d5dbe4;color:#2d3947}.dayprize .p3{background:#e9b285;color:#4a2a12}
-.dayprize em{font:800 13px/1 Nunito,sans-serif}.dayprize b{font:400 20px/1 var(--round)}.dayprize .woolbutton{width:26px;height:26px}
 .today .win{display:inline-flex;align-items:center;gap:4px;text-decoration:none;font:400 16px/1 var(--round);background:#ffd46a;color:#234c56;border-radius:15px;padding:3px 9px 3px 3px;box-shadow:0 2px 0 #dfa53a;flex:none}.today .win .woolbutton{width:21px;height:21px}
 #earned.paid .woolbutton{width:46px;height:46px;flex:none}
-@media(max-height:620px){.stack:has(>.dayprize){gap:10px}.stack:has(>.dayprize)>.bigcat{width:88px;height:88px;margin:0 auto}.stack:has(>.dayprize)>.bigcat .cat{width:100%;height:100%}.dayprize .woolbutton{display:none}.dayprize p{margin-bottom:6px}}
 @media(min-width:1321px){body:not(.tabbed).hosting:has(.tv) header{padding-right:calc(max(3vw,16px) - 9px)}}
 @media(max-height:620px) and (min-width:761px){.tvbox main:has(>.tv:is(.at-results,.at-lobby)){padding-bottom:0}.tvbox .tv:is(.at-results,.at-lobby)>:last-child{margin-bottom:0}.tvbox .tv.at-results .couch{padding-bottom:0}}
 
@@ -38,6 +33,8 @@ main:has(>.hall.porch){padding-bottom:0;min-height:10px}.porch.porch [hidden]{di
 .drawnlong:not(.bare) .scroller button{cursor:pointer}
 .drawnlong:not(.bare) .scroller button:disabled{cursor:default}
 .drawnlong.bare .scroller{overflow:auto;max-height:80vh}
+/* The pages that say the game can't go on (pages.js, stuckPage): plain at once where the drawing does not come, over whatever was drawn before */
+.hall.stuck.bare{background:var(--halo);overflow:auto}.hall.stuck.bare .scroller>div{display:grid;justify-items:center;gap:14px;padding:24px;max-width:600px;text-align:center}.hall.stuck.getting{animation:winwait 0s .25s backwards}
 /* The shop and the household are longer than the screen: the page scrolls, over its drawing (stall.js) */
 /* The wardrobe lies over the page, which waits unseen (fitting.js) */
 #closet{position:fixed;inset:0;z-index:8}

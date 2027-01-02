@@ -18,9 +18,6 @@
 }
 @media(max-width:760px) and (max-height:720px) and (orientation:portrait){body:not(.tvbox) .play .buddy{top:44px;width:84px}body:not(.tvbox) .play .say{padding-right:98px;height:48px;margin:2px 0 5px}body:not(.tvbox) .play .score{font-size:26px;padding:5px 13px 7px}}
 @media(max-width:760px) and (orientation:portrait){body:not(.tvbox) .play .say .chip b{border-radius:.32em}}
-/* Eight companions: the cats on one line, the dogs on the next */
-.catpick.catpick{grid-template-columns:repeat(4,minmax(0,1fr))}
-@media(min-width:641px){.catpick.catpick{grid-template-columns:repeat(8,minmax(0,1fr))}}
 /* Batch 4 of the designer's tour. 16. The curtain at the start of a round */
 #sides{position:fixed;inset:0;pointer-events:none;overflow:hidden}#sides i{position:absolute;top:-2%;height:104%;width:50vh;left:calc(16vw - 50vh);background:url(curtain-day.webp) 100% 50%/auto 100% no-repeat;filter:drop-shadow(0 0 14px #3a2a5566);transition:transform .7s cubic-bezier(.5,0,.3,1)}#sides i.r{left:auto;right:calc(16vw - 50vh);rotate:y 180deg}
 #sides u{position:absolute;left:0;right:0;top:-6.300vh;height:17vh;background:url(curtain-day.webp) 50% 40%/auto 115vh;-webkit-mask:radial-gradient(ellipse 6.500vw 7.400vh at 6.250vw 9.600vh,#000 98%,#0000) 0 0/12.500vw 100%,linear-gradient(#000 0 0) 0 0/100% 10.400vh no-repeat;mask:radial-gradient(ellipse 6.500vw 7.400vh at 6.250vw 9.600vh,#000 98%,#0000) 0 0/12.500vw 100%,linear-gradient(#000 0 0) 0 0/100% 10.400vh no-repeat;filter:brightness(.94);transition:transform .6s ease-in}
