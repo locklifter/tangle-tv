@@ -140,9 +140,9 @@ function shop(keep) {
   const b = Store.balance(), seen = Local.get('shopSeen', []), now = within(), had = document.activeElement?.closest?.('[data-item]')?.dataset.item;
   if (now.some(id => !seen.includes(id))) Local.set('shopSeen', [...new Set([...seen, ...now])]); lookAtPurse();
   const m = shopOf(b), as = JSON.stringify([m, b.away, lang]), at = $('.hall.shop .scroller'); if (keep === true && at && shop.as === as) return; shop.as = as;
-  const top = keep === true && at ? at.scrollTop : 0, high = keep === true && at ? at.firstElementChild.style.height : '';
+  const top = keep === true && at ? at.scrollTop : 0, high = keep === true && at ? at.firstElementChild.style.height : '', size = keep === true && at ? at.style.cssText : '';
   const ware = w => `<button data-item="${w.id}" class="${w.state}" ${w.state === 'mine' ? `aria-pressed="${w.on}"` : w.state === 'can' ? '' : 'disabled'}>${w.name}, ${w.price}${w.low ? `, ${w.low}` : ''}</button>`, line = ([name, cells]) => `<p>${name}: ${cells.join(', ')}</p>`;
-  hallPage(() => { app.innerHTML = `<div class="hall porch shop"><h1>${m.title}</h1><p class="purse" role="img" aria-label="${plural(b.left, 'button').replace(/^\S+/, m.left)}">${m.left}</p><div class="scroller"><div style="height:${high}">${m.away ? `<p class="away">${m.away}</p>` : ''}${ware(m.big)}${m.racks.map(r => `<h2>${r.title}</h2>${r.wares.map(ware).join('')}`).join('')}<p>${m.earns.lines.join(' ')}</p>${line(m.earns.letters)}${line(m.earns.buttons)}</div></div></div>`; $('.hall.shop .scroller').scrollTop = top; if (had && $('#ask').hidden && $('#prize').hidden) toItem(had); }, () => shopOf(Store.balance()));
+  hallPage(() => { app.innerHTML = `<div class="hall porch shop"><h1>${m.title}</h1><p class="purse" role="img" aria-label="${plural(b.left, 'button').replace(/^\S+/, m.left)}">${m.left}</p><div class="scroller" style="${size}"><div style="height:${high}">${m.away ? `<p class="away">${m.away}</p>` : ''}${ware(m.big)}${m.racks.map(r => `<h2>${r.title}</h2>${r.wares.map(ware).join('')}`).join('')}<p>${m.earns.lines.join(' ')}</p>${line(m.earns.letters)}${line(m.earns.buttons)}</div></div></div>`; $('.hall.shop .scroller').scrollTop = top; if (had && $('#ask').hidden && $('#prize').hidden) toItem(had); }, () => shopOf(Store.balance()));
 }
 // What the shop has to show (stall.js draws it).
 function shopOf(b) {
