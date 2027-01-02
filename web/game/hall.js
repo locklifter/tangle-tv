@@ -4,7 +4,7 @@
 //     home: { say, buttons: [texts], version: { say, press } }   lobby: { title, say, code, url, site: how it is written, aid: [texts], plan: [texts], tune, leave, go }   announce: { over, text, tone, say, powers, lives }   count: { title, say, go: what follows 1 }
 //   What can be pressed is a real button of the page that carries data-at, the name of its place; the drawing shows it.
 const Hall = (() => {
-  // Other files may bring screens of their own, for the same stage (porch.js): for each kind { files, layout, build }. What `build` gives then has page(box) too.
+  // Other files may bring screens of their own, for the same stage (porch.js, recap.js): for each kind { files, layout, build }. What `build` gives then has page(box) too.
   const others = {}, of = m => others[m.kind] || { files, layout, build };
   const P = () => Knit.paint, quick = Fx.still, TILES = ['#d9604c', '#b97d10', '#2f8a70', '#6f64c4'], DOTS = ['#7468c9', '#e0a032', '#3fa587', '#4b97cc', '#d9604c'];
   const TONES = { fight: ['#ff8a5e', '#b2492a', '#4a1420', '#ffe3cf'], coop: ['#9fe0bd', '#4f9c79', '#17463c', '#f5fff4'], gold: ['#ffd75e', '#bd8a1c', '#5a3a06', '#fff8dc'], flash: ['#8fe3ea', '#3f98a3', '#0f4550', '#f2ffff'], big: ['#ffb3d1', '#c06a90', '#5c1a3a', '#fff3f8'] };
@@ -105,7 +105,7 @@ const Hall = (() => {
     let d = null, gone = false; const leave = () => { S.close(); holder.remove(); if (!document.querySelector('#stage')) document.body.classList.remove('drawn'); }; if (!still()) { leave(); return null; }
     const make = m => { const was = me.m; me.m = m; me.at = of(m).layout(m, S.W, S.H, edges()); d = of(m).build(S, m, me.at, was); me.troupe = d.troupe; me.ink = d.troupe?.ink || null; };
     const me = {
-      S, m, at: null, troupe: null, ink: null, count: t => d.count?.(t), pill: (...a) => d.pill(...a), feel: (...a) => d.feel?.(...a), get demo() { return d.demo; },
+      S, m, at: null, troupe: null, ink: null, count: t => d.count?.(t), pill: (...a) => d.pill(...a), feel: (...a) => d.feel?.(...a), begin: o => d.begin?.(o), get demo() { return d.demo; },
       // The next screen on the same stage: what it lacks is painted out of sight first, then it takes the place of this one within one image.
       async become(m, still) { await me.ready(m, still); if (!still() || gone) return false; const had = me.m.kind === 'lobby' && m.kind === 'lobby' && new Set(me.m.seats.map(s => s.pid)); S.clear(); make(m); if (had && !quick.matches) for (const s of m.seats) if (!had.has(s.pid)) { const t = d.troupe.one(s.pid); S.frames(t.stand, [{ transform: 'translateY(-60px) scale(.3)' }, { transform: 'scale(1.1,.9)', offset: .6 }, { transform: 'scale(.97,1.04)', offset: .8 }, { transform: 'none' }], { duration: 480, easing: 'ease-out' }); } return true; },
       async ready(m, still) { await need(m); if (still() && !gone) await S.warm(() => of(m).build(S, m, of(m).layout(m, S.W, S.H, edges()))); },
@@ -118,6 +118,6 @@ const Hall = (() => {
       show() { document.body.classList.add('drawn'); holder.className = ''; me.took ??= Math.round(performance.now() - t0); }, close() { if (gone) return; gone = true; leave(); }, give() { if (gone) return null; gone = true; holder.remove(); return S; },
     }; make(m); return me;
   }
-  return { open, layout, add(kinds, maker) { for (const k of kinds) others[k] = maker; } };
+  return { open, layout, row, label, add(kinds, maker) { for (const k of kinds) others[k] = maker; } };
 })();
 window.Hall = Hall;

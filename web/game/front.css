@@ -7,21 +7,6 @@
   /* The waiting room: one card to join the party, one to set it and start it. Each button sits with what it is about, none over the room. */
   .roomcode span:nth-child(1){--k:#d9604c;--r:-4deg}.roomcode span:nth-child(2){--k:#c9851c;--r:2deg}.roomcode span:nth-child(3){--k:#36947a;--r:-2deg}.roomcode span:nth-child(4){--k:#7468c9;--r:4deg}
 }
-@media(min-width:761px) and (min-height:501px){
-  /* The round: the board in the middle, as large as the screen lets it be, the players on both sides */
-  /* Between two rounds */
-  .wrapup.page{grid-template-columns:min(40vh,24vw) minmax(0,1.35fr) minmax(0,1fr);grid-template-rows:auto auto auto;gap:1.1em 1.6em;max-width:68em;align-items:stretch}
-  .page>.missedbox,.page>.stack{display:contents}
-  .page h1.slam{grid-area:1/1/2/-1;justify-self:center;margin:0;font-size:2.05em;line-height:1.05;color:#fff;background:url(felt.webp) 0 0/256px #3a927d;background-blend-mode:multiply;padding:.34em 1.3em .42em;border-radius:.55em;box-shadow:inset 0 0 0 .1em #ffffff60,0 .2em 0 #276c5c,0 .45em .6em #3a2a5533;text-shadow:0 .05em 0 #0003}
-  .page .stack>p:first-child,.page .hint{display:none}
-  .page>.missedbox>.board{grid-area:2/1;width:100%;align-self:center}
-  .page .missedword.missedword{grid-area:2/2;margin:0;position:relative;align-content:center;gap:.7em;padding:1.1em 1.4em;border-radius:1.6em;background:url(felt.webp) 0 0/256px var(--cream);background-blend-mode:multiply;box-shadow:inset 0 0 0 .22em var(--rim),0 .4em 0 var(--lip),0 .8em 1.2em #3a2a5533}
-  .page .missedword.missedword::before{content:'';position:absolute;inset:.55em;border:2.5px dashed var(--seam,#e58a78);border-radius:1.2em;pointer-events:none}
-  .page .missedword h3{font-size:1.2em}.page .missedword .slot{height:3.1em}.page .missedword .chip.chip b{font-size:min(2.3em,calc((100cqw/var(--wide,8) - 3px)/1.14))}.page .missedword .means.means{font-size:1em;height:3.9em;-webkit-line-clamp:3}
-  .page.bare .missedword.missedword{grid-column:2/-1}
-  .page .awards{grid-area:2/3;align-content:center;gap:.65em;max-width:none}.page .awards li{border-left:0;border-radius:1.3em;padding:.5em .9em .55em .6em;box-shadow:0 .32em 0 var(--lip),0 .6em .8em #3a2a5526}.page .awards .cat{width:3.7em}
-  .page .row{grid-area:3/1/4/-1;justify-content:center;align-items:center;margin-top:.1em}
-}
 /* The phone's front page */
 .btn .other{display:none}.btn>.modeicon{display:inline-block;width:1.4em;height:1.4em;vertical-align:-.34em;margin-right:.45em}
 @media(max-width:760px){

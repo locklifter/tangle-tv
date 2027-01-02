@@ -30,12 +30,11 @@ header nav .langs.langs{height:42px;min-height:0;min-width:42px;box-sizing:borde
 .knot .shut{position:absolute;right:-4px;bottom:-4px;width:25px;height:27px;z-index:2}.knot .shut svg{width:100%;height:100%;display:block}
 /* ---------- Batch 3: titles on hanging cloth labels, three ranks of buttons, the TV between rounds ---------- */
 /* every screen title = one cream cloth label, sewn, hung by two threads. Rainbow letters stay reserved for the winner */
-main h1:not(.logo):not(.huge1):not([class*=sp-]),.dressing #closet h2.h2,.page h1.slam.slam{position:relative;z-index:4;width:fit-content!important;max-width:92%;background:url(felt.webp) 0 0/220px #fff4dc!important;background-blend-mode:multiply!important;color:#46308f!important;text-shadow:none!important;-webkit-text-stroke:0;border-radius:.42em!important;padding:.3em .85em .4em!important;line-height:1.05!important;outline:2.5px dashed #e0527f;outline-offset:-7px;box-shadow:0 .14em 0 #c9a876,0 .3em .4em #1b0f4466!important;rotate:-1.2deg}
+main h1:not(.logo):not(.huge1):not([class*=sp-]),.dressing #closet h2.h2{position:relative;z-index:4;width:fit-content!important;max-width:92%;background:url(felt.webp) 0 0/220px #fff4dc!important;background-blend-mode:multiply!important;color:#46308f!important;text-shadow:none!important;-webkit-text-stroke:0;border-radius:.42em!important;padding:.3em .85em .4em!important;line-height:1.05!important;outline:2.5px dashed #e0527f;outline-offset:-7px;box-shadow:0 .14em 0 #c9a876,0 .3em .4em #1b0f4466!important;rotate:-1.2deg}
 body[data-scene=day] main h1:not(.logo):not(.huge1):not([class*=sp-]){color:#1d434d!important}
 main h1:not(.logo):not(.huge1):not([class*=sp-])::before,main h1:not(.logo):not(.huge1):not([class*=sp-])::after{content:"";position:absolute;bottom:calc(100% - .16em);width:3px;height:1.1em;border-radius:3px;background:repeating-linear-gradient(#fff3dc 0 4px,#d9b98a 4px 6px)}
 main h1:not(.logo):not(.huge1):not([class*=sp-])::before{left:16%}main h1:not(.logo):not(.huge1):not([class*=sp-])::after{right:16%}
 .tuning h1:not(.logo):not(.huge1):not([class*=sp-]){font-size:2.7em!important;margin:-.25em auto -.2em!important}
-.page h1.slam.slam{font-size:2.2em!important}
 @media(max-width:760px){main .stack>h1:not(.logo):not(.huge1):not([class*=sp-]),.house h1:not(.logo):not(.huge1):not([class*=sp-]),.stats h1:not(.logo):not(.huge1):not([class*=sp-]){font-size:36px!important}.stats h1:not(.logo):not(.huge1):not([class*=sp-]){margin-left:4px!important}}
 .house.home2 h1:not(.logo):not(.huge1):not([class*=sp-]){margin-bottom:10px!important}.stats h1:not(.logo):not(.huge1):not([class*=sp-]){flex:none!important;text-align:center}
 /* The cushions themselves are in cushion.css. Leave: outline only. */
@@ -47,33 +46,7 @@ body[data-scene=day] .btn[data-act=leave][data-act=leave]{background:#fffaf0d9;c
 .tvbox .tv .btn.hot.huge.huge,.tvbox .home .btn.hot.huge.huge{font-size:27px!important;padding:11px 38px 15px!important;min-height:0}
 .tvbox .btn.line.line{font-size:16.5px;padding:9px 20px 11px}
 @media(max-width:760px){.btn.hot.hot{font-size:27px!important;padding-block:17px 20px!important}.journey .btn.hot.hot{font-size:21px!important;padding:12px 20px 15px!important}}
-.tvbox .page .btn.hot.huge.huge{font-size:22px!important;padding:7px 28px 11px!important}.tvbox .page .btn.line.line{padding-block:6px 8px}
 @media(min-width:761px) and (min-height:501px){
-.tv.at-results:has(>.page){--u:min(100vw/960,100vh/540);position:fixed!important;left:50%;top:50%;width:calc(960*var(--u))!important;height:calc(540*var(--u));translate:-50% -50%;max-width:none!important;margin:0!important;padding:0!important}
-.tv.at-results:has(>.page) .page.wrapup{position:absolute!important;inset:calc(22*var(--u)) calc(28*var(--u)) auto!important;width:auto!important;max-width:none!important;margin:0!important;display:grid!important;grid-template-columns:calc(270*var(--u)) minmax(0,1fr) calc(258*var(--u))!important;grid-template-rows:auto calc(270*var(--u)) auto!important;gap:calc(14*var(--u)) calc(18*var(--u))!important}
-.tv.at-results:has(>.page) .page>.missedbox>.board{width:calc(270*var(--u))!important;height:calc(270*var(--u))!important;max-width:none!important;align-self:start!important}
-.tv.at-results:has(>.page) .page .missedword.missedword{height:auto!important;gap:calc(12*var(--u))!important;padding:calc(20*var(--u)) calc(18*var(--u))!important}
-.tv.at-results:has(>.page) .page .missedword h3{font-size:calc(21*var(--u))!important}
-.tv.at-results:has(>.page) .page .missedword .slot{height:auto!important}
-.tv.at-results:has(>.page) .page .missedword .chip.chip b{font-size:min(calc(41*var(--u)),calc((100cqw/var(--wide,8) - 3*var(--u))/1.14))!important}
-.tv.at-results:has(>.page) .page .missedword .means.means{font-size:calc(18*var(--u))!important;line-height:1.3!important;height:auto!important;min-height:2.6em}
-.tv.at-results:has(>.page) .page .awards{align-content:space-between!important;gap:0!important;height:calc(270*var(--u))}
-.tv.at-results:has(>.page) .page .awards li{height:calc(80*var(--u));box-sizing:border-box}
-.tv.at-results:has(>.page) .page .row{grid-area:3/3!important;display:grid!important;gap:calc(14*var(--u))!important;margin-top:calc(16*var(--u))!important;justify-items:stretch!important}
-.tv.at-results:has(>.page) .page .row .btn{width:100%!important;margin:0!important}
-.tv.at-results:has(>.page) .page .row .hot{font-size:calc(25*var(--u))!important;padding:calc(14*var(--u)) calc(8*var(--u)) calc(17*var(--u))!important}
-.tv.at-results:has(>.page) .couch{position:absolute!important;left:calc(28*var(--u))!important;right:calc(304*var(--u))!important;width:auto!important;bottom:calc(12*var(--u))!important;justify-content:space-evenly!important;margin:0!important;transform:none!important}
-.tv.at-results:has(>.page) .page .missedword .means.means{-webkit-line-clamp:5!important}
-.tv.at-results:has(>.page) .page .row .btn.line{font-size:calc(18*var(--u))!important}
-.tv.at-results:has(>.page) .couch .seat{flex:0 1 calc(150*var(--u))!important}
-.tv.at-results:has(>.page) .couch .seat .cat{width:calc(114*var(--u))!important;max-width:100%}
-.tv.at-results:has(>.page) .couch .cushion{top:auto!important;bottom:calc(26*var(--u))!important}
-.tv.at-results:has(>.page) .couch:has(>.seat:nth-child(5)) .seat .cat{width:calc(98*var(--u))!important}
-.tv.at-results:has(>.page) .page .row{width:calc(258*var(--u))!important;max-width:none!important;padding:0!important;grid-template-columns:calc(258*var(--u))!important;justify-self:start!important}
-.tv.at-results:has(>.page) .page .row .btn{max-width:none!important;min-width:0!important}
-.tv.at-results:has(>.page) .page .awards li{font-size:calc(15*var(--u))!important;line-height:1.2!important;gap:calc(9*var(--u))!important;padding:calc(6*var(--u)) calc(10*var(--u)) calc(8*var(--u))!important}
-.tv.at-results:has(>.page) .page .awards li b{font-size:calc(17*var(--u))!important}
-.tv.at-results:has(>.page) .page .awards li span{text-wrap:balance}
 }
 /* Long names stay on one line; the label is smaller where the page is small */
 main h1:not(.logo):not(.huge1):not([class*=sp-]){margin-inline:auto!important}
