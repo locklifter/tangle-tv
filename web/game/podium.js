@@ -89,12 +89,12 @@ const Podium = (() => {
     const t0 = performance.now(); await need(m); if (!still()) return null;
     const holder = document.createElement('div'); holder.id = 'stage'; holder.className = 'getting'; document.getElementById('room').after(holder); let S; try { S = await Knit.open(holder, { lost }); } catch (e) { holder.remove(); throw e; }
     const leave = () => { S.close(); holder.remove(); if (!document.querySelector('#stage')) document.body.classList.remove('drawn'); }; if (!still()) { leave(); return null; }
-    const at = layout(m, innerWidth, innerHeight, edges()), d = build(S, m, at), quick = Fx.still.matches, kings = new Set(m.winners), one = pid => d.cats.get(pid);
+    const at = layout(m, innerWidth, innerHeight, edges()), had = S.painted(), d = build(S, m, at), made = S.painted() - had, quick = Fx.still.matches, kings = new Set(m.winners), one = pid => d.cats.get(pid);
     // Where a crown sits on a companion, and how big it is there.
     const spot = (c, wins) => { const [x, y] = c.at(), k = c.w / 120; return { x, y: y - 111 * k, k: k * Art.hatSize(wins) }; };
     const ribbon = (i, pop) => { d.ribbons.forEach((o, j) => { o.visible = i === j; }); const o = d.ribbons[i]; if (o && pop && !quick) { o.scale.set(1.25); S.to(o, { scale: 1 }, 300); } S.draw(); };
     const me = {
-      S, took: Math.round(performance.now() - t0), at,
+      S, took: Math.round(performance.now() - t0), at, made, // how many pieces had to be painted
       // Before the crown has flown: the old one on the old head, the lamps on the winner.
       before() { S.turnTo('show'); if (at.lamps.length) d.garland.light(0); S.spell(d.letters); for (const c of d.cats.values()) { if (kings.has(c.pid) && c.cat.worn) c.cat.worn.visible = false; if (c.cat.old) c.cat.old.visible = true; } ribbon(0); if (!m.duo) for (const c of d.cats.values()) if (!kings.has(c.pid) && !c.wore) c.cat.feel('happy', 2200); },
       // As it ends.
