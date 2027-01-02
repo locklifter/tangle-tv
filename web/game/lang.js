@@ -175,10 +175,7 @@ function paintLang() {
   const set = (s, text) => document.querySelectorAll(s).forEach(e => { e.textContent = T(text); });
   const label = (s, text) => document.querySelectorAll(s).forEach(e => { e.setAttribute('aria-label', T(text)); if (e.title) e.title = T(text); });
   set('claude-share button', 'Share');
-  label('.brand', 'Back to start'); label('#music', 'Music'); label('#sfx', 'Sound effects'); label('#amb', 'Background sounds'); label('#sound', 'Settings'); label('#mixer', 'Settings'); label('#mixer [data-act=quieter]', 'Quieter'); label('#mixer [data-act=louder]', 'Louder');
-  set('#mixtitle', 'Settings'); set('#mixsound', 'Sound');
-  document.querySelectorAll('#mixer [data-mix]').forEach(e => { const name = { music: 'Music', sfx: 'Sound effects', amb: 'Background sounds' }[e.dataset.mix]; e.textContent = T(name); label(`#mixer input[data-kind=${e.dataset.mix}]`, name); }); document.querySelector('#mixer [data-act=mixed]').textContent = T('Done'); document.querySelector('#lightname').textContent = T('Light');
-  for (const [k, v] of [['day', 'Day'], ['night', 'Night'], ['auto', 'Auto']]) document.querySelector(`#mixer [data-light=${k}]`).innerHTML = Art.icon({ day: 'sunny', night: 'moon', auto: 'clock' }[k]) + `<span>${T(v)}</span>`;
+  label('.brand', 'Back to start'); label('#sound', 'Settings'); label('#mixer', 'Settings'); window.paintMixer?.();
   const b = document.getElementById('lang'), other = lang === 'fr' ? 'en' : 'fr', name = other === 'fr' ? 'Jouer en français' : 'Play in English';
   b.textContent = other.toUpperCase(); b.lang = other; b.title = name; b.setAttribute('aria-label', name);
 }

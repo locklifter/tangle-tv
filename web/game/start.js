@@ -90,11 +90,11 @@ const acts = {
   full: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())?.catch?.(() => {}),
   lang: () => setLang(lang === 'fr' ? 'en' : 'fr'),
   sound: () => $('#mixer').hidden ? openMixer() : closeMixer(),
-  mixed: () => closeMixer(), fps: () => { Meter.set(!Meter.on); paintSound(); },
+  mixed: () => closeMixer(), fps: () => { Meter.set(!Meter.on); paintMixer(); },
   pieces: async () => { if (party || busyNow() || $('.drawnpage')) return; await part('knit.js'); await part('pieces.js'); closeMixer(); Pieces.open(); },
   quieter: b => setVolume(b.dataset.kind, Sound.volume[b.dataset.kind] - 1), louder: b => setVolume(b.dataset.kind, Sound.volume[b.dataset.kind] + 1),
-  music: () => { Sound.setMusic(!Sound.musicOn); paintSound(); }, amb: () => { Sound.setAmb(!Sound.ambOn); paintSound(); },
-  sfx: () => { Sound.setSfx(!Sound.sfxOn); paintSound(); Sound.play('word', 1); },
+  music: () => { Sound.setMusic(!Sound.musicOn); paintMixer(); }, amb: () => { Sound.setAmb(!Sound.ambOn); paintMixer(); },
+  sfx: () => { Sound.setSfx(!Sound.sfxOn); paintMixer(); Sound.play('word', 1); },
   copy: async e => {
     const r = shown, text = T('Tangle, {0}: {1}, {2}, {3} of {4} everyday words', dateOf(r.t), plural(r.score, 'point'), plural(r.w.length, 'word'), r.common[0], r.common[1]);
     try { await navigator.clipboard.writeText(text); e.textContent = T('Copied'); } catch { e.textContent = T('Copy blocked here'); }
@@ -166,7 +166,7 @@ const showTip = e => {
 };
 addEventListener('pointerover', showTip); addEventListener('focusin', showTip);
 $('#mixer').addEventListener('input', e => { if (e.target.dataset.kind) setVolume(e.target.dataset.kind, +e.target.value); });
-addEventListener('pointerdown', e => { if (!$('#mixer').hidden && !e.target.closest('#mixer, #sound')) { $('#mixer').hidden = true; $('#sound').setAttribute('aria-expanded', false); } });
+addEventListener('pointerdown', e => { if (!$('#mixer').hidden && !e.target.closest('#mixer, #sound')) hideMixer(); });
 addEventListener('scroll', () => { tip.hidden = true; });
 addEventListener('hashchange', route);
 function route() {
@@ -189,7 +189,7 @@ async function start() {
   // Browsers allow sound only after a touch or a key.
   for (const type of ['pointerdown', 'pointerup', 'keydown']) addEventListener(type, Sound.unlock, { capture: true });
   scene('day', 'lobby');
-  paintSound();
+  paintMixer();
   paintLang(); $('.loading').textContent = T('Untangling the letters…');
   // A game that was cut off by a reload goes on in the language it started in.
   try { await Promise.all([...new Set([lang, langOf(Local.get('live', null) || { lang })])].map(need)); } catch { return noWords(); }

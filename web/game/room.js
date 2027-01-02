@@ -15,13 +15,7 @@ const drawRoom = () => {
 const goTo = p => { placeNow = known(p); drawRoom(); Sound.place(placeNow, !isDay()); };
 const placesWon = () => [...new Set([...Quest.won(), ...Local.get('placesHome', [])])].filter(id => Quest.worlds.some(w => w.id === id));
 const placeName = id => T(Quest.worlds.find(w => w.id === id)?.name || 'The living room');
-function paintPlace() {
-  const all = ['', ...Quest.worlds.map(w => w.id)], won = placesWon();
-  $('#placename').textContent = T('Place');
-  $('#places').innerHTML = all.map((id, i) => { const ok = !id || id === place || won.includes(id); return `<button data-place="${id}" style="--i:${i}" ${ok ? '' : 'disabled'} aria-pressed="${id === place}" aria-label="${placeName(id)}${ok ? '' : ', ' + T('locked')}"><i>${ok ? '' : Art.icon('lock')}</i><span>${placeName(id)}</span></button>`; }).join('');
-  $('#placehint').textContent = won.length < 4 ? T('Win more places on the journey') : '';
-}
-function setPlace(id) { const had = document.activeElement?.closest?.('#places'); place = id; Local.set('place', id); goTo(id); paintPlace(); if (had) $(`#places [data-place="${id}"]`)?.focus(); }
+function setPlace(id) { place = id; Local.set('place', id); goTo(id); paintMixer(); }
 
 // scene: day, night or party. song: lobby, play, results or none. In a party the music comes from the big screen only.
 // The light: day, night, or by the clock of this device. Without a choice, the clock decides.
@@ -37,7 +31,7 @@ function paintLight() {
   const now = lightOf(document.body.dataset.stage), [from, to] = now === 'day' ? ['night', 'day'] : ['day', 'night'];
   document.body.dataset.scene = now; again(); Sound.place(placeNow, now !== 'day');
   app.querySelectorAll('image').forEach(i => { const h = i.getAttribute('href'); if (h.startsWith('tiles-')) i.setAttribute('href', h.replace(from, to)); else if (h.startsWith('tray')) i.setAttribute('href', h.replace(/[dn]\.webp/, to[0] + '.webp')); });
-  document.querySelectorAll('#mixer [data-light]').forEach(b => b.setAttribute('aria-pressed', b.dataset.light === light));
+  paintMixer();
 }
 setInterval(() => { if (light === 'auto' && document.body.dataset.scene !== lightOf(document.body.dataset.stage)) paintLight(); }, 60000);
 // A wool curtain closes and opens between two big moments. Turning the pages of a menu needs no curtain.
@@ -71,26 +65,6 @@ function sides(on) {
   if (box && !on && !box.className) { box.className = 'open'; setTimeout(() => box.remove(), 800); if (view === 'host') Sound.play('swish'); }
 }
 function scene(name, song) { if (view !== 'host' || name !== 'night') sides(false); if (drapes?.closing) drapes.end(); if (name !== 'party' && view !== 'finale') lights(''); sceneOf = view; if (name !== 'day' && !$('#closet').hidden) { $('#closet').hidden = true; document.body.classList.remove('dressing'); } document.body.dataset.stage = name; document.body.dataset.scene = lightOf(name); document.body.classList.toggle('hosting', !!party?.h && view === 'host'); if (name !== 'night') cast.stop(); Sound.music(party && !party.h ? null : song); }
-const paintSound = () => {
-  // The page of examples of the drawn pieces (pieces.js), never offered in a party or a round.
-  let more = $('#mixer .more'); if (!more) { more = Object.assign(document.createElement('div'), { className: 'more', innerHTML: '<button class="btn line" data-act="pieces"></button><button class="btn line" data-act="fps"></button>' }); $('#mixer [data-act=mixed]').before(more); }
-  const [test, fps] = more.children; test.textContent = T('New look of the pieces'); test.hidden = !!party || busyNow(); fps.textContent = T(Meter.on ? 'FPS: on' : 'FPS: off'); fps.setAttribute('aria-pressed', Meter.on);
-  if (Net.tv) { // on a TV, the delay is worth knowing: it tells whether the game or the TV is late
-    const row = [...document.querySelectorAll('#mixer .mixrow')].at(-1), el = $('#lag') || row.insertAdjacentElement('afterend', Object.assign(document.createElement('p'), { id: 'lag' }));
-    el.textContent = Sound.lag === null ? '' : T('Sound delay measured by the game: {0} ms', Sound.lag) + (Sound.tried.length ? ` (${Sound.tried.map(t => t.ms).join(' · ')})` : '');
-  }
-  for (const [kind, on] of [['music', Sound.musicOn], ['sfx', Sound.sfxOn], ['amb', Sound.ambOn]]) {
-    const b = $('#' + kind), bar = $(`#mixer input[data-kind=${kind}]`), v = on ? Sound.volume[kind] : 0;
-    b.classList.toggle('off', !v); b.setAttribute('aria-pressed', !!v); bar.value = v; bar.style.setProperty('--v', v / 10);
-    $(`#mixer [data-act=quieter][data-kind=${kind}]`).disabled = v <= 0; $(`#mixer [data-act=louder][data-kind=${kind}]`).disabled = v >= 10;
-  }
-};
-function setVolume(kind, v) {
-  if (!Sound[kind + 'On']) v = Math.max(1, v > Sound.volume[kind] ? Sound.volume[kind] : v); // turned off: the first press brings it back
-  Sound.setVolume(kind, v); paintSound(); if (kind === 'sfx') Sound.play('word', 1);
-}
-function openMixer() { paintPlace(); $('#quit').hidden = Net.tv || !busyNow(); $('#quit').textContent = party ? T('Leave the party') : T('Leave this round'); $('#mixer').hidden = false; $('#sound').setAttribute('aria-expanded', true); paintSound(); paintLight(); }
-function closeMixer() { $('#mixer').hidden = true; $('#sound').setAttribute('aria-expanded', false); $('#sound').focus({ preventScroll: true }); }
 // Give a cat a mood for a moment, with a hop.
 function mood(cat, m, ms = 1500, hop = true) {
   if (!cat) return; if (cat.closest('.perch')) return show?.draw?.feel?.(cat.parentNode.dataset.pid, m, ms); if (cat.closest('.play')) return pen?.feel(m, ms, hop); if (cat.closest('.porch')) return hall?.feel(m, ms, hop); // drawn: play.js, porch.js

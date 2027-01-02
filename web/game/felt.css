@@ -33,11 +33,11 @@ main h1:not(.logo):not(.huge1):not([class*=sp-]),.dressing #closet h2.h2{positio
 body[data-scene=day] main h1:not(.logo):not(.huge1):not([class*=sp-]){color:#1d434d!important}
 main h1:not(.logo):not(.huge1):not([class*=sp-])::before,main h1:not(.logo):not(.huge1):not([class*=sp-])::after{content:"";position:absolute;bottom:calc(100% - .16em);width:3px;height:1.1em;border-radius:3px;background:repeating-linear-gradient(#fff3dc 0 4px,#d9b98a 4px 6px)}
 main h1:not(.logo):not(.huge1):not([class*=sp-])::before{left:16%}main h1:not(.logo):not(.huge1):not([class*=sp-])::after{right:16%}
-.tuning h1:not(.logo):not(.huge1):not([class*=sp-]){font-size:2.7em!important;margin:-.25em auto -.2em!important}
+
 @media(max-width:760px){main .stack>h1:not(.logo):not(.huge1):not([class*=sp-]),.house h1:not(.logo):not(.huge1):not([class*=sp-]),.stats h1:not(.logo):not(.huge1):not([class*=sp-]){font-size:36px!important}.endpage h1:not(.logo):not(.huge1):not([class*=sp-]){font-size:29px!important}.stats h1:not(.logo):not(.huge1):not([class*=sp-]){margin-left:4px!important}}
 .house.home2 h1:not(.logo):not(.huge1):not([class*=sp-]){margin-bottom:10px!important}.stats h1:not(.logo):not(.huge1):not([class*=sp-]){flex:none!important;text-align:center}
 /* The cushions themselves are in cushion.css. Leave: outline only. */
-.btn.line::before,.wheels .btn::before{display:none!important}
+.btn.line::before{display:none!important}
 .btn.hot.hot{font-family:var(--round);font-weight:400}.btn.line.line{font-weight:900}
 .btn.line.quiet.quiet,.btn.line.line:is([data-act=leave],[data-act=full]){text-shadow:none;border-radius:999px}
 .btn[data-act=leave][data-act=leave],.btn[data-act=full][data-act=full]{background:#2b2058cc;color:#e6dcff;box-shadow:inset 0 0 0 2.5px #a392e0}

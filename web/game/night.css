@@ -1,13 +1,13 @@
 /* What the remote is on, the panels of the count, and lamplight at night. */
 /* What the remote is on, on the TV: the button itself turns gold. Nothing is drawn outside it, so it never hides a neighbour nor leaves the screen. */
-.tvbox #app :focus:is(.btn:not([data-act=skip]),.seg button,.wheel button,.chip),.tvbox header :focus,.tvbox #mixer :focus:not(#places button){background:url(felt.webp) 0 0/200px #ffd45c;background-blend-mode:multiply;color:#24414d;outline:4px solid #24414d;outline-offset:-4px;text-shadow:none;opacity:1}.tvbox .btn:focus{--seam:#24414d}.tvbox .btn:focus::before{border-color:#24414d70;inset:8px}
+.tvbox #app :focus:is(.btn:not([data-act=skip]),.seg button,.chip),.tvbox header :focus{background:url(felt.webp) 0 0/200px #ffd45c;background-blend-mode:multiply;color:#24414d;outline:4px solid #24414d;outline-offset:-4px;text-shadow:none;opacity:1}.tvbox .btn:focus{--seam:#24414d}.tvbox .btn:focus::before{border-color:#24414d70;inset:8px}
 .tvbox header :focus{border-radius:14px}
 /* The felt buttons at the top (language, settings, back) keep their cloth with !important: gold must win there too. */
 .tvbox header :is(#sound,.brand,.langs,#ways button).icon.icon:focus,.tvbox header nav .langs.langs.langs:focus{background:url(felt.webp) 0 0/160px #ffd45c!important;background-blend-mode:multiply!important;color:#24414d;outline:4px solid #24414d;outline-offset:-4px;box-shadow:0 4px 0 #b06f08!important}.tvbox header :focus svg{color:#24414d}
-.tvbox .gamecards [aria-pressed=true]{outline:none}.tvbox .gamecards button:not([aria-pressed=true]){filter:saturate(.7) brightness(.86)}.tvbox .gamecards button:focus{outline:.55em solid #ffd75e;outline-offset:-.55em;box-shadow:inset 0 0 0 .8em #24414d,0 .6em 0 color-mix(in oklab,var(--k),#000 24%);filter:none}
-.tvbox .gamecards [aria-pressed=true]::after{right:.5em;top:.4em}
-.tvbox #places button:focus{outline:none}.tvbox #places button:focus i{outline:4px solid #ffd45c;outline-offset:-4px;box-shadow:inset 0 0 0 7px #24414d}.tvbox #places button:focus span{background:#ffd45c;color:#24414d;border-radius:8px}
-@media(max-height:620px){.tvbox #mixer:not([hidden]){max-height:calc(100vh - 74px);overflow:auto;box-sizing:border-box;padding:14px 20px 12px}.tvbox #mixer [data-mix]{display:none}.tvbox #mixer .mixrow{margin-bottom:7px}}
+
+
+
+
 /* The count holds still: whatever the word is, plain, golden or long, every part keeps its place */
 @media(min-width:900px) and (min-height:501px){main:has(>.tv:is(.at-tally,.at-reveal)){padding-bottom:0}.tvbox:has(main :is(.at-tally,.at-reveal)){overflow:hidden}}
 /* The crown's ribbon: a band of felt in front, its two ends folded behind it, and air between it and the buttons */

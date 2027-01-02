@@ -39,7 +39,7 @@
 .words .twice em,.words .twice i{color:inherit}
 .topline:not(.panel) .grow>p,.stack:not(.panel)>h1+p:not(.soft,.crownline,.big){background:color-mix(in srgb,var(--halo) 84%,transparent);border-radius:14px;padding:.25em .7em .3em;margin-left:-.4em;width:fit-content;text-shadow:none!important}
 .tabbed #closet{inset-block-start:max(4px,env(safe-area-inset-top))}
-.tvbox .mixrow{margin-top:8px}
+
 @media(max-width:360px){.wearables em{letter-spacing:0;padding:4px 6px;font-size:10px}#tabs button{font-size:12.5px}.found .row{flex-wrap:nowrap}.found .row .btn{flex:1;padding-inline:8px;font-size:15px}}
 @media(min-width:560px) and (max-height:480px){
 body:not(.tvbox):has(.play) header{position:absolute;right:0;top:0;z-index:3}body:not(.tvbox):has(.play) .brand{display:none}
@@ -64,7 +64,7 @@ body:not(.tvbox) .play .found{padding-top:58px;max-height:calc(100dvh - 12px);al
 @media(max-height:480px){#prize{grid-template:auto 1fr/auto auto;column-gap:28px;place-content:center;align-items:center}#prize .kick{grid-column:2;align-self:end}#prize .hidden-thing{grid-row:1/span 2;grid-column:1;width:min(38vw,70vh)}#prize .shown .cat{max-height:70vh}#prize .told{grid-column:2;align-self:start}}
 #prize .kick{transition:opacity .3s}#prize.open .kick{opacity:0}
 @media(max-height:480px){#prize .rays{left:27%;top:50%}}
-#mixer #lag{font:700 14px/1.25 Nunito,sans-serif;color:var(--soft);margin:-4px 0 12px}#mixer #lag:empty{display:none}
+
 /* The end of a party is drawn (podium.js): its page keeps the real buttons, the places of the companions and what a screen reader tells. bare: it could not be drawn */
 .stand.stand{position:fixed;inset:0;display:block;max-width:none;margin:0;padding:0;overflow:hidden;contain:strict}.stand:not(.bare)>*{position:absolute;margin:0;padding:0;opacity:0;overflow:hidden;contain:strict;width:2px;height:2px;min-height:0;min-width:0}.stand .perch{pointer-events:none}.perch .cat{display:block;width:100%;height:100%}
 .stand.stand.bare{display:grid;place-content:center;justify-items:center;gap:12px;font-size:1.2em}main:has(.stand){padding-bottom:0}.at-final:has(.stand),.at-play,.at-collect,.tv:has(>.hall){min-height:10px}
@@ -73,5 +73,5 @@ body:not(.tvbox) .play .found{padding-top:58px;max-height:calc(100dvh - 12px);al
 /* The front page of the TV, the lobby and the count-down are drawn (hall.js): their page is there for the same reasons, and for its real buttons. */
 .hall{position:fixed;inset:0;margin:0;padding:0;overflow:hidden;contain:strict}.hall.recap{display:block;max-width:none;width:auto}.hall:not(.bare) :is(h1,h2,p,ul,.lives,#tick,#version span){position:absolute;width:2px;height:2px;margin:0;padding:0;opacity:0;overflow:hidden;white-space:nowrap}.hall:not(.bare) :is(button,.seat){position:absolute;margin:0;padding:0;min-width:0;min-height:0;opacity:0!important;overflow:hidden;animation:none}.hall:not(.bare) .cat{position:absolute;inset:0;width:auto;height:auto;margin:0;animation:none}.hall.bare{display:grid;place-content:center;justify-items:center;gap:12px;font-size:1.3em;text-align:center}
 .round.bare{display:grid;place-content:center;justify-items:center;gap:12px;font-size:1.3em}.round.bare .board{display:grid;grid-template-columns:repeat(var(--n),1.6em);gap:.2em;font:400 2em/1.6 var(--round);text-align:center;width:auto;height:auto}.round.bare .wing{display:inline-flex;gap:1em;margin:0 1em}
-#mixer .more{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}#mixer .more .btn{flex:1 1 auto;margin:0;padding-inline:12px;font-size:16px;white-space:nowrap}
-#meter{position:fixed;z-index:9999;left:50%;top:calc(4px + env(safe-area-inset-top));translate:-50%;padding:3px 8px 4px;border-radius:8px;background:#10231fd9;color:#8ff0b5;font:700 13px/1.25 Nunito,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none;contain:content}#meter b{font-size:1.3em}#meter i{font-style:normal;color:#dfeee6}#meter.rest{color:#b9c9ff}#meter.low{color:#ffd45c}#meter.bad,#meter.late i{color:#ff9a8a}.tvbox #meter{font-size:17px}.tvbox #mixer .more{padding-right:120px}
+
+#meter{position:fixed;z-index:9999;left:50%;top:calc(4px + env(safe-area-inset-top));translate:-50%;padding:3px 8px 4px;border-radius:8px;background:#10231fd9;color:#8ff0b5;font:700 13px/1.25 Nunito,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none;contain:content}#meter b{font-size:1.3em}#meter i{font-style:normal;color:#dfeee6}#meter.rest{color:#b9c9ff}#meter.low{color:#ffd45c}#meter.bad,#meter.late i{color:#ff9a8a}.tvbox #meter{font-size:17px}

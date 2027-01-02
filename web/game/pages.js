@@ -79,5 +79,5 @@ function questEnd(r, played) {
 let askedHome = 0;
 async function askHome(now) {
   if (!Store.saves || (!now && Date.now() - askedHome < 60000)) return; askedHome = Date.now();
-  try { const d = await Store.family(0, today(), lang), won = Quest.worlds.filter((_, w) => d.players.some(p => p.quest?.[`${w}-7`])).map(w => w.id); Local.set('placesHome', won); if (!$('#mixer').hidden) paintPlace(); } catch {}
+  try { const d = await Store.family(0, today(), lang), won = Quest.worlds.filter((_, w) => d.players.some(p => p.quest?.[`${w}-7`])).map(w => w.id); Local.set('placesHome', won); paintMixer(); } catch {}
 }

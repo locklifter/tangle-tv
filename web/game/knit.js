@@ -122,12 +122,12 @@ const Knit = (() => {
   const FADE = { ...COPY, fragment: 'precision mediump float; uniform sampler2D uTexture; uniform float uMix; varying highp vec2 vUV; void main() { gl_FragColor = vec4(texture2D(uTexture, vUV).rgb * uMix, uMix); }' };
   // holder: a box of the page that the stage fills. lost: called if the screen drops its graphics; the stage must then be opened again.
   // from: gives the stage of the drawing that is on view, if there is one: it goes on with the new one, so that nothing is ever empty in between.
-  async function open(holder, { lost, from } = {}) {
+  async function open(holder, { lost, from, own } = {}) { // own: a small see-through stage beside the other one (settings.js)
     await load(); await document.fonts.ready; const P = window.PIXI, W = holder.clientWidth, H = holder.clientHeight, k = Math.min(3, devicePixelRatio || 1, window.TANGLE_SERVER?.tv ? Math.max(1, 1080 / innerHeight) : 3);
     const handed = await from?.(); if (handed) { if (handed.W === W && handed.H === H && handed.k === k && !handed.lost()) return handed.again(holder, lost); handed.close(); }
-    if (spare) { const s = spare; spare = null; if (s.W === W && s.H === H && s.k === k && !s.lost()) return s.again(holder, lost); s.end(); }
+    if (spare && !own) { const s = spare; spare = null; if (s.W === W && s.H === H && s.k === k && !s.lost()) return s.again(holder, lost); s.end(); }
     const app = new P.Application(), ui = document.createElement('div');
-    await app.init({ width: W, height: H, resolution: k, antialias: false, preference: 'webgl', powerPreference: 'high-performance', autoStart: false, eventMode: 'none', gcActive: false, background: css('--halo') || '#e4f2e2' }); app.renderer.limits.maxBatchableTextures = 1;
+    await app.init({ width: W, height: H, resolution: k, antialias: false, preference: 'webgl', powerPreference: 'high-performance', autoStart: false, eventMode: 'none', gcActive: false, background: own ? '#000' : css('--halo') || '#e4f2e2', backgroundAlpha: own ? 0 : 1 }); app.renderer.limits.maxBatchableTextures = 1;
     const gl = app.renderer.gl, tex = app.renderer.texture, snap = v => Math.round(v * k) / k, keeps = name => !/^(panel|said|name|row|sign)/.test(name); app.canvas.className = 'knit'; app.canvas.setAttribute('aria-hidden', 'true'); ui.className = 'knitui'; holder.append(app.canvas, ui);
     let over = false, resting = false; app.canvas.addEventListener('webglcontextlost', () => { if (over) return; if (resting) S.end(); else lost?.(); });
 
@@ -246,6 +246,9 @@ const Knit = (() => {
       on(el, 'click', e => { if (!e.detail) { down = true; show(); after(90, () => { down = false; if (!box.destroyed) show(); }); } act?.(el); }); show(); }; takes(el);
       return { el, box, takes, off(v) { dark = el.disabled = !!v; show(); } };
     }
+
+    // The same for anything else that is drawn: shows(lit, down) is called when the real button it gets is pressed, or chosen with the remote or the keyboard.
+    const hand = (box, shows) => { let el = null, down = false; const show = () => { if (box.destroyed) return; shows(!!el && document.activeElement === el && (!!window.Remote || el.matches(':focus-visible')), down); draw(); }; return { show, takes(e) { if (el !== e) { el = e; for (const [t, v] of [['pointerdown', true], ['pointerup', false], ['pointercancel', false], ['pointerleave', false]]) on(e, t, () => { down = v && !e.disabled; show(); }); for (const t of ['focus', 'blur']) on(e, t, show); } show(); }, off() {} }; };
 
     /* ---------- Cloth ---------- */
     // The same in a piece that moves (panel) and in the picture behind (paint.card, paint.title).
@@ -460,7 +463,7 @@ const Knit = (() => {
       for (const l of [false, true]) { sets[l] = make(l); sets[l].all.visible = false; }
       return { box, set(text, left, last) { const s = sets[!!last], fresh = s !== now; if (fresh) { if (now) now.all.visible = false; now = s; s.all.visible = true; s.turn(held); } if (fresh || text !== said) { s.text(text); said = text; } if (left !== goal) { const a = held; goal = left; run(Math.abs(left - a) < .1 ? 950 : 1, v => { if (goal !== left) return; held = a + (left - a) * v; now.turn(held); }, { ease: 'line' }); } draw(); } }; // it runs on from one second to the next
     }
-    const S = { garland, frames, figure, dial, W, H, k, root: null, gl, app, ui, to, run, after, draw, clear, back, warm, aside, cover, piece, raw, pic, face, group, type, strand, wool, spell, ribbon, turnTo, button, panel, sewn, cat, spool, board, burst, confetti, cannon, toss, ready, rocket, zone, scroller, snap, watch: f => { seen = f; }, sheets: () => kept.pages.length + brief.pages.length + walls.size, painted: () => painted - ahead, dots: () => [kept, brief, wallStore].flatMap(s => s.pages).reduce((n, p) => n + p.pixelWidth * p.pixelHeight, 0), get now() { return now; }, lost: () => gl.isContextLost(),
+    const S = { garland, frames, figure, dial, W, H, k, root: null, gl, app, ui, to, run, after, draw, clear, back, warm, aside, cover, piece, raw, pic, face, group, type, strand, wool, spell, ribbon, turnTo, button, hand, panel, sewn, cat, spool, board, burst, confetti, cannon, toss, ready, rocket, zone, scroller, snap, watch: f => { seen = f; }, sheets: () => kept.pages.length + brief.pages.length + walls.size, painted: () => painted - ahead, dots: () => [kept, brief, wallStore].flatMap(s => s.pages).reduce((n, p) => n + p.pixelWidth * p.pixelHeight, 0), get now() { return now; }, lost: () => gl.isContextLost(),
       // Closed, it keeps its pieces for the next screen; end: for good.
       close() { if (over || resting) return; clear(); resting = true; cancelAnimationFrame(asked); asked = 0; clearTimeout(alarm); eye.disconnect(); seen = null; app.canvas.remove(); ui.remove(); if (spare || S.lost()) S.end(); else spare = S; },
       again(box, gone) { holder = box; lost = gone; resting = false; was = 0; eye.observe(document.body, { attributes: true, attributeFilter: ['class'] }); holder.append(app.canvas, ui); app.renderer.background.color = css('--halo') || '#e4f2e2'; clear(); return S; },
@@ -474,6 +477,8 @@ const Knit = (() => {
     if (cord) { shape(g, x + cord * .02, y + cord * .02, w - cord * .04, h - cord * .04, cord * .09); g.fillStyle = `color-mix(in srgb, ${css('--cream')} 62%, transparent)`; g.fill(); return frame(g, day() ? 'cord-d' : 'cord-n', 100, cord * .1258, x, y, w, h); }
     shadow(g, '#3a2a5538', 18, 26, () => { shape(g, x, y, w, h, 28); g.fillStyle = css('--lip'); g.fill(); }); shape(g, x, y + 8, w, h, 28); g.fillStyle = css('--lip'); g.fill(); felt(g, x, y, w, h, 28, css('--cream'), 256); shape(g, x + 1.5, y + 1.5, w - 3, h - 3, 26.5); g.strokeStyle = css('--rim'); g.lineWidth = 3; g.stroke(); frame(g, 'stitch', 42, 24, x + 3, y + 3, w - 6, h - 6);
   }
+  // A card that is violet by night, with a light edge.
+  function plate(g, w, h, r = 28) { if (day()) return card(g, 0, 0, w, h); shadow(g, '#0d062a66', 14, 18, () => { shape(g, 0, 8, w, h, r); g.fillStyle = '#1c1240'; g.fill(); }); shape(g, 0, 8, w, h, r); g.fillStyle = '#1c1240'; g.fill(); felt(g, 0, 0, w, h, r, '#30225f', 256); shape(g, 1.5, 1.5, w - 3, h - 3, r - 1.5); g.strokeStyle = '#9b86e6'; g.lineWidth = 3; g.stroke(); }
   // A title on its cloth label, hung by two threads; x, y: its middle; hang: how long the threads are. Gives back its size.
   function title(g, text, x, y, size, hang = .94 * size, { cloth = '#fff4dc', lip = '#c9a876', ink = day() ? '#1d434d' : '#46308f', thread = '#e0527f' } = {}) {
     const f = font(size), w = measure(text, f) + 1.7 * size, h = 1.05 * size + .7 * size, r = .42 * size; g.save(); g.translate(x, y); g.rotate(-1.2 * Math.PI / 180); g.translate(-w / 2, -h / 2);
@@ -512,6 +517,6 @@ const Knit = (() => {
   // The room, as it stands behind every screen.
   const room = (g, W, H) => { const p = im(room.file(W, H)), z = Math.max(W / p.naturalWidth, H / p.naturalHeight), w = p.naturalWidth * z, h = p.naturalHeight * z; g.drawImage(p, (W - w) / 2, H - h, w, h); if (!day()) { g.fillStyle = '#170d3366'; g.fillRect(0, 0, W, H); } };
   room.file = (W, H) => `room-${day() ? 'day' : 'night'}-${H > W ? 'tall' : 'wide'}`;
-  return { get age() { return age; }, spent, chosen, next, open, load, need, have: names => names.every(n => pictures.get(n)?.im.naturalWidth), sheetsIn, paint: { ...paint, figure, cloth, card, title, room, scenery, sceneryFiles, outside, hung, behind }, css, day, hex };
+  return { get age() { return age; }, spent, chosen, next, open, load, need, have: names => names.every(n => pictures.get(n)?.im.naturalWidth), sheetsIn, paint: { ...paint, figure, cloth, card, plate, title, room, scenery, sceneryFiles, outside, hung, behind }, css, day, hex };
 })();
 window.Knit = Knit;
