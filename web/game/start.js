@@ -104,7 +104,7 @@ function choose(key, v) {
   if (key === 'lang') return setLang(v);
   if (party?.h) {
     if (key === 'playing') { party.playing = v === 'true'; if (party.playing) publishMine(); else party.room.set({ p: null }); }
-    else { party.h[key] = ['strike', 'extra', 'teams', 'fight'].includes(key) ? v === 'true' : +v; if (key === 'teams') party.h.coop = v === 'coop'; const { rounds, secs, size, strike, extra, teams, coop, fight } = party.h; Local.set('partyOpts', { rounds, secs, size, strike, extra, teams, coop, fight }); }
+    else { party.h[key] = ['strike', 'extra', 'gifts', 'teams', 'fight'].includes(key) ? v === 'true' : +v; if (key === 'teams') party.h.coop = v === 'coop'; const { rounds, secs, size, strike, extra, gifts, teams, coop, fight } = party.h; Local.set('partyOpts', { rounds, secs, size, strike, extra, gifts, teams, coop, fight }); }
     sendHost(); return hostRoom();
   }
   opts[key] = +v; Local.set('opts', opts);
