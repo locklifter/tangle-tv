@@ -1,13 +1,11 @@
 // The numbers of one person: where they stand, their trophies, their words and their parties. On the TV anyone in the
 // house can be chosen; on a phone it is the phone's own player.
-const Numbers = ({ app, board, wordButtons, boardAndWords, word, byValue, records, fix, tables, me, saved, kinds, dateOf, langOf, need, today, here, opened }) => {
+const Numbers = ({ app, boardAndWords, byValue, records, fix, tables, me, saved, kinds, dateOf, langOf, need, today, here, opened }) => {
   const TV = !!Net.tv, key = s => String(s || '').trim().toLowerCase(), safe = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
   const st = { tab: 'me', who: '', vs: '', kind: 'all', lang: '', letter: '' };
   let people = [], looked = 0, back = 0, open = null; const kept = new Map();
-  const face = (p, m = 'happy') => Art.head(Math.min(Art.cats.length - 1, Math.max(0, p.cat | 0)), m, (p.look || []).map(x => x | 0));
-  const btn = (num, html, on, cls = '') => `<button data-num="${safe(num)}" class="${cls}" ${on === undefined ? '' : `aria-pressed="${!!on}"`}>${html}</button>`;
-  // A row of figures shares one size, small enough for the longest (--n: its digits).
-  const row = (cls, list) => `<div class="${cls}" style="--n:${Math.max(...list.map(x => wide(x[0])))}">${list.map(([v, l]) => `<div><b>${amount(v)}</b>${l}</div>`).join('')}</div>`;
+  const face = (p, m = 'happy', more) => ({ name: p.name, cat: Math.min(Art.cats.length - 1, Math.max(0, p.cat | 0)), look: (p.look || []).map(x => x | 0), mood: m, ...more }), choice = (num, text, on) => ({ num, text, on: !!on });
+  const show1 = (w, l) => Core.show(w, l); // a word with its accents
   const percent = n => n + (lang === 'fr' ? '\u00a0%' : '%');
 
   /* ---------- Whose numbers ---------- */
@@ -52,30 +50,19 @@ const Numbers = ({ app, board, wordButtons, boardAndWords, word, byValue, record
 
   // A yarn that follows the average of five rounds, a small dot for each round and a star for each new best.
   function curve(rounds) {
-    const narrow = !TV && innerWidth <= 760, W = narrow ? 330 : TV ? 1120 : 900, H = narrow ? 190 : TV ? 184 : 230, L = 30, R = 26, top = 16, low = H - 24;
+    const narrow = innerWidth <= 760;
     const list = rounds.slice(narrow ? -25 : -40), from = rounds.length - list.length, v = rounds.map(r => pace([r])); let best = -1; const stars = new Set();
     v.forEach((x, i) => { if (x > best) { if (i >= 5) stars.add(i); best = x; } });
     const shown = v.slice(from), mean = list.map((_, i) => pace(rounds.slice(Math.max(0, from + i - 4), from + i + 1)));
     const most = Math.max(...shown, 1), step = [1, 2, 5, 10, 20, 50, 100].find(s => most / s <= 4) || 200, max = Math.ceil(most / step) * step;
-    const x = i => list.length < 2 ? (L + W - R) / 2 : L + 8 + i / (list.length - 1) * (W - R - L - 8), y = n => low - n / max * (low - top), P = mean.map((m, i) => [x(i), y(m)]), f = n => n.toFixed(1);
-    let d = `M${f(P[0][0])} ${f(P[0][1])}`; for (let i = 1; i < P.length; i++) { const m = (P[i - 1][0] + P[i][0]) / 2; d += `C${f(m)} ${f(P[i - 1][1])} ${f(m)} ${f(P[i][1])} ${f(P[i][0])} ${f(P[i][1])}`; }
-    const end = P.at(-1), marks = [...stars].filter(i => i >= from).slice(-3).map(i => i - from);
-    const text = (r, i) => T('{0}, {1}: {2}, {3} a minute', dateOf(r.t), T(kinds[r.kind] || 'Solo'), plural(r.score, 'point'), decimal(shown[i]));
-    return `<svg class="curve" viewBox="0 0 ${W} ${H}" role="img" aria-label="${T('Points per minute')}: ${T('from {0} to {1}', decimal(mean[0]), decimal(mean.at(-1)))}">
-      ${Array.from({ length: Math.round(max / step) + 1 }, (_, i) => `<path class="gridline" d="M${L} ${f(y(i * step))}H${W - 4}"/><text x="${L - 7}" y="${f(y(i * step) + 4.5)}" text-anchor="end">${i * step}</text>`).join('')}
-      <text x="${L}" y="${H - 4}">${dateOf(list[0].t)}</text>${list.length > 1 ? `<text x="${W - 4}" y="${H - 4}" text-anchor="end">${dateOf(list.at(-1).t)}</text>` : ''}
-      ${shown.map((n, i) => `<circle class="dot" cx="${f(x(i))}" cy="${f(y(n))}" r="3.500"/>`).join('')}
-      ${P.length > 1 ? `<path class="y0" d="${d}"/><path class="y1" d="${d}"/><path class="y2" d="${d}"/>` : ''}
-      <svg x="${f(end[0] - 15)}" y="${f(end[1] - 15)}" width="30" height="30" viewBox="-9 -8.500 117 117">${Art.ball()}</svg>
-      ${marks.map(i => `<path class="best" transform="translate(${f(x(i))} ${f(y(shown[i]) - 1)})" d="M0-11 3.300-4.300 10.700-3.300 5.300 1.900 6.600 9.200 0 5.700-6.600 9.200-5.300 1.900-10.700-3.300-3.300-4.300Z"/>`).join('')}
-      ${TV ? '' : shown.map((n, i) => `<circle class="hit" data-tip="${safe(text(list[i], i))}" cx="${f(x(i))}" cy="${f(y(n))}" r="11"/>`).join('')}</svg>
-      <p class="soft key"><span><i class="k1"></i>${T('average of 5 rounds')}</span><span><i class="k2"></i>${T('one round')}</span>${marks.length ? `<span><b>★</b>${T('a new best')}</span>` : ''}</p>`;
+    return { shown, mean, max, step, marks: [...stars].filter(i => i >= from).slice(-3).map(i => i - from), from: dateOf(list[0].t), to: list.length > 1 ? dateOf(list.at(-1).t) : '', key: [T('average of 5 rounds'), T('one round'), ...([...stars].some(i => i >= from) ? [T('a new best')] : [])],
+      said: `${T('Points per minute')}: ${T('from {0} to {1}', decimal(mean[0]), decimal(mean.at(-1)))}`, tips: list.map((r, i) => T('{0}, {1}: {2}, {3} a minute', dateOf(r.t), T(kinds[r.kind] || 'Solo'), plural(r.score, 'point'), decimal(shown[i]))) };
   }
 
   // The TV shows the last rounds as knitted bars; an older record keeps its place in front of them.
   function knitBars(rounds) {
     const v = new Map(rounds.map(r => [r, pace([r])])), top = rounds.reduce((b, r) => v.get(r) >= v.get(b) ? r : b), kept = rounds.indexOf(top) >= rounds.length - 8, list = kept ? rounds.slice(-8) : [top, ...rounds.slice(-7)], most = v.get(top) || 1;
-    return `<div class="tbars n${list.length}">${list.map((r, i) => { const best = r === top && list.length > 1; return `<div class="${best ? 'best' : ''}">${best ? '<svg viewBox="-12 -12 24 23"><path d="M0-11 3.300-4.300 10.700-3.300 5.300 1.900 6.600 9.200 0 5.700-6.600 9.200-5.300 1.900-10.700-3.300-3.300-4.300Z"/></svg>' : ''}<b>${amount(v.get(r))}</b><i style="--p:${(v.get(r) / most).toFixed(3)}"></i><span>${best ? T('Record') : i === (kept ? 0 : 1) ? dateOf(r.t) : ''}</span></div>`; }).join('')}</div>`;
+    return list.map((r, i) => { const best = r === top && list.length > 1; return { n: amount(v.get(r)), p: +(v.get(r) / most).toFixed(3), best, under: best ? T('Record') : i === (kept ? 0 : 1) ? dateOf(r.t) : '' }; });
   }
 
   /* ---------- Trophies ---------- */
@@ -87,7 +74,7 @@ const Numbers = ({ app, board, wordButtons, boardAndWords, word, byValue, record
     let long = null, rich = null;
     for (const r of rounds) for (const [w, , mark] of r.w) { if (!long || w.length > long.w.length) long = { w, r }; const n = Core.ready(langOf(r)) ? worth(r, w, mark) : 0; if (n > (rich?.n || 0)) rich = { n, w, r }; }
     const score = top(r => r.score), most = top(r => r.w.length), fast = top(r => pace([r])), run = longestRun(rounds.filter(r => r.kind === 'daily').map(r => r.day)), crowns = crownRun(p.name), different = new Set(rounds.flatMap(r => r.w.map(w => langOf(r) + w[0]))).size;
-    const nice = x => word(x.w, langOf(x.r));
+    const nice = x => show1(x.w, langOf(x.r));
     return [
       [0, 'Best round', score && plural(score.n, 'point'), score && dateOf(score.r.t), score?.r],
       [1, 'Longest word', long && nice(long), long && T('{0} letters', long.w.length), long?.r, long?.w],
@@ -99,16 +86,9 @@ const Numbers = ({ app, board, wordButtons, boardAndWords, word, byValue, record
       [7, 'Word collection', different && plural(different, 'word'), T('all different')],
     ];
   }
-  const wall = list => `<section class="panel wide cups"><h3>${T('Trophies')}</h3><p class="soft">${T('Touch a medal to see the board it was won on.')}</p><div class="medals">${list.map(([i, title, big, small, r, w]) => {
-    const html = `<i class="medal" style="--i:${i}"></i><small>${T(title)}</small><b>${big || T('To win')}</b>${big ? `<span>${small}</span>` : ''}`, act = i === 7 ? 'tab:words' : i === 6 ? 'tab:games' : r && has(r) ? `see:${r.id}${w ? ':' + w : ''}` : '';
-    return big && act ? btn(act, html) : `<div class="${big ? '' : 'none'}">${html}</div>`; }).join('')}</div></section>`;
-
-  // The TV's wall: a felt patch for each trophy, and what to do for those still locked.
+  // What to do for those still to win, on the TV.
   const GOALS = [['Find your first word'], ['Find your first word'], ['Find your first word'], ['Find your first word'], ['Find your first word'], ['Play the daily puzzle {0} days in a row', STREAK], ['Win a party'], ['Find your first word']];
-  const wallTV = list => `<section class="panel twall">${list.map(([i, title, big, small, r, w]) => {
-    const text = String(big || '').replace(/<[^>]*>/g, ''), size = / /.test(text) && text.length > 11 ? 18 : Math.max(11, Math.min(23, 215 / text.length)), act = i === 7 ? 'tab:words' : i === 6 ? 'tab:games' : r && has(r) ? `see:${r.id}${w ? ':' + w : ''}` : '';
-    const html = `<i class="medal" style="--i:${i}"></i><span><small>${T(title)}</small>${big ? `<b style="font-size:calc(${size.toFixed(1)}*var(--u))">${big}</b><em>${small}</em>` : `<em>${T(...GOALS[i])}</em>`}</span>${big ? '' : Art.lock(0)}`;
-    return big && act ? btn(act, html, undefined, 'k' + i) : `<div class="${big ? 'k' + i : 'none'}">${html}</div>`; }).join('')}</section>`;
+  const wall = list => ({ type: 'cups', title: T('Trophies'), say: TV ? '' : T('Touch a medal to see the board it was won on.'), win: T('To win'), list: list.map(([i, title, big, small, r, w]) => ({ i, title: T(title), big: big || '', small: small || '', goal: T(...GOALS[i]), num: !big ? '' : i === 7 ? 'tab:words' : i === 6 ? 'tab:games' : r && has(r) ? `see:${r.id}${w ? ':' + w : ''}` : '' })) });
 
   /* ---------- Advice ---------- */
   const ENDS = { fr: ['s', 'er', 'ee', 'es', 'ent', 'ons', 'ait', 'ais', 'ez', 're', 'te', 'ir'], en: ['s', 'ed', 'er', 'ing', 'es', 'ly', 'est', 'en', 'al'] };
@@ -116,7 +96,7 @@ const Numbers = ({ app, board, wordButtons, boardAndWords, word, byValue, record
     const out = [], size = rounds.filter(r => r.size === 5).length > rounds.length / 2 ? 5 : 4, h = Core.heat(rounds, size), sum = h.reduce((a, b) => a + b, 0), late = rounds.slice(-20);
     if (sum >= 60) {
       const zones = [[0, 0, 'top left'], [1, 0, 'top right'], [0, 1, 'bottom left'], [1, 1, 'bottom right']].map(([cx, cy, name]) => { const cells = h.map((n, i) => [n, i]).filter(([, i]) => (cx ? i % size >= size - 2 : i % size < 2) && (cy ? Math.floor(i / size) >= size - 2 : i / size < 2)); return { name, share: cells.reduce((s, c) => s + c[0], 0) / sum / (cells.length / h.length) }; }).sort((a, b) => a.share - b.share);
-      const heat = `<span class="tinyheat" style="grid-template-columns:repeat(${size},1fr)">${h.map(n => `<i style="opacity:${(.12 + .88 * n / Math.max(1, ...h)).toFixed(2)}"></i>`).join('')}</span>`;
+      const heat = { heat: h.map(n => +(n / Math.max(1, ...h)).toFixed(2)) };
       out.push([heat, zones[0].share < .85 ? T(`Look more often at the ${zones[0].name} corner.`) : T('You use the whole board. Well done!'), zones[0].share < .85 ? T('It gives you {0} fewer letters than the rest of the board.', percent(Math.round((1 - zones[0].share) * 100))) : T('No corner is left behind.')]);
     }
     // The ending that is missed most often in the latest rounds, among the everyday words of those boards.
@@ -126,41 +106,33 @@ const Numbers = ({ app, board, wordButtons, boardAndWords, word, byValue, record
       const hidden = new Set(); // an adventure board never tells which words it still holds
       for (const r of late.filter(r => langOf(r) === l && has(r)).slice(-10)) { const got = new Set(r.w.map(w => w[0])); for (const w of Core.suggest(r.letters, r.size)) for (const e of ENDS[l]) if (w.length >= e.length + 2 && w.endsWith(e)) { const x = by[e] ||= { e, all: 0, miss: [] }; x.all++; if (!got.has(w)) { x.miss.push(w); if (r.quest) hidden.add(w); } } }
       const e = Object.values(by).filter(x => x.miss.length >= 8 && x.e.length > 1 || x.miss.length >= 14).map(x => ({ ...x, score: x.miss.length * (x.miss.length / x.all) ** 3 * (x.e.length > 1 ? 1.6 : .3) })).sort((a, b) => b.score - a.score)[0];
-      if (e) { const ex = [...new Set(e.miss)].filter(w => !hidden.has(w)).sort(byValue).slice(0, 3).map(w => word(w, l)); out.push([`<span class="ending">-${e.e === 'ee' && l === 'fr' ? 'ée' : e.e}</span>`, T('Think of words ending in “-{0}”.', e.e === 'ee' && l === 'fr' ? 'ée' : e.e), ex.length ? T('{0} were left on your last boards, such as {1}.', e.miss.length, ex.join(', ')) : '']); }
+      if (e) { const ex = [...new Set(e.miss)].filter(w => !hidden.has(w)).sort(byValue).slice(0, 3).map(w => show1(w, l)); out.push([{ end: '-' + (e.e === 'ee' && l === 'fr' ? 'ée' : e.e) }, T('Think of words ending in “-{0}”.', e.e === 'ee' && l === 'fr' ? 'ée' : e.e), ex.length ? T('{0} were left on your last boards, such as {1}.', e.miss.length, ex.join(', ')) : '']); }
     }
     const t = [0, 0, 0]; late.forEach(r => r.w.forEach(([, s]) => { t[Math.min(2, Math.max(0, Math.floor(s / r.secs * 3)))]++; }));
-    if (t[0] + t[2] >= 20) { const bars = `<span class="tinybars">${t.map(n => `<i style="height:${Math.max(8, n / Math.max(...t) * 100)}%"></i>`).join('')}</span>`, less = Math.round((1 - t[2] / t[0]) * 100);
+    if (t[0] + t[2] >= 20) { const bars = { bars: t.map(n => Math.max(.08, n / Math.max(...t))) }, less = Math.round((1 - t[2] / t[0]) * 100);
       out.push([bars, less > 20 ? T('Keep some breath for the end.') : less < -20 ? T('You finish stronger than you start.') : T('You keep a steady pace to the end.'), less > 20 ? T('You find {0} fewer words in the last third. Turning the board helps to see new ones.', percent(less)) : less < -20 ? T('Look for the easy short words as soon as the round starts.') : T('Same number of words from start to finish.')]); }
     return out.slice(0, 3);
   }
-  const tips = list => list.length ? `<section class="panel wide tips"><h3>${T('To score more')}</h3><ul>${list.map(([pic, a, b]) => `<li>${pic}<span><b>${a}</b><small>${b}</small></span></li>`).join('')}</ul></section>` : '';
+  const tips = list => list.length ? [{ type: 'tips', title: T('To score more'), list: list.map(([pic, a, b]) => ({ ...pic, a, b })) }] : [];
 
   /* ---------- The pages ---------- */
   function progress(all, p) {
     const inKind = st.kind === 'all' ? all : all.filter(r => r.kind === st.kind), [mood, main, a, b] = headline(all, p), days = all.filter(r => r.kind === 'daily').map(r => r.day);
     const has2 = ['party', 'daily', 'solo'].filter(k => all.some(r => r.kind === k)), streak = Core.streak(days, today());
     const figures = [[all.length, T(all.length > 1 ? 'rounds played' : 'round played')], [all.reduce((s, r) => s + r.w.length, 0), T('words found')], [Math.round(all.reduce((s, r) => s + r.score, 0) / all.length), T('points a round')], ...(streak ? [[streak, T('day daily streak')]] : [])];
-    if (TV) {
-      const first = all.length < 15;
-      return `<section class="panel tme"><div class="who">${Art.cat(Math.max(0, p.cat | 0), mood, 0, p.look || [])}<div><p class="n${String(main).length}">${main}</p><span>${first ? T(main > 1 ? 'points in the best round' : 'point in the best round') : a}</span></div></div>
-        ${row('facts', figures)}</section>
-        <section class="panel tpace"><h3>${T('Points per minute')}</h3><p class="soft">${T('One bar for each round, the latest on the right.')}</p>${has2.length > 1 ? `<div class="seg small">${[['all', 'Everything'], ['party', 'Party'], ['daily', 'Daily'], ['solo', 'Solo']].filter(([k]) => k === 'all' || has2.includes(k)).map(([k, n]) => btn('kind:' + k, T(n), st.kind === k)).join('')}</div>` : ''}${inKind.length ? knitBars(inKind) : `<p>${T('No rounds of this kind yet')}</p>`}</section>`;
-    }
-    return `<section class="panel wide head"><div class="bigcat">${Art.cat(Math.max(0, p.cat | 0), mood, 0, p.look || [])}</div><div><p class="huge">${main}</p><p>${a}</p>${b ? `<p class="soft">${b}</p>` : ''}</div>
-      ${row('figs', figures)}</section>
-      <section class="panel wide"><div class="bar topline"><h3>${T('Points per minute')}</h3>${has2.length > 1 ? `<div class="seg small">${[['all', 'Everything'], ['party', 'Party'], ['daily', 'Daily'], ['solo', 'Solo']].filter(([k]) => k === 'all' || has2.includes(k)).map(([k, n]) => btn('kind:' + k, T(n), st.kind === k)).join('')}</div>` : ''}</div>${inKind.length ? curve(inKind) : `<p>${T('No rounds of this kind yet')}</p>`}</section>`;
+    const first = TV && all.length < 15, pic = face(p, mood), kindOf = has2.length > 1 ? [['all', 'Everything'], ['party', 'Party'], ['daily', 'Daily'], ['solo', 'Solo']].filter(([k]) => k === 'all' || has2.includes(k)).map(([k, n]) => choice('kind:' + k, T(n), st.kind === k)) : [];
+    return [{ type: 'me', pic, main: String(main), a: first ? T(main > 1 ? 'points in the best round' : 'point in the best round') : a, b, figures: figures.map(([v, l]) => [amount(v), l]) },
+      { type: 'pace', title: T('Points per minute'), say: TV ? T('One bar for each round, the latest on the right.') : '', kinds: kindOf, ...(!inKind.length ? { none: T('No rounds of this kind yet') } : TV ? { bars: knitBars(inKind) } : { curve: curve(inKind) }) }];
   }
   function wordsPage(all) {
-    const langs = [...new Set(all.map(langOf))], l = langs.includes(st.lang) ? st.lang : langs.includes(lang) ? lang : langs[0]; if (!ready(l)) return `<p class="loading">${T('Untangling the letters…')}</p>`;
+    const langs = [...new Set(all.map(langOf))], l = langs.includes(st.lang) ? st.lang : langs.includes(lang) ? lang : langs[0]; if (!ready(l)) return [{ type: 'words', parts: [{ title: T('Untangling the letters…'), say: '', words: [], none: '' }] }];
     Core.use(l); const count = new Map(); for (const r of all) if (langOf(r) === l) for (const [w] of r.w) count.set(w, (count.get(w) || 0) + 1);
-    const list = [...count.keys()], chip = (w, n = '') => `<button class="n${Math.min(7, w.length)}" data-mean="${safe(w)}">${word(w, l)}${n ? `<i>${n}</i>` : ''}</button>`, rare = list.filter(w => !Core.everyday(w)).sort((a, b) => count.get(a) - count.get(b) || byValue(a, b));
+    const list = [...count.keys()], chip = (w, times = '') => ({ w: show1(w, l), mean: w, n: w.length, times }), rare = list.filter(w => !Core.everyday(w)).sort((a, b) => count.get(a) - count.get(b) || byValue(a, b));
     const often = list.filter(w => count.get(w) > 1).sort((a, b) => count.get(b) - count.get(a) || byValue(a, b)).slice(0, TV ? 6 : 12), letters = [...new Set(list.map(w => w[0]))].sort(), at = letters.includes(st.letter) ? st.letter : '';
     const len = [3, 4, 5, 6, 7, 8].map(k => [k === 8 ? T('8 or more') : T('{0} letters', k), list.filter(w => Math.min(8, w.length) === k).length]), most = Math.max(1, ...len.map(x => x[1]));
-    return `<section class="panel sum"><div class="bar"><div><p class="huge">${amount(list.length)}</p><p>${T(list.length > 1 ? 'different words in the collection' : 'word in the collection')}</p></div>${langs.length > 1 ? `<div class="seg small">${[['en', 'English'], ['fr', 'Français']].map(([k, n]) => btn('lang:' + k, n, k === l)).join('')}</div>` : ''}</div>
-        <div class="bars">${len.map(([a, n]) => `<span>${a}</span><span><i style="width:${n / most * 100}%"></i></span><b>${amount(n)}</b>`).join('')}</div></section>
-      <section class="panel"><h3>${T('The rarest finds')}</h3><p class="soft">${T('Words outside the everyday list. Touch one to see what it means.')}</p><div class="words">${rare.length ? rare.slice(0, TV ? 9 : 16).map(w => chip(w)).join('') : `<p>${T('None yet. They will come!')}</p>`}</div>
-        ${often.length ? `<h3 class="next">${T('The favourites')}</h3><div class="words">${often.map(w => chip(w, count.get(w) + ' ×')).join('')}</div>` : ''}</section>
-      ${TV ? '' : `<section class="panel wide"><h3>${T('The whole collection')}</h3><div class="abc">${letters.map(c => btn('letter:' + c, c.toUpperCase(), c === at)).join('')}</div>${at ? `<div class="words">${list.filter(w => w[0] === at).sort().map(w => chip(w)).join('')}</div>` : `<p class="soft">${T('Choose a letter.')}</p>`}</section>`}`;
+    return [{ type: 'sum', half: true, n: amount(list.length), text: T(list.length > 1 ? 'different words in the collection' : 'word in the collection'), langs: langs.length > 1 ? [['en', 'English'], ['fr', 'Français']].map(([k, n]) => choice('lang:' + k, n, k === l)) : [], bars: len.map(([a, n]) => [a, amount(n), n / most]) },
+      { type: 'words', half: true, parts: [{ title: T('The rarest finds'), say: T('Words outside the everyday list. Touch one to see what it means.'), words: rare.slice(0, TV ? 9 : 16).map(w => chip(w)), none: T('None yet. They will come!') }, ...(often.length ? [{ title: T('The favourites'), say: '', words: often.map(w => chip(w, count.get(w) + ' ×')) }] : [])] },
+      ...(TV ? [] : [{ type: 'abc', title: T('The whole collection'), letters: letters.map(c => choice('letter:' + c, c.toUpperCase(), c === at)), words: at ? list.filter(w => w[0] === at).sort().map(w => chip(w)) : null, say: T('Choose a letter.') }])];
   }
 
   // The boards both played: the same round of a party, or the same daily puzzle.
@@ -169,40 +141,55 @@ const Numbers = ({ app, board, wordButtons, boardAndWords, word, byValue, record
     const w = [0, 0]; let met = 0;
     for (const t of tables()) { const a = t.players.find(x => key(x.name) === key(p.name)), b = t.players.find(x => key(x.name) === key(q.name)); if (!a || !b) continue; met++; if (a.total !== b.total) w[a.total > b.total ? 0 : 1]++; }
     const mean = l => l.length ? Math.round(l.reduce((s, r) => s + r.score, 0) / l.length) : 0, long = l => { let b = null; for (const r of l) for (const [x] of r.w) if (!b || x.length > b[0].length) b = [x, langOf(r)]; return b; }, uniq = l => new Set(l.flatMap(r => r.w.map(x => langOf(r) + x[0]))).size;
-    const [la, lb] = [long(mine), long(theirs)], rows = [[T('Finished ahead'), amount(w[0]), amount(w[1]), w[0], w[1]], [T('Points a round'), mean(mine), mean(theirs)], [T('Points a minute'), decimal(pace(mine)), decimal(pace(theirs)), pace(mine), pace(theirs)], [T('Different words'), amount(uniq(mine)), amount(uniq(theirs)), uniq(mine), uniq(theirs)], [T('Longest word'), la ? word(...la) : '0', lb ? word(...lb) : '0', la?.[0].length || 0, lb?.[0].length || 0]];
+    const [la, lb] = [long(mine), long(theirs)], rows = [[T('Finished ahead'), amount(w[0]), amount(w[1]), w[0], w[1]], [T('Points a round'), mean(mine), mean(theirs)], [T('Points a minute'), decimal(pace(mine)), decimal(pace(theirs)), pace(mine), pace(theirs)], [T('Different words'), amount(uniq(mine)), amount(uniq(theirs)), uniq(mine), uniq(theirs)], [T('Longest word'), la ? show1(...la) : '0', lb ? show1(...lb) : '0', la?.[0].length || 0, lb?.[0].length || 0]];
     const by = new Map(theirs.map(r => [boardKey(r), r])); let same = 0; const only = [[], []];
     for (const r of mine) { const k = boardKey(r), o = k && by.get(k); if (!o) continue; same++; const a = new Set(r.w.map(x => x[0])), b = new Set(o.w.map(x => x[0])); a.forEach(x => { if (!b.has(x)) only[0].push([x, langOf(r)]); }); b.forEach(x => { if (!a.has(x)) only[1].push([x, langOf(r)]); }); }
-    const finds = (who, l) => `<div>${face(who)}<span><b>${T('{0} saw {1}', safe(who.name), plural(l.length, 'word'))}</b><small>${[...new Set([...l].sort((a, b) => byValue(a[0], b[0])).map(x => word(...x)))].slice(0, 5).join(', ')}</small></span></div>`;
-    return `<div class="versus"><div class="bar" style="--n:${p.name.length + q.name.length}">${face(p, w[0] >= w[1] ? 'love' : 'idle')}<b>${safe(p.name)}</b><em>${T('against')}</em><b>${safe(q.name)}</b>${face(q, w[1] >= w[0] ? 'love' : 'idle')}</div>
-      <table>${rows.map(([n, a, b, x = a, y = b]) => `<tr><td class="${x > y ? 'win' : ''}">${a}</td><th>${n}</th><td class="${y > x ? 'win' : ''}">${b}</td></tr>`).join('')}</table>
-      ${same ? `<p class="soft">${T('On the {0} you both played, words the other one missed:', plural(same, 'board'))}</p><div class="finds">${finds(p, only[0])}${finds(q, only[1])}</div>` : met ? '' : `<p class="soft">${T('No game together yet.')}</p>`}</div>`;
+    const finds = (who, l) => ({ pic: face(who), text: T('{0} saw {1}', who.name, plural(l.length, 'word')), words: [...new Set([...l].sort((a, b) => byValue(a[0], b[0])).map(x => show1(...x)))].slice(0, 5).join(', ') });
+    return { a: face(p, w[0] >= w[1] ? 'love' : 'idle'), b: face(q, w[1] >= w[0] ? 'love' : 'idle'), against: T('against'), rows: rows.map(([n, a, b, x = a, y = b]) => [String(a), n, String(b), Math.sign(y - x)]),
+      say: same ? T('On the {0} you both played, words the other one missed:', plural(same, 'board')) : met ? '' : T('No game together yet.'), finds: same ? [finds(p, only[0]), finds(q, only[1])] : [] };
   }
   function gamesPage(all, p) {
     const parties = tables(), others = people.filter(x => x.key !== p.key).slice(0, TV ? 7 : 12), q = others.find(x => x.key === st.vs), got = q && kept.get(q.key);
     const list = Core.standings(parties).slice(0, 8), last = q && TV ? [] : all.slice(TV ? -3 : st.more ? -60 : -8).reverse();
-    return `${others.length ? `<section class="panel ${TV ? '' : 'wide'} duel ${q ? 'with' : ''}"><h3>${T('Compare with')}</h3><div class="faces">${others.map(x => btn('vs:' + x.key, face(x, x.key === st.vs ? 'love' : 'idle') + `<span>${safe(x.name)}</span>`, x.key === st.vs)).join('')}</div>${q ? got ? versus(p, q, all, roundsOf(q)) : `<p>${T('Looking…')}</p>` : `<p class="soft">${T('Choose someone to see you side by side.')}</p>`}</section>` : ''}
-      ${parties.length ? `<section class="panel ${TV ? '' : 'wide'} table"><h3>${T('Party table')}</h3><p class="soft">${Store.saves ? T('{0} at home.', plural(parties.length, 'party')) : T('{0} hosted or played by passing this device.', plural(parties.length, 'party'))}</p><table><tr><th>${T('Player')}</th><th>${T('Wins')}</th><th>${T('Played')}</th><th>${T('Average')}</th><th>${T('Best')}</th></tr>${list.map(x => `<tr class="${key(x.name) === key(p.name) ? 'you' : ''}"><td><b>${safe(x.name)}</b> ${Art.crownIcon(Core.winsInARow(parties, x.name))}</td><td>${amount(x.wins)}</td><td>${amount(x.played)}</td><td>${amount(Math.round(x.points / x.played))}</td><td>${amount(x.best)}</td></tr>`).join('')}</table></section>` : ''}
-      ${last.length ? `<section class="panel wide past"><h3>${T('Look at a round again')}</h3><div class="pastlist">${last.map(r => { const best = [...r.w].map(w => w[0]).sort(byValue)[0], html = `<span><b>${dateOf(r.t)}</b><small>${T(kinds[r.kind] || 'Solo')}</small></span><em>${best ? word(best, langOf(r)) : ''}</em><strong>${r.score}</strong>`; return has(r) ? btn('see:' + r.id, html) : `<div>${html}</div>`; }).join('')}</div>${!TV && !st.more && all.length > 8 ? `<div class="row">${btn('more:1', T('Show more'), undefined, 'btn line')}</div>` : ''}</section>` : ''}`;
+    return [...(others.length ? [{ type: 'duel', title: T('Compare with'), faces: others.map(x => face(x, x.key === st.vs ? 'love' : 'idle', { num: 'vs:' + x.key, on: x.key === st.vs })), say: !q ? T('Choose someone to see you side by side.') : got ? '' : T('Looking…'), versus: q && got ? versus(p, q, all, roundsOf(q)) : null }] : []),
+      ...(parties.length ? [{ type: 'table', title: T('Party table'), say: Store.saves ? T('{0} at home.', plural(parties.length, 'party')) : T('{0} hosted or played by passing this device.', plural(parties.length, 'party')), heads: ['Player', 'Wins', 'Played', 'Average', 'Best'].map(x => T(x)), rows: list.map(x => ({ you: key(x.name) === key(p.name), name: x.name, crown: Core.winsInARow(parties, x.name), cells: [x.wins, x.played, Math.round(x.points / x.played), x.best].map(amount) })) }] : []),
+      ...(last.length ? [{ type: 'past', title: T('Look at a round again'), list: last.map(r => { const best = [...r.w].map(w => w[0]).sort(byValue)[0]; return { num: has(r) ? 'see:' + r.id : '', day: dateOf(r.t), kind: T(kinds[r.kind] || 'Solo'), word: best ? show1(best, langOf(r)) : '', score: String(r.score) }; }), more: !TV && !st.more && all.length > 8 ? choice('more:1', T('Show more')) : null }] : [])];
   }
 
   /* ---------- One round again ---------- */
   function see(id, w) {
     const p = person(), r = roundsOf(p).find(x => x.id === id); if (!r || !has(r)) return;
     if (!ready(langOf(r))) return;
-    Core.use(langOf(r)); if (!open) back = scrollY; open = id;
+    Core.use(langOf(r)); if (!open) back = app.querySelector('.hall.stats .scroller')?.scrollTop || 0; open = id;
     app.innerHTML = `<div class="stack again"><div class="bar topline"><button class="btn line quiet" data-num="back">${T('Back')}</button><div class="grow"><h2>${plural(r.score, 'point')}</h2><p>${dateOf(r.t)}, ${T(kinds[r.kind] || 'Solo')}, ${plural(r.w.length, 'word')}</p></div></div><div class="two top">${boardAndWords(r.letters, r.size, r.w.map(x => x[0]), null, false, false, r)}</div></div>`;
     opened(); scrollTo(0, 0); if (w) [...app.querySelectorAll('[data-word]')].find(b => b.dataset.word === w)?.click();
   }
 
   const person = () => TV ? someone(st.who) || people.find(p => p.mine) || people[0] || own() : own();
   const tabs = () => TV ? [['me', 'Progress'], ['cups', 'Trophies'], ['words', 'Words'], ['games', 'Parties']] : [['me', 'Me'], ['words', 'My words'], ['games', 'My parties']];
-  function paint() {
-    open = null; const p = person(), all = roundsOf(p), parties = tables();
+  // All there is to show, as ledger.js draws it.
+  function ledgerOf() {
+    const p = person(), all = roundsOf(p), parties = tables();
     for (const l of new Set(all.map(langOf))) ready(l); // for the accents
-    const none = `<section class="panel wide stack ${TV ? 'tnone' : ''}">${TV ? Art.cat(Math.max(0, p.cat | 0), 'happy', 0, p.look || []) : ''}<h2>${T(TV ? 'No rounds yet' : 'Your numbers start with your first round')}</h2><p>${T('You’ll see your progress, your trophies, all the words you have found and who wins your parties.')}</p><div class="row"><button class="btn hot" data-act="solo-go">${T('Play a round')}</button>${Store.saves && !TV ? `<button class="btn line" data-act="find">${T('Find my results')}</button>` : ''}</div></section>`;
-    const page = st.tab === 'games' && (all.length || parties.length) ? gamesPage(all, p) : !all.length ? none : st.tab === 'words' ? wordsPage(all) : st.tab === 'cups' ? TV ? wallTV(trophies(all, p)) : wall(trophies(all, p)) : progress(all, p) + (TV ? '' : wall(trophies(all, p)) + tips(advice(all)));
-    app.innerHTML = `<div class="stack stats ${TV ? 'tvp tvs ' : ''}at-${st.tab}"><div class="bar topline"><h1 class="grow">${TV && people.length ? safe(p.name) : T('Statistics')}</h1>${TV ? `<div class="faces ${people.length > 4 ? 'many' : ''}">${people.slice(0, 8).map(x => btn('who:' + x.key, face(x, x.key === p.key ? 'love' : 'idle') + `<span>${safe(x.name)}</span>`, x.key === p.key)).join('')}</div>` : ''}</div>
-      <div class="bar"><div class="seg pages">${tabs().map(([k, n]) => btn('tab:' + k, T(n), st.tab === k)).join('')}</div></div><div class="charts">${page}</div>${TV ? '' : saved()}</div>`;
+    const none = [{ type: 'none', pic: face(p), title: T(TV ? 'No rounds yet' : 'Your numbers start with your first round'), text: T('You’ll see your progress, your trophies, all the words you have found and who wins your parties.'), go: { at: 'go', text: T('Play a round') }, find: Store.saves && !TV ? { at: 'find0', text: T('Find my results') } : null }];
+    const cards = st.tab === 'games' && (all.length || parties.length) ? gamesPage(all, p) : !all.length ? none : st.tab === 'words' ? wordsPage(all) : st.tab === 'cups' ? [wall(trophies(all, p))] : [...progress(all, p), ...(TV ? [] : [wall(trophies(all, p)), ...tips(advice(all))])];
+    let n = 0; for (const c of cards) for (const w of [...(c.parts || []).flatMap(x => x.words), ...(c.type === 'abc' && c.words || [])]) w.at = 'word' + n++;
+    return { kind: 'stats', tv: TV, tab: st.tab, title: TV && people.length ? p.name : T('Statistics'), faces: TV && people.length ? people.slice(0, 8).map(x => face(x, x.key === p.key ? 'love' : 'idle', { num: 'who:' + x.key, on: x.key === p.key })) : [], tabs: tabs().map(([k, t]) => choice('tab:' + k, T(t), st.tab === k)), cards, foot: TV ? null : saved() };
+  }
+  // The page under the drawing: the real buttons, and what a screen reader tells.
+  const press = (o, text = o.text || o.name, at = o.num) => o.num ? `<button data-num="${safe(o.num)}" data-at="${safe(at)}" ${o.on === undefined ? '' : `aria-pressed="${o.on}"`}>${safe(text)}</button>` : `<p>${safe(text)}</p>`, p1 = t => t ? `<p>${safe(t)}</p>` : '', chip1 = w => `<button data-mean="${safe(w.mean)}" data-at="${w.at}">${safe([w.w, w.times].filter(Boolean).join(' '))}</button>`;
+  const WRITE = {
+    me: c => p1(`${c.main} ${c.a}`) + p1(c.b) + c.figures.map(f => p1(f.join(' '))).join(''), pace: c => c.kinds.map(o => press(o)).join('') + p1(c.none) + (c.bars ? p1(c.bars.map(b => b.n).join(', ')) : '') + (c.curve ? p1(c.curve.said) + c.curve.tips.map((t, i) => `<i data-tip="${safe(t)}" data-at="tip${i}"></i>`).join('') : ''),
+    cups: c => c.list.map(o => press(o, `${o.title}: ${o.big || c.win}${o.big ? ', ' + o.small : TV ? ', ' + o.goal : ''}`, 'cup' + o.i)).join(''), tips: c => c.list.map(o => p1(`${o.a} ${o.b}`)).join(''), sum: c => p1(`${c.n} ${c.text}`) + c.langs.map(o => press(o)).join('') + c.bars.map(b => p1(`${b[0]}: ${b[1]}`)).join(''),
+    words: c => c.parts.map(x => `<h2>${safe(x.title)}</h2>${p1(x.say)}${x.words.length ? x.words.map(chip1).join('') : p1(x.none)}`).join(''), abc: c => c.letters.map(o => press(o)).join('') + (c.words ? c.words.map(chip1).join('') : p1(c.say)),
+    duel: c => c.faces.map(o => press(o)).join('') + p1(c.say) + (c.versus ? p1(`${c.versus.a.name} ${c.versus.against} ${c.versus.b.name}`) + c.versus.rows.map(r => p1(`${r[1]}: ${r[0]}, ${r[2]}`)).join('') + p1(c.versus.say) + c.versus.finds.map(f => p1(`${f.text}: ${f.words}`)).join('') : ''),
+    table: c => p1(c.say) + c.rows.map(r => p1([r.name, ...r.cells.map((v, i) => `${c.heads[i + 1]} ${v}`)].join(', '))).join(''), past: c => c.list.map(o => press(o, [o.day, o.kind, o.word, o.score].filter(Boolean).join(', '))).join('') + (c.more ? press(c.more) : ''),
+    none: c => p1(c.text) + `<button data-act="solo-go" data-at="go">${c.go.text}</button>` + (c.find ? `<button data-act="find" data-at="find0">${c.find.text}</button>` : ''),
+  };
+  const written = m => `<div class="topline"><h1>${safe(m.title)}</h1><div class="faces">${m.faces.map(f => press(f)).join('')}</div></div><div class="bar pages">${m.tabs.map(o => press(o)).join('')}</div><div class="charts">${m.cards.map(c => (c.title && c.type !== 'words' ? `<h2>${safe(c.title)}</h2>` : '') + WRITE[c.type](c)).join('')}</div>${m.foot ? `${p1(m.foot.text)}<button data-act="find" data-at="find">${m.foot.link}</button>` : ''}`;
+  function paint(top) {
+    open = null; const m = ledgerOf(), at = app.querySelector('.hall.stats .scroller'), as = JSON.stringify([m, lang]); if (app.querySelector('.hall.stats') && paint.as === as && top === undefined) return; paint.as = as; const y = top ?? (at ? at.scrollTop : 0), high = at ? at.firstElementChild.style.height : '', size = at?.style.cssText || '';
+    hallPage(() => { app.innerHTML = `<div class="hall porch stats drawnlong ${TV ? 'tvp tvs ' : ''}at-${st.tab}">${TV ? written(m) : `<div class="scroller" style="${size}"><div style="height:${high}">${written(m)}</div></div>`}</div>`; const box = app.querySelector('.scroller'); if (box) box.scrollTop = y; if (TV && hall?.m.kind === 'stats') Ledger.ready(app.firstElementChild, m); }, ledgerOf, () => { const box = app.querySelector('.hall.stats .scroller'); if (box && Math.abs(box.scrollTop - y) > 2) box.scrollTop = y; });
   }
   let turn = 0;
   // Draws what is known at once, then again once the home server has answered.
@@ -222,11 +209,11 @@ const Numbers = ({ app, board, wordButtons, boardAndWords, word, byValue, record
   }
   app.addEventListener('click', e => {
     const b = e.target.closest('[data-num]'); if (!b) return; const [k, ...rest] = b.dataset.num.split(':'), v = rest.join(':');
-    if (k === 'back') { const y = back; paint(); return scrollTo(0, y); }
+    if (k === 'back') return paint(back);
     if (k === 'see') { const [, id, w] = b.dataset.num.match(/^see:([\w-]+)(?::(.+))?$/); return see(id, w); }
-    if (k === 'tab') { st.tab = v; show(); return scrollTo(0, 0); }
+    if (k === 'tab') { st.tab = v; const box = app.querySelector('.hall.stats .scroller'); if (box) box.scrollTop = 0; return show(); }
     if (k === 'who') { st.who = v; st.vs = st.vs === v ? '' : st.vs; return show(); }
     st[k] = k === 'vs' && st.vs === v || k === 'letter' && st.letter === v ? '' : v; show();
   });
-  return { show, back: () => { if (!open) return false; paint(); return true; } };
+  return { show, back: () => { if (!open) return false; paint(back); return true; } };
 };

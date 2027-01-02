@@ -101,7 +101,7 @@ const Hall = (() => {
 
   // The same out of sight, on the stage of another drawing (S): a count, say.
   async function prepare(m, still, S) { await need(m); if (still()) await S.warm(() => of(m).build(S, m, of(m).layout(m, S.W, S.H, edges()))); }
-  const edges = () => { const e = Object.assign(document.createElement('i'), { style: 'position:fixed;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom) 0' }); document.body.append(e); const s = getComputedStyle(e), out = [parseFloat(s.paddingTop) || 0, parseFloat(s.paddingBottom) || 0]; e.remove(); const all = [...document.querySelectorAll('header button')].map(b => b.getBoundingClientRect()).filter(r => r.width); return [...out, Math.min(innerWidth, ...all.map(r => r.left))]; };
+  const edges = () => { const e = Object.assign(document.createElement('i'), { style: 'position:fixed;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom) 0' }); document.body.append(e); const s = getComputedStyle(e), out = [parseFloat(s.paddingTop) || 0, parseFloat(s.paddingBottom) || 0]; e.remove(); const all = [...document.querySelectorAll('header button')].map(b => b.getBoundingClientRect()).filter(r => r.width && r.left > innerWidth / 2); return [...out, Math.min(innerWidth, ...all.map(r => r.left))]; };
   const need = async m => { await Knit.load(); await Knit.need(...of(m).files(m)); await document.fonts.ready; };
   async function open(m, { lost, still, from }) {
     const t0 = performance.now(); await need(m); if (!still()) return null; const holder = document.createElement('div'); holder.id = 'stage'; holder.className = 'getting'; document.getElementById('room').after(holder); let S; try { S = await Knit.open(holder, { lost, from }); } catch (e) { holder.remove(); throw e; }
@@ -121,6 +121,6 @@ const Hall = (() => {
       show() { document.body.classList.add('drawn'); holder.className = ''; me.took ??= Math.round(performance.now() - t0); }, close() { if (gone) return; gone = true; leave(); }, give() { if (gone) return null; gone = true; holder.remove(); return S; },
     }; make(m); return me;
   }
-  return { open, prepare, layout, row, label, add(kinds, maker) { for (const k of kinds) others[k] = maker; } };
+  return { open, edges, prepare, layout, row, label, add(kinds, maker) { for (const k of kinds) others[k] = maker; } };
 })();
 window.Hall = Hall;

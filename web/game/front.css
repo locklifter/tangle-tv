@@ -22,12 +22,6 @@
 /* The phone at the end of a game: your own podium */
 .onspool{position:relative;display:grid;justify-items:center}.onspool .bigcat{width:min(54vw,27vh);position:relative;z-index:2;margin-bottom:-22px}
 @media(max-width:760px) and (max-height:640px){.onspool .bigcat{width:min(46vw,23vh)}}
-/* Statistics on the phone: the good news first */
-@media(max-width:760px){
-  .stats .head.panel{color:#fff;background:url(felt.webp) 0 0/256px #348a75;background-blend-mode:multiply;box-shadow:inset 0 0 0 4px #ffffff66,0 8px 0 #256655,0 16px 22px #3a2a5540;border-radius:30px;padding:18px 18px 20px}.stats .head.panel::before{border-color:#ffffff80}
-  .stats .head.panel .huge{color:#fff;font-size:clamp(38px,13vw,54px);text-shadow:0 3px 0 #0003}.stats .head.panel p:not(.huge){color:#fff;font-weight:800;line-height:1.25}.stats .head.panel .soft{opacity:.9;font-size:14px}
-  .stats .head.panel .figs{grid-template-columns:repeat(auto-fit,minmax(68px,1fr));gap:9px;margin-top:6px}.stats .head.panel .figs>div{background:#fffaf0;color:#24515c;border-radius:18px;padding:10px 4px 11px;text-align:center;font:800 12.5px/1.12 Nunito,sans-serif;box-shadow:0 5px 0 #256655}.stats .head.panel .figs b{font-size:27px;line-height:1;margin-bottom:3px;color:#c84d34}.stats .head.panel .figs>div:nth-child(2) b{color:#7059bd}.stats .head.panel .figs>div:nth-child(3) b{color:#25795f}.stats .head.panel .figs>div:nth-child(4) b{color:#a86a00}
-}
 /* Buttons for the daily puzzle */
 .dayprize{background:var(--cream);color:var(--ink);border-radius:22px;padding:11px 14px 14px;box-shadow:0 5px 0 var(--lip),0 12px 24px #0002;width:min(100%,380px);margin-inline:auto}.dayprize p{margin:0 0 9px;font:800 15px/1.2 Nunito,sans-serif}
 .dayprize ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:7px}.dayprize li{display:grid;justify-items:center;gap:2px;border-radius:15px;padding:7px 2px 8px;background:var(--tint)}.dayprize .p1{background:#ffd75e;color:#4a3510}.dayprize .p2{background:#d5dbe4;color:#2d3947}.dayprize .p3{background:#e9b285;color:#4a2a12}
@@ -42,7 +36,7 @@
 main:has(>.hall.porch){padding-bottom:0;min-height:10px}.porch.porch [hidden]{display:none!important}.porch:not(.bare) .bigcat{position:absolute;margin:0;cursor:pointer}:is(.porch,.options):not(.bare) input:not([type=hidden]){position:absolute;margin:0;padding:0 8px 3px;box-sizing:border-box;min-width:0;min-height:0;border:0;border-radius:16px;outline-offset:3px;background:none;box-shadow:none;color:#24515c;text-align:center;font-family:var(--round);font-weight:400;line-height:1}.porch:not(.bare) input.code{letter-spacing:.3em;padding-left:.45em;text-transform:uppercase}.porch.bare .bigcat{display:none}
 .options [hidden]{display:none!important}.options:not(.bare) :is(.gamecards,.wheels,.wheel,.bar){position:absolute;inset:0;margin:0;pointer-events:none}.options:not(.bare) :is(button,input){pointer-events:auto}
 /* The shop is longer than the screen: the page scrolls, over its drawing (stall.js) */
-.shop:not(.bare) .scroller{position:absolute;overflow:hidden auto;scrollbar-width:none;overscroll-behavior:contain;z-index:0}.shop .scroller::-webkit-scrollbar{display:none}.shop:not(.bare) .scroller button{cursor:pointer}.shop:not(.bare) .scroller button:disabled{cursor:default}.shop.bare .scroller{overflow:auto;max-height:80vh}
+.drawnlong:not(.bare) .scroller{position:absolute;overflow:hidden auto;scrollbar-width:none;overscroll-behavior:contain;z-index:0}.drawnlong .scroller::-webkit-scrollbar{display:none}.drawnlong:not(.bare) .scroller button{cursor:pointer}.drawnlong:not(.bare) .scroller button:disabled{cursor:default}.drawnlong.bare .scroller{overflow:auto;max-height:80vh}
 /* The settings: settings.js draws them in this box; the real buttons lie over the drawing, unseen. A phone darkens what is behind */
 #mixer{position:fixed;z-index:60}#mixer[hidden],#mixer [hidden]{display:none!important}#mixer.getting{opacity:0}.mixdraw{position:absolute;inset:0 auto auto 0}
 #mixer:not(.bare) :is(h2,p){position:absolute;width:2px;height:2px;margin:0;overflow:hidden;opacity:0;white-space:nowrap}#mixer:not(.bare) :is(button,input){position:absolute;margin:0;padding:0;min-width:0;min-height:0;border:0;opacity:0!important;overflow:hidden;animation:none;box-sizing:border-box;cursor:pointer}#mixer button:disabled{cursor:default}

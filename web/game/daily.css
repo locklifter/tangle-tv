@@ -31,4 +31,3 @@
 #newwear,#newwear .newwear{width:100%}#newwear:empty{display:none}.questend #newwear .newwear.panel{display:flex;align-items:center;justify-content:center;gap:10px;border:0;padding:7px 14px;border-radius:18px;font:800 15px/1.2 Nunito,sans-serif;cursor:pointer}.newwear .wearicon{width:38px;height:36px;flex:none}
 @media(max-width:374px){.questend .panel.steps2:not(.prize){grid-template-columns:54px minmax(46px,1fr) 68px 20px 34px;padding-inline:16px}.stop.far{--d:34px}.walks{width:50px}.between2 .walks{left:calc(50% - 25px);top:0}.questend.questend{gap:9px}}
 .sent>span{gap:0}.sent em{line-height:1.3}
-.medals .medal{position:static;rotate:none;width:min(100%,112px);aspect-ratio:4/5;background:url(medals.webp) calc(var(--i)*100%/7) 0/800% 100%}

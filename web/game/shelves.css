@@ -39,25 +39,7 @@ body[data-scene=day] .racks .wearables.wearables :disabled .onshelf>:not(.lock){
 body[data-scene=day] .racks .wearables.wearables i{background:repeating-linear-gradient(115deg,#ffb3cd 0 2px,#f0508a 3px 6px,#b52a60 7px 8px) 0 50%/calc(var(--p)*100%) 100% no-repeat,#cbb794!important;box-shadow:inset 0 2px 3px #6b4a2a66,0 0 0 2px #fffaf0!important}
 .racks .wearables.wearables i{margin:4px 3px 3px;width:calc(100% - 10px)}
 .racks .wearables.wearables{row-gap:10px}.racks .wearables :disabled .lock.wearicon{pointer-events:none}
-/* 1. Knitted statistics: one colour per word length, on bars and on tags */
-.stats,.tvh{--knit:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='10' viewBox='0 0 12 10'%3E%3Cg stroke-linecap='round' fill='none'%3E%3Cpath d='M1.300 1 5 8M10.700 1 7 8M1.300 11 5 18M10.700 11 7 18M1.300-9 5-2M10.700-9 7-2' stroke='%23fff' stroke-opacity='.42' stroke-width='3.200'/%3E%3Cpath d='M0 3 6 13 12 3M0-7 6 3 12-7' stroke='%23200a40' stroke-opacity='.34' stroke-width='1.300'/%3E%3C/g%3E%3C/svg%3E") 0 0/12px 10px;
---l3:#f3e3c3;--l4:#5cc78a;--l5:#58aef0;--l6:#a47df0;--rain:repeating-linear-gradient(90deg,#ff8f7a 0 12px,#ffd166 12px 24px,#5cc78a 24px 36px,#58aef0 36px 48px,#a47df0 48px 60px,#ff7fb0 60px 72px)}
-.stats .sum .bars{gap:9px 12px!important;margin-top:14px!important}
-.stats .sum .bars i{height:30px!important;border-radius:3px 9px 9px 3px!important;box-shadow:inset 0 -4px 5px #1a083838,inset 0 2px 0 #ffffff59,0 3px 0 #12062a59!important;background:var(--knit),var(--k)!important}
-.stats .sum .bars>span:nth-child(3n+2){position:relative;background:linear-gradient(#8d7bd0 0 0) 0 50%/100% 2px no-repeat}
-.stats .sum .bars>span:nth-child(2){--k:var(--l3)}.stats .sum .bars>span:nth-child(5){--k:var(--l4)}.stats .sum .bars>span:nth-child(8){--k:var(--l5)}.stats .sum .bars>span:nth-child(11){--k:var(--l6)}.stats .sum .bars>span:nth-child(n+14){--k:var(--rain)}
-.stats .sum .bars b{font:400 20px/1 var(--round)!important;min-width:1.4em;text-align:right}
-/* word tags: cloth labels, the length colour is only the knitted hem */
-.stats .words{gap:10px 8px!important}
-.stats .words button{--k:var(--l3);position:relative;overflow:hidden;background:url(felt.webp) 0 0/200px,#fff6e4!important;background-blend-mode:multiply!important;color:#35205e!important;text-shadow:none!important;border-radius:11px!important;padding:8px 13px 16px!important;box-shadow:0 0 0 1px #35205e26,0 3px 0 #12062a4d!important}
-.stats .words button:after{content:"";position:absolute;inset:auto 0 0;height:9px;background:var(--knit),var(--k)}
-.stats .words .n4{--k:var(--l4)}.stats .words .n5{--k:var(--l5)}.stats .words .n6{--k:var(--l6)}.stats .words .n7{--k:var(--rain)}
-.stats .words button i{color:#6a4f96!important}
-/* table: the leader's row is a cream cloth band */
-.stats .you td{background:#fff1d2!important;color:#35205e!important;border-color:transparent!important;font-weight:800}
-.stats .you td:first-child{border-radius:12px 0 0 12px;padding-left:8px!important}.stats .you td:last-child{border-radius:0 12px 12px 0;padding-right:8px!important}
-/* summary: the companion keeps its own column */
-@media(max-width:760px){.stats .head.panel{grid-template-columns:112px minmax(0,1fr)!important;column-gap:22px!important}.stats .head.panel .bigcat{width:104px!important}}
+.tvh{--knit:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='10' viewBox='0 0 12 10'%3E%3Cg stroke-linecap='round' fill='none'%3E%3Cpath d='M1.300 1 5 8M10.700 1 7 8M1.300 11 5 18M10.700 11 7 18M1.300-9 5-2M10.700-9 7-2' stroke='%23fff' stroke-opacity='.42' stroke-width='3.200'/%3E%3Cpath d='M0 3 6 13 12 3M0-7 6 3 12-7' stroke='%23200a40' stroke-opacity='.34' stroke-width='1.300'/%3E%3C/g%3E%3C/svg%3E") 0 0/12px 10px;}
 /* 2. Solo: choose with pictures */
 .solox{position:relative}
 .solox .scat{position:absolute;right:22px;top:-18px;width:118px;z-index:3;pointer-events:none;text-align:center}

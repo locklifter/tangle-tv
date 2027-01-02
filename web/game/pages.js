@@ -1,6 +1,6 @@
 // Results on the home server, statistics, the household and the journey: the pages around stats.js, family.js and quest.js.
 /* ---------- Results kept by the home server ---------- */
-const savedLine = () => !Store.saves ? '' : `<p class="soft savedline">${Store.state === 'saved' ? T('Saved on your home server too.') : T('Waiting for the home server. Nothing is lost: it will be sent later.')} <button class="linkish" data-act="find">${T('Find my results')}</button></p>`;
+const savedLine = () => !Store.saves ? null : { text: Store.state === 'saved' ? T('Saved on your home server too.') : T('Waiting for the home server. Nothing is lost: it will be sent later.'), link: T('Find my results') };
 async function findMe() {
   view = 'find'; scene('day', 'lobby'); app.innerHTML = `<div class="stack panel" style="max-width:560px;margin:auto"><h1>${T('Who are you?')}</h1><p>${T('Choose your name to bring your results and crowns to this device.')}</p><div class="people"><p class="soft">${T('Looking…')}</p></div><button class="btn line" data-go="stats">${T('Back')}</button></div>`;
   let list = null; try { list = await Store.players(); } catch {}
@@ -14,7 +14,7 @@ async function becomeMe(b) {
 }
 
 /* ---------- Statistics ---------- */
-const numbers = Numbers({ app, board, wordButtons, boardAndWords, word, byValue, records: () => records(), fix, tables: () => tables(), me: () => me, saved: () => savedLine(), kinds, dateOf, langOf, need, today: () => today(), here: () => view === 'stats', opened: () => paintTabs() });
+const numbers = Numbers({ app, boardAndWords, byValue, records: () => records(), fix, tables: () => tables(), me: () => me, saved: () => savedLine(), kinds, dateOf, langOf, need, today: () => today(), here: () => view === 'stats', opened: () => paintTabs() });
 function stats(fresh) { view = 'stats'; scene('day', 'lobby'); numbers.show(fresh); }
 
 /* ---------- The household ---------- */
