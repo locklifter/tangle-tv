@@ -24,20 +24,11 @@ const Recap = (() => {
   }
 
   /* ---------- What is painted ---------- */
-  function build(S, m, at) {
-    const { W, H } = S, { k } = at, root = S.root.box, place = P().behind('party', W, H), { hung } = place, day = Knit.day(), by = Knit.next('back');
-    S.back(place.paint, '', by, place.key); const garland = S.garland(root, hung), sky = S.group(root), low = S.group(root), desk = S.group(root), crowd = S.group(root), air = S.group(root); garland.light(1);
-    const cloth = (g, w, h) => { if (day) return P().card(g, 0, 0, w, h); const r = Math.min(28, h * .3); P().shadow(g, '#0d062a66', 14, 18, () => { P().shape(g, 0, 8, w, h, r); g.fillStyle = '#1c1240'; g.fill(); }); P().felt(g, 0, 0, w, h, r, '#30225f', 256); P().shape(g, 1.5, 1.5, w - 3, h - 3, r - 1.5); g.strokeStyle = '#9b86e6'; g.lineWidth = 3; g.stroke(); };
-    S.pic(desk, Hall.label(S, 'recap', m.title, at.title), at.title.x, at.title.y);
+  const clothOf = day => (g, w, h) => { if (day) return P().card(g, 0, 0, w, h); const r = Math.min(28, h * .3); P().shadow(g, '#0d062a66', 14, 18, () => { P().shape(g, 0, 8, w, h, r); g.fillStyle = '#1c1240'; g.fill(); }); P().felt(g, 0, 0, w, h, r, '#30225f', 256); P().shape(g, 1.5, 1.5, w - 3, h - 3, r - 1.5); g.strokeStyle = '#9b86e6'; g.lineWidth = 3; g.stroke(); };
+  // The card where the finest words come one after the other, traced on the board, each with its meaning. at: { wide, k, panel }.
+  function tell(S, desk, m, at, board) {
+    const { k } = at, day = Knit.day(), cloth = clothOf(day);
     const p = at.panel, big = (at.wide ? 20 : 17) * k, x = p.x + p.w / 2; S.pic(desk, S.piece(`panel|recap|${m.head}|${Math.round(p.w)}|${Math.round(p.h)}|${day}`, [-20, -20, p.w + 40, p.h + 70], g => { cloth(g, p.w, p.h); P().write(g, m.head, p.w / 2, (at.wide ? 2.3 : 1.25) * big, F(big), ink()); }), p.x, p.y);
-    const board = S.board(desk, at.board.x, at.board.y, at.board.w, { n: m.size, letters: m.letters, gold: m.gold ?? -1 });
-
-    // The mentions: who, for what.
-    const cards = at.awards.map(a => { const o = S.group(desk, a.x + a.w / 2, a.y + a.h / 2); S.pic(o, S.piece(`panel|award|${a.pid}|${a.title}|${a.text}|${Math.round(a.w)}|${day}`, [-a.w / 2 - 20, -a.h / 2 - 20, a.w + 40, a.h + 70], g => {
-      g.translate(-a.w / 2, -a.h / 2); cloth(g, a.w, a.h); P().figure(Art.head(a.cat, 'happy', a.look), a.face, 'happy').paint(g, .22 * a.face + a.face / 2, a.h / 2); const tx = 1.38 * a.face, room = a.w - tx - .4 * a.face, f = fit(a.title, a.big, room), say = P().lines(a.text, F(a.small, 700), room).length > 2 || !at.wide ? [a.text] : P().lines(a.text, F(a.small, 700), room), s = Math.min(...say.map(t => fit(t, a.small, room, 700))), tall = f * 1.15 + say.length * s * 1.22;
-      P().write(g, a.title, tx, a.h / 2 - tall / 2 + f * .58, F(f), ink(), { align: 'left' }); say.forEach((t, i) => P().write(g, t, tx, a.h / 2 - tall / 2 + f * 1.15 + (i + .5) * s * 1.22, F(s, 700), ink(), { align: 'left' })); }), 0, 0); return { ...a, o }; });
-    const troupe = Troupe.open(S, at.seats, { low, crowd, air, sky }); troupe.digits(at.under, m.digits);
-
     // A word in tiles, painted whole, and its meaning under it.
     const line = at.wide ? 118 * k : 1.25 * big + .32 * (p.h - 1.25 * big), tiles = ({ say }) => { const l = [...say], n = l.length, f = Math.min((at.wide ? 34 : 28) * k, (p.w - 36 * k) / (n * 1.35)), w = f * 1.25, h = f * 1.3, step = f * 1.35, all = n * step, c = i => n >= 7 ? RAIN[i % 6] : TONE[n];
       return S.piece(`word|${say}|${f.toFixed(1)}`, [-all / 2 - 4, -h / 2 - 4, all + 8, h + 14], g => l.forEach((t, i) => { const x = (i - (n - 1) / 2) * step, a = c(i); P().shape(g, x - w / 2, -h / 2 + 4, w, h, f * .3); g.fillStyle = a ? `color-mix(in oklab, ${a} 65%, #2a1c4d)` : '#e39a1d'; g.fill(); P().shape(g, x - w / 2, -h / 2, w, h, f * .3); g.fillStyle = a ? `color-mix(in oklab, ${a} 76%, #fff)` : '#ffe9a8'; g.fill(); P().shape(g, x - w / 2 + 1, -h / 2 + 1, w - 2, h - 2, f * .28); g.strokeStyle = '#ffffff66'; g.lineWidth = 2; g.stroke(); P().write(g, t, x, -f * .02, F(f), '#2a1c4d'); })); };
@@ -45,12 +36,8 @@ const Recap = (() => {
     const word = S.group(desk, x, p.y + line), means = S.group(desk, x, p.y + ground), shown = m.words.map(w => { const o = S.pic(word, tiles(w)); o.visible = false; return o; }); let text = null;
     const clean = () => { for (const o of shown) o.visible = false; text?.destroy(); text = null; };
 
-    return {
-      troupe, buttons: new Map(), ui: { box: desk, ui: S.root.ui }, garland, awards: cards, words: shown, board,
-      pill(pid, t) { troupe.under(pid, t ? [[t, at.under]] : []); },
-      // fresh: the page has just come, so the mentions arrive one after the other. hear(i): a letter is reached. told(word, meaning): what a screen reader is told. meaning(word): a promise of its meaning, or of nothing.
-      begin({ fresh, hear, told, meaning }) {
-        const gone = () => desk.destroyed, quick = Fx.still.matches; if (fresh && !quick) cards.forEach((c, i) => S.frames(c.o, [{ transform: 'translateX(60px) scale(.8)', opacity: 0 }, { transform: 'translateX(-5px) scale(1.02)', opacity: 1, offset: .7 }, { transform: 'none', opacity: 1 }], { duration: 500, delay: 900 + i * 900, easing: 'ease-out' }));
+    return { words: shown, begin({ fresh, hear, told, meaning }) {
+        const gone = () => desk.destroyed, quick = Fx.still.matches;
         const known = m.words.map(w => meaning(w.w).catch(() => '')); // asked for now; painted one by one while little else moves
         known.forEach((a, i) => a.then(t => { if (t && !gone()) S.after(400 + i * 300, () => { if (!gone()) sense(t); }); }));
         let i = 0; const one = () => {
@@ -59,10 +46,35 @@ const Recap = (() => {
           const step = () => { if (gone()) return; if (quick) { board.trace(path); return end(); } board.trace(path.slice(0, ++n)); if (i <= m.words.length) hear(n - 1); S.after(n < path.length ? 210 : 260, n < path.length ? step : end); }; step();
         };
         if (m.words.length) S.after(fresh ? 1200 : 100, one);
+    } };
+  }
+
+  function build(S, m, at) {
+    const { W, H } = S, { k } = at, root = S.root.box, place = P().behind('party', W, H), { hung } = place, day = Knit.day(), by = Knit.next('back');
+    S.back(place.paint, '', by, place.key); const garland = S.garland(root, hung), sky = S.group(root), low = S.group(root), desk = S.group(root), crowd = S.group(root), air = S.group(root); garland.light(1);
+    const cloth = clothOf(day);
+    S.pic(desk, Hall.label(S, 'recap', m.title, at.title), at.title.x, at.title.y);
+    const board = S.board(desk, at.board.x, at.board.y, at.board.w, { n: m.size, letters: m.letters, gold: m.gold ?? -1 });
+
+    // The mentions: who, for what.
+    const cards = at.awards.map(a => { const o = S.group(desk, a.x + a.w / 2, a.y + a.h / 2); S.pic(o, S.piece(`panel|award|${a.pid}|${a.title}|${a.text}|${Math.round(a.w)}|${day}`, [-a.w / 2 - 20, -a.h / 2 - 20, a.w + 40, a.h + 70], g => {
+      g.translate(-a.w / 2, -a.h / 2); cloth(g, a.w, a.h); P().figure(Art.head(a.cat, 'happy', a.look), a.face, 'happy').paint(g, .22 * a.face + a.face / 2, a.h / 2); const tx = 1.38 * a.face, room = a.w - tx - .4 * a.face, f = fit(a.title, a.big, room), say = P().lines(a.text, F(a.small, 700), room).length > 2 || !at.wide ? [a.text] : P().lines(a.text, F(a.small, 700), room), s = Math.min(...say.map(t => fit(t, a.small, room, 700))), tall = f * 1.15 + say.length * s * 1.22;
+      P().write(g, a.title, tx, a.h / 2 - tall / 2 + f * .58, F(f), ink(), { align: 'left' }); say.forEach((t, i) => P().write(g, t, tx, a.h / 2 - tall / 2 + f * 1.15 + (i + .5) * s * 1.22, F(s, 700), ink(), { align: 'left' })); }), 0, 0); return { ...a, o }; });
+    const troupe = Troupe.open(S, at.seats, { low, crowd, air, sky }); troupe.digits(at.under, m.digits);
+
+    const teller = tell(S, desk, m, at, board);
+
+    return {
+      troupe, buttons: new Map(), ui: { box: desk, ui: S.root.ui }, garland, awards: cards, words: teller.words, board,
+      pill(pid, t) { troupe.under(pid, t ? [[t, at.under]] : []); },
+      // fresh: the page has just come, so the mentions arrive one after the other. hear(i): a letter is reached. told(word, meaning): what a screen reader is told. meaning(word): a promise of its meaning, or of nothing.
+      begin({ fresh, hear, told, meaning }) {
+        if (fresh && !Fx.still.matches) cards.forEach((c, i) => S.frames(c.o, [{ transform: 'translateX(60px) scale(.8)', opacity: 0 }, { transform: 'translateX(-5px) scale(1.02)', opacity: 1, offset: .7 }, { transform: 'none', opacity: 1 }], { duration: 500, delay: 900 + i * 900, easing: 'ease-out' }));
+        teller.begin({ fresh, hear, told, meaning });
       },
     };
   }
   Hall.add(['recap'], { files, layout, build });
-  return { layout };
+  return { layout, teller: tell };
 })();
 window.Recap = Recap;

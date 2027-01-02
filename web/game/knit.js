@@ -122,12 +122,12 @@ const Knit = (() => {
   const FADE = { ...COPY, fragment: 'precision mediump float; uniform sampler2D uTexture; uniform float uMix; varying highp vec2 vUV; void main() { gl_FragColor = vec4(texture2D(uTexture, vUV).rgb * uMix, uMix); }' };
   // holder: a box of the page that the stage fills. lost: called if the screen drops its graphics; the stage must then be opened again.
   // from: gives the stage of the drawing that is on view, if there is one: it goes on with the new one, so that nothing is ever empty in between.
-  async function open(holder, { lost, from, glass = false } = {}) { // glass: see-through, over a page that is not drawn; it keeps to itself
+  async function open(holder, { lost, from } = {}) {
     await load(); await document.fonts.ready; const P = window.PIXI, W = holder.clientWidth, H = holder.clientHeight, k = Math.min(3, devicePixelRatio || 1, window.TANGLE_SERVER?.tv ? Math.max(1, 1080 / innerHeight) : 3);
     const handed = await from?.(); if (handed) { if (handed.W === W && handed.H === H && handed.k === k && !handed.lost()) return handed.again(holder, lost); handed.close(); }
-    if (spare && !glass) { const s = spare; spare = null; if (s.W === W && s.H === H && s.k === k && !s.lost()) return s.again(holder, lost); s.end(); }
+    if (spare) { const s = spare; spare = null; if (s.W === W && s.H === H && s.k === k && !s.lost()) return s.again(holder, lost); s.end(); }
     const app = new P.Application(), ui = document.createElement('div');
-    await app.init({ width: W, height: H, resolution: k, antialias: false, preference: 'webgl', powerPreference: 'high-performance', autoStart: false, eventMode: 'none', gcActive: false, background: glass ? '#000' : css('--halo') || '#e4f2e2', /* see-through, any colour but black would still be added to the page under it */ backgroundAlpha: glass ? 0 : 1 }); app.renderer.limits.maxBatchableTextures = 1;
+    await app.init({ width: W, height: H, resolution: k, antialias: false, preference: 'webgl', powerPreference: 'high-performance', autoStart: false, eventMode: 'none', gcActive: false, background: css('--halo') || '#e4f2e2' }); app.renderer.limits.maxBatchableTextures = 1;
     const gl = app.renderer.gl, tex = app.renderer.texture, snap = v => Math.round(v * k) / k, keeps = name => !/^(panel|said|name|row|sign)/.test(name); app.canvas.className = 'knit'; app.canvas.setAttribute('aria-hidden', 'true'); ui.className = 'knitui'; holder.append(app.canvas, ui);
     let over = false, resting = false; app.canvas.addEventListener('webglcontextlost', () => { if (over) return; if (resting) S.end(); else lost?.(); });
 
@@ -451,7 +451,7 @@ const Knit = (() => {
     }
     const S = { garland, frames, figure, dial, W, H, k, root: null, gl, app, ui, to, run, after, draw, clear, back, warm, aside, cover, piece, raw, pic, face, group, type, strand, wool, spell, ribbon, turnTo, button, panel, sewn, cat, spool, board, burst, confetti, cannon, toss, ready, rocket, zone, scroller, snap, watch: f => { seen = f; }, sheets: () => kept.pages.length + brief.pages.length + walls.size, painted: () => painted - ahead, dots: () => [kept, brief, wallStore].flatMap(s => s.pages).reduce((n, p) => n + p.pixelWidth * p.pixelHeight, 0), get now() { return now; }, lost: () => gl.isContextLost(),
       // Closed, it keeps its pieces for the next screen; end: for good.
-      close() { if (over || resting) return; clear(); resting = true; cancelAnimationFrame(asked); asked = 0; clearTimeout(alarm); eye.disconnect(); seen = null; app.canvas.remove(); ui.remove(); if (spare || glass || S.lost()) S.end(); else spare = S; },
+      close() { if (over || resting) return; clear(); resting = true; cancelAnimationFrame(asked); asked = 0; clearTimeout(alarm); eye.disconnect(); seen = null; app.canvas.remove(); ui.remove(); if (spare || S.lost()) S.end(); else spare = S; },
       again(box, gone) { holder = box; lost = gone; resting = false; was = 0; eye.observe(document.body, { attributes: true, attributeFilter: ['class'] }); holder.append(app.canvas, ui); app.renderer.background.color = css('--halo') || '#e4f2e2'; clear(); return S; },
       end() { if (over) return; age++; if (spare === S) spare = null; empty(brief); empty(kept); empty(wallStore); walls.clear(); over = true; cancelAnimationFrame(asked); clearTimeout(alarm); eye.disconnect(); ui.remove(); app.destroy({ removeView: true }, { children: true }); } };
     clear(); return S;

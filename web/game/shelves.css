@@ -87,7 +87,6 @@ body[data-scene=day] :is(.racks .wearables.wearables i,.wares.wares .low i){back
 .again.day{grid-template-columns:minmax(0,1fr) auto}.again.day .hot{grid-column:1/-1;order:-1}
 .house .bar h1.grow.grow{flex:none;margin:.5em auto 0 0!important}
 .topline.panel h1:not(.logo):not(.huge1):not([class*=sp-]){margin:0 auto 6px 0!important;font-size:25px!important}.topline.panel h1:not(.logo):not(.huge1):not([class*=sp-])::before,.topline.panel h1:not(.logo):not(.huge1):not([class*=sp-])::after{display:none}
-@media(min-width:761px){.tvbox .at-results .coopend{margin-top:-1.2em}.tvbox .at-results:has(>.coopend) .couch{margin-top:.2em!important}}
 /* Everyone's words after a round */
 .whose{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:-4px -6px 0;padding:4px 6px 6px}
 .whose button{flex:1 0 76px;max-width:120px;display:grid;justify-items:center;gap:1px;position:relative;padding:6px 6px 7px;border-radius:16px;background:#ffffff14;color:inherit;font-weight:800;font-size:14px;box-shadow:none}

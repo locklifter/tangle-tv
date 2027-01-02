@@ -73,27 +73,11 @@ function bragged(pid, bg) {
   if (seen === bg[0] || !feat || party.playing || !['lobby', 'results', 'final'].includes(h.phase)) return;
   Brag.add({ feat, pid, name: esc(h.names[pid]), cat: h.cats[pid], look: h.looks?.[pid], crown: crownsOf(pid), others: h.seats.length > 1, mood, seat: p => app.querySelector(`[data-pid="${p}"] .cat`) });
 }
-// Over a page that is not drawn (the results of a round played together, the end of such a party), the reactions fly on a pane of glass: a see-through stage of
-// their own. As pieces of page, each one had the whole page worked out and painted again: 53 images a second became 7 (slowed down 6 times, 2027-01-01).
-// It is kept for the next round, out of sight and at rest while nothing flies.
-let pane = null, paning = 0;
-const paned = () => pane && !pane.S.lost() && pane.size === innerWidth + 'x' + innerHeight && app.querySelector('.coopend,.at-final') ? pane : null;
-const breakGlass = () => { if (!pane) return; const p = pane; pane = null; clearTimeout(p.hide); p.S.end(); p.holder.remove(); };
-async function readyGlass() {
-  if (party.playing || paning) return; const key = JSON.stringify([innerWidth, innerHeight, party.h.seats, party.h.cats, party.h.looks]); if (pane?.key === key && !pane.S.lost()) return; paning = 1; breakGlass(); const at = party, size = innerWidth + 'x' + innerHeight, holder = Object.assign(document.createElement('div'), { id: 'pane' });
-  try {
-    await drawing('troupe.js'); await Knit.load(); document.body.append(holder); const S = await Knit.open(holder, { glass: true, lost: breakGlass }); if (party !== at) { S.end(); holder.remove(); return; }
-    // The companions are on the page: only where each one is, and how it looks, is asked of them.
-    const w = Math.round(.1 * innerWidth), still = pid => { const c = app.querySelector(`[data-pid="${pid}"] .cat`); return c && { i: at.h.cats[pid], look: at.h.looks?.[pid], wins: 0, w, box: { destroyed: false, getGlobalPosition() { const [x, y] = Fx.mid(c); return { x, y: y + .6 * w }; } } }; };
-    await Knit.need(...Troupe.files(at.h.seats.map(p => ({ cat: at.h.cats[p], wins: 0, look: at.h.looks?.[p] }))));
-    const fly = Troupe.flights(S, S.group(S.root.box), still, () => at.h.seats.map(still).filter(Boolean)), me = pane = { S, holder, key, size, hide: 0, emote(id, pid) { clearTimeout(me.hide); holder.style.visibility = ''; me.hide = setTimeout(() => { holder.style.visibility = 'hidden'; }, 5000); return fly(id, pid); } }; holder.style.visibility = 'hidden';
-  } catch (e) { console.warn('pane', e); holder.remove(); } finally { paning = 0; }
-}
 function reacted(pid, rx) {
   if (!Array.isArray(rx) || !Emote.known(rx[0])) return;
   const seen = (party.rx ||= {})[pid]; party.rx[pid] = rx[1];
   if (seen === rx[1] || (seen === undefined && rx[1] > 1)) return;
-  const cat = party.h.cats[pid], r = Emote.all[rx[0]], el = app.querySelector(`[data-pid="${pid}"] .cat`), ink = Fx.ink || show?.draw || paned(); if (!el && !show) return;
+  const cat = party.h.cats[pid], r = Emote.all[rx[0]], el = app.querySelector(`[data-pid="${pid}"] .cat`), ink = Fx.ink || show?.draw; if (!el && !show) return;
   if (el) { mood(el, r.mood, 2200); if (r.paws) cast.pose(el, r.paws, 2200); } Sound.play(r.sound || rx[0], cat);
   // A drawn screen knows where its companions are: the page under it does not. While the count or the podium is still opening, there is nowhere to take off from.
   if (ink) return ink.emote(rx[0], pid); if (show || !el) return; const [x, y] = Fx.mid(el); Emote.fly(rx[0], x, y - 30, cat, party.h.looks?.[pid], party.playing);
@@ -113,19 +97,6 @@ function options(h) {
     <div class="bar"><button class="btn line" data-act="tune">${T('Back')}</button><button class="btn hot huge" data-act="next" ${h.seats.length ? '' : 'disabled'}>${h.seats.length ? T('Let’s go!') : T('Waiting for players')}</button><button class="btn line" data-act="more">${party.more ? T('Fewer options') : T('More options')}</button></div>`;
 }
 const plan = h => [...(h.coop ? [] : [plural(h.rounds, 'round')]), { 60: '1 min', 90: '1½ min', 120: '2 min', 180: '3 min' }[h.secs] || mmss(h.secs), `${h.size} × ${h.size}`, h.lang === 'fr' ? 'Français' : 'English', ...(h.coop ? [T('Everyone together')] : h.teams ? [T('Two teams')] : []), ...(h.fight && !h.coop ? [T('Combat mode')] : h.extra && (h.coop || h.rounds > 1) ? [T('Special rounds')] : []), ...(h.strike && !h.coop ? [T('Shared words: no points')] : []), ...(h.gifts === false && !h.coop ? [T('No bonuses')] : [])];
-// Between rounds the finest words that nobody found are traced on the board, one after the other.
-function missedShow(box, list, letters, size) {
-  if (!box || !list.length) return;
-  const svg = $('.board', box), say = $('.missedword', box), l = Core.lang(); let i = 0;
-  const one = () => {
-    if (!box.isConnected) return;
-    const w = list[i++ % list.length], path = Core.pathFor(letters, size, w); let n = 0;
-    say.style.setProperty('--wide', Math.max(6, w.length)); say.innerHTML = `<h3>${T('Longest words')}</h3><div class="slot"></div><p class="means"></p>`;
-    const step = () => { if (!box.isConnected) return; if (n < path.length && !Fx.still.matches) { trace(svg, path.slice(0, ++n), size); if (i <= list.length) Sound.play('letter', n - 1); return setTimeout(step, 210); } trace(svg, path, size); $('.slot', say).innerHTML = pop(Core.show(w).toUpperCase(), 'good'); let stay = 2600; const at = say.lastElementChild; meaningOf(w, l).then(([m]) => { if (m && at.isConnected) { at.textContent = m[2]; stay = 6000; } }).catch(() => {}).finally(() => setTimeout(() => { if (!box.isConnected) return; trace(svg, [], size); setTimeout(one, 350); }, stay)); };
-    step();
-  };
-  setTimeout(one, 1200);
-}
 /* ---------- What is drawn ---------- */
 // front: the lobby (hall.js), the round (table.js) or the count that is on view. Its page may be gone already: it stays until the next drawing goes on with its
 // stage, so that the room is never empty in between.
@@ -147,22 +118,31 @@ const countSay = h => T('{0}, words of 3 letters and more', lengths[h.secs] || m
 function hallOf(h, intro) {
   const seats = lineUp(h).map(p => ({ pid: p, name: h.names[p] || T('Player'), cat: h.cats[p], look: h.looks?.[p], wins: crownsOf(p), c: ofTeam(h, p), side: h.teams ? sideOf(h, p) : 0, ink: h.teams ? ['#a86400', '#3f49b8'][sideOf(h, p)] : undefined })), url = Net.pageUrl();
   if (h.phase === 'lobby') return { kind: 'lobby', seats, title: T('Join the party'), say: lobbySay(url), code: party.code, url: url || '', site: Net.needsAccount ? T('Each phone needs a Claude sign-in and an invitation to this page.') : url || '', aid: aids().map(a => a[1]), plan: plan(h), tune: T('Change'), leave: T('End party'), go: startText(h) };
-  if (h.phase === 'results') return recapOf(h, seats);
+  if (h.phase === 'final') return togetherOf(h, seats); if (h.phase === 'results') return h.coop ? levelOf(h, seats) : recapOf(h, seats);
   return intro && announced(h) ? { kind: 'announce', seats, ...announced(h) } : { kind: 'count', seats, title: roundLine(h), say: countSay(h), go: T('Go') };
 }
 // Between two rounds (recap.js). The words: the finest that nobody found or, when nothing was missed, the finest that were.
 const foundNow = () => [...new Set((party.valid || []).flat())].sort(byValue);
 const recapSays = h => ({ title: h.round >= h.rounds ? T('That was the last round') : T('{0} found around the table', plural(foundNow().length, 'word')), go: h.round >= h.rounds ? T(h.rounds > 1 && h.seats.length > 1 ? 'The big reveal' : 'Reveal the scores') : T('Next round'), leave: T('End party') });
+const toldWords = h => { const found = foundNow(), got = new Set(found), missed = Core.suggest(h.letters, h.size).filter(w => !got.has(w)).sort(byValue); return (missed.length ? missed : found).slice(0, 5).map(w => ({ w, say: Core.show(w).toUpperCase(), path: Core.pathFor(h.letters, h.size, w) })); };
 function recapOf(h, seats) {
-  const found = foundNow(), got = new Set(found), missed = Core.suggest(h.letters, h.size).filter(w => !got.has(w)).sort(byValue);
-  return { kind: 'recap', seats, ...recapSays(h), letters: [...h.letters], size: h.size, gold: h.gold, head: T('Longest words'), words: (missed.length ? missed : found).slice(0, 5).map(w => ({ w, say: Core.show(w).toUpperCase(), path: Core.pathFor(h.letters, h.size, w) })), awards: (h.awards || []).map(a => ({ pid: a.pid, cat: h.cats[a.pid], look: h.looks?.[a.pid], title: T(a.title), text: `${h.names[a.pid]}, ${T(a.text, a.n)}` })), digits: `0123456789${plural(1, 'word')}${plural(2, 'word')}${T('Away')}${T('Reopen Tangle!')}` };
+  return { kind: 'recap', seats, ...recapSays(h), letters: [...h.letters], size: h.size, gold: h.gold, head: T('Longest words'), words: toldWords(h), awards: (h.awards || []).map(a => ({ pid: a.pid, cat: h.cats[a.pid], look: h.looks?.[a.pid], title: T(a.title), text: `${h.names[a.pid]}, ${T(a.text, a.n)}` })), digits: `0123456789${plural(1, 'word')}${plural(2, 'word')}${T('Away')}${T('Reopen Tangle!')}` };
 }
+// The end of a level, and of a party, played together (together.js).
+const levelSays = h => ({ title: levelTitle(h), note: levelNote(h), go: goWord(h), stop: h.lives ? T('Stop here') : '', leave: T('End party') });
+const levelOf = (h, seats) => ({ kind: 'level', seats, ...levelSays(h), letters: [...h.letters], size: h.size, gold: h.gold, head: T('Longest words'), words: toldWords(h), ...coopOf(h), cards: partsOf(h), digits: `0123456789 ${ptsOf(1)}${ptsOf(2)}${plural(1, 'word')}${plural(2, 'word')}${T('Away')}${T('Reopen Tangle!')}` });
+const togetherSays = h => ({ title: endTitle(h), note: endNote(h), go: T('Play again'), stats: T('Statistics'), leave: T('End party') });
+const togetherOf = (h, seats) => ({ kind: 'together', seats: seats.map(s => ({ ...s, mood: 'love' })), ...togetherSays(h), counts: Object.fromEntries(h.seats.map(p => [p, plural(wordsOf(h, p), 'word')])), digits: `0123456789 ${plural(1, 'word')}${plural(2, 'word')}${T('Away')}` });
+const atButton = (act, at, text, hot, go) => `<button class="btn ${hot ? 'hot huge' : 'line'}" data-${go ? 'go' : 'act'}="${act}" data-at="${at}">${text}</button>`;
+const levelPage = (h, ghosts) => { const s = levelSays(h); return `<div class="hall recap level wrapup"><h1>${s.title}</h1>${Coop.balls(h.lives)}<p>${h.have || 0} / ${h.goal || 1}</p>${s.note ? `<p>${s.note}</p>` : ''}<ul class="parts">${partsOf(h).map(c => `<li><b>${esc(c.name)}</b> ${c.pts} ${c.unit}, ${c.count}${c.fact ? `. ${c.fact} ${c.word}` : ''}</li>`).join('')}</ul><p class="missedword">${T('Longest words')}: <span class="slot"></span> <span class="means"></span></p>${atButton('next', 'next', s.go, true)}${s.stop ? atButton('co-stop', 'stop', s.stop) : ''}${atButton('leave', 'leave', s.leave)}${ghosts}</div>`; };
+const togetherPage = (h, ghosts) => { const s = togetherSays(h); return `<div class="hall recap together wrapup"><h1>${s.title}</h1>${s.note ? `<p>${s.note}</p>` : ''}<ul>${h.seats.map(p => `<li><b>${esc(h.names[p])}</b> ${plural(wordsOf(h, p), 'word')}</li>`).join('')}</ul>${atButton('next', 'next', s.go, true)}${atButton('stats', 'stats', s.stats, false, true)}${atButton('leave', 'leave', s.leave)}${ghosts.replaceAll('data-mood="idle"', 'data-mood="love"')}</div>`; };
 // Its story, once it is drawn. news: the page has just come; otherwise it was only drawn again.
 function tellRecap(news) {
   const at = party, l = Core.lang(), d = hall, { h } = at; d.begin({ fresh: news, hear: i => Sound.play('letter', i), meaning: w => meaningOf(w, l).then(([m]) => m?.[2] || ''), told: (w, m) => { const p = $('.missedword'); if (p) { $('.slot', p).textContent = w; $('.means', p).textContent = m; } } });
-  if (news) h.awards?.forEach((a, i) => setTimeout(() => { if (party !== at || h.phase !== 'results') return; Sound.play('join', h.cats[a.pid]); mood($(`.seat[data-pid="${a.pid}"] .cat`), 'love', 1600); }, 900 + i * 900));
+  if (news && h.coop) h.seats.forEach((p, i) => setTimeout(() => { if (party !== at || h.phase !== 'results') return; Sound.play('join', h.cats[p]); mood($(`.seat[data-pid="${p}"] .cat`), 'love', 1400); }, 900 + i * 450));
+  if (news && !h.coop) h.awards?.forEach((a, i) => setTimeout(() => { if (party !== at || h.phase !== 'results') return; Sound.play('join', h.cats[a.pid]); mood($(`.seat[data-pid="${a.pid}"] .cat`), 'love', 1600); }, 900 + i * 900));
 }
-const PORCH = ['door', 'join', 'seek', 'seat'], withHall = m => PORCH.includes(m.kind) ? drawing('hall.js').then(() => part('porch.js')) : drawing('troupe.js').then(() => part('hall.js')).then(() => m.kind === 'recap' ? part('recap.js') : 0); // a phone's own pages are in porch.js
+const PORCH = ['door', 'join', 'seek', 'seat'], withHall = m => PORCH.includes(m.kind) ? drawing('hall.js').then(() => part('porch.js')) : drawing('troupe.js').then(() => part('hall.js')).then(() => ['recap', 'level', 'together'].includes(m.kind) ? part('recap.js') : 0).then(() => ['level', 'together'].includes(m.kind) ? part('together.js') : 0); // a phone's own pages are in porch.js
 let stagesLost = 0;
 // Draws m, on the stage that is there if there is one. True once it is on view. Asked again for what is already being drawn, it
 // waits for that: the light changes with the screen, and on a slow device the second drawing then undid the first (2027-01-01).
@@ -188,7 +168,7 @@ function paintHall() {
   const d = hall, h = party?.h; if (!h || !d?.box.isConnected || !d.troupe || d.m.kind === 'home') return; const here = players();
   for (const p of h.seats) { const s = standing(h, p, here); d.troupe.away(p, !s.on); d.pill(p, s.text, s.ready); } if (d.m.kind === 'count') d.count($('#tick')?.textContent || '');
 }
-const againHall = () => { clearTimeout(drawHall.t); drawHall.t = setTimeout(() => { if (!$('.hall')) return; if ($('.hall.porch')) porchAgain(); else if (view === 'home') drawHome(); else if (party?.h && ['lobby', 'count', 'results'].includes(party.h.phase)) { const was = hall?.as; drawHall(hallOf(party.h, $('.hall.announce'))).then(ok => { if (!ok) return; if (party?.h?.phase === 'results' && !hallPage.then && hall.as !== was) tellRecap(false); hallDrawn(); }); } }, 150); };
+const againHall = () => { clearTimeout(drawHall.t); drawHall.t = setTimeout(() => { if (!$('.hall')) return; if ($('.hall.porch')) porchAgain(); else if (view === 'home') drawHome(); else if (party?.h && (['lobby', 'count', 'results'].includes(party.h.phase) || party.h.coop && party.h.phase === 'final')) { const was = hall?.as; drawHall(hallOf(party.h, $('.hall.announce'))).then(ok => { if (!ok) return; if (party?.h?.phase === 'results' && !hallPage.then && hall.as !== was) tellRecap(false); hallDrawn(); }); } }, 150); };
 addEventListener('resize', againHall); new MutationObserver(againHall).observe(document.body, { attributes: true, attributeFilter: ['data-scene', 'data-place'] });
 // What stays on the page under the drawing: the real buttons, and what a screen reader tells.
 const recapPage = (h, ghosts) => { const s = recapSays(h); return `<div class="hall recap wrapup"><h1>${s.title}</h1><h2>${roundLine(h)}</h2><p>${T(h.seats.length < 2 ? 'Scores stay secret until the big reveal.' : h.round >= h.rounds ? h.rounds > 1 ? 'Who wins the party? Drum roll, please!' : 'This round’s points stay secret until the end.' : 'Who is ahead? That stays secret until the end.')}</p><ul class="awards">${(h.awards || []).map(a => `<li><b>${T(a.title)}</b> ${esc(h.names[a.pid])}, ${T(a.text, a.n)}</li>`).join('')}</ul><p class="missedword">${T('Longest words')}: <span class="slot"></span> <span class="means"></span></p><button class="btn hot huge" data-act="next" data-at="next">${s.go}</button><button class="btn line" data-act="leave" data-at="leave">${s.leave}</button>${ghosts}</div>`; };
@@ -224,8 +204,8 @@ function readyParty() {
 function readyRecap(S, still) { setTimeout(async () => { if (!still()) return; try { const m = hallOf({ ...party.h, phase: 'results' }); await withHall(m); if (still()) await Hall.prepare(m, still, S); } catch (e) { console.warn('recap', e); } }, 1600); } // once the sceptre has come down
 // Behind that page, what the next round needs: its count, and the letters that have not come yet.
 function readyNext() {
-  const at = party, d = hall, { h } = at, r = h.round, still = () => party === at && at.h.phase === 'results' && at.h.round === r && hall === d && d.box.isConnected; if (r >= h.rounds) return; clearTimeout(readyNext.t);
-  readyNext.t = setTimeout(async () => { if (!still()) return; try { const next = { ...h, round: r + 1, special: '', gold: -1 }; await d.ready(hallOf({ ...next, phase: 'count' }, null), still); if (!still()) return; await withTable(); if (still()) await Table.prepare(tableOf(next), still, d.S); } catch (e) { console.warn('recap', e); } }, 3500); // once the mentions have come
+  const at = party, d = hall, { h } = at, r = h.round, still = () => party === at && at.h.phase === 'results' && at.h.round === r && hall === d && d.box.isConnected; if (h.coop ? !h.lives : r >= h.rounds) return; clearTimeout(readyNext.t);
+  readyNext.t = setTimeout(async () => { if (!still()) return; try { const next = { ...h, round: r + 1, special: '', gold: -1, ...h.coop && { level: h.level + (h.passed ? 1 : 0), have: 0 } }; await d.ready(hallOf({ ...next, phase: 'count' }, null), still); if (!still()) return; await withTable(); if (still()) await Table.prepare(tableOf(next), still, d.S); } catch (e) { console.warn('recap', e); } }, 3500); // once the mentions have come
 }
 const tableMark = () => JSON.stringify([innerWidth, innerHeight, document.body.dataset.scene, placeNow, Art.skinned(), lang, party.painted.replace('["collect"', '["play"'), party.h.looks]);
 const overSays = h => h.coop ? [T('Time’s up!'), T('Goal reached!')] : [T('Time’s up!')], reached = h => h.coop && h.have >= h.goal ? 1 : 0;
@@ -272,13 +252,13 @@ function hostPaint() {
       play: () => `<div class="round"><div class="stage"><div class="board" role="img" aria-label="${T('Letters: {0}', h.letters.join(' '))}" style="--n:${h.size}">${h.letters.map(l => `<i class="tile"><b class="drop">${l}</b></i>`).join('')}</div><div class="stagetime"><p>${roundName(h)}</p><div id="timer" role="timer"><span id="tick"></span></div></div>${h.special === 'fight' && !h.coop ? '<p class="fightsay" aria-live="polite"></p>' : ''}${h.coop ? `<div class="cowrap" data-have="${h.have}">${Coop.tally(h.have, h.goal)}</div>` : ''}</div>
         <div class="couch wings">${wings(h).map(l => `<div class="wing w${l.length}">${l.map(p => ghost(h, p)).join('')}</div>`).join('')}</div></div>`,
       collect: () => `<div class="round"><h1>${overSays(h)[reached(h)]}</h1><p>${T('Untangling everyone’s words')}</p>${ghosts}</div>`,
-      results: () => h.coop ? `<div class="wrapup coopend bare"><div class="missedbox">${board(h.letters, h.size, [], '', h.gold)}<div class="missedword"></div></div><div class="stack">${coopResults(h)}<div class="row"><button class="btn hot huge" data-act="next">${goWord(h)}</button>${h.lives ? `<button class="btn line" data-act="co-stop">${T('Stop here')}</button>` : ''}<button class="btn line" data-act="leave">${T('End party')}</button></div></div></div>${couch}` : recapPage(h, ghosts),
+      results: () => h.coop ? levelPage(h, ghosts) : recapPage(h, ghosts),
       tally: () => show ? show.html() : '', reveal: () => show ? show.html() : '',
-      final: () => h.coop ? `<div class="stack center">${coopFinal(h)}<div class="row"><button class="btn hot huge" data-act="next">${T('Play again')}</button><button class="btn line" data-go="stats">${T('Statistics')}</button><button class="btn line" data-act="leave">${T('End party')}</button></div></div>` : show.html(),
+      final: () => h.coop ? togetherPage(h, ghosts) : show.html(),
     }[h.phase]()}</div>`; };
     if (h.phase === 'count' || h.phase === 'lobby' && !party.tune) hallPage(paint, () => hallOf(h, intro), () => { // drawn: what comes next gets ready behind it
       if (h.phase !== 'count') return readyParty(); if (intro) { if (news) { Fx.confetti(50); h.seats.forEach(p => mood($(`.seat[data-pid="${p}"] .cat`), 'love', 2500)); } const d = hall, m = hallOf(h, null); d.ready(m, () => hall === d && party === at && d.m.kind === 'announce'); } readyTable();
-    }); else if (h.phase === 'results' && !h.coop) hallPage(paint, () => hallOf(h), () => { tellRecap(news); readyNext(); }); else paint();
+    }); else if (h.phase === 'results') hallPage(paint, () => hallOf(h), () => { tellRecap(news); readyNext(); }); else if (h.phase === 'final' && h.coop) hallPage(paint, () => hallOf(h), () => { if (!news) return; Fx.confetti(170); setTimeout(() => { if (party?.h?.phase !== 'final') return; Fx.cannon(-1, 60); Fx.cannon(1, 60); }, 1000); }); else paint();
     sides(h.phase === 'count');
     if (h.phase === 'play' || h.phase === 'collect') drawTable(news && h.phase === 'play');
     if (news && h.phase === 'play') h.letters.forEach((_, i) => setTimeout(() => Sound.play('deal', i), i * 38));
@@ -287,9 +267,7 @@ function hostPaint() {
       if (at.rehearsed !== key) setTimeout(() => { if (party === at && h.phase === 'play' && h.round === r) { at.rehearsed = key; rehearse(duel(h) ? teamRows() : rows(), h.maps[h.round], h.lang, () => roundLine(h), last && (duel(h) ? 2 : h.seats.length) > 1); } }, Math.min(14500, h.secs * 250)); // after the TV has told how smooth the round is
     }
     if (news && h.phase === 'collect') app.querySelectorAll('.cat').forEach(c => mood(c, 'shock', 1800));
-    if (news && h.phase === 'final' && h.coop) { Sound.hold(9); Sound.play('crash'); Fx.confetti(170); setTimeout(() => { Fx.cannon(-1, 60); Fx.cannon(1, 60); }, 1000); }
-    if (h.coop && ['results', 'final'].includes(h.phase)) readyGlass();
-    if (h.phase === 'results' && h.coop) { const got = new Set(foundNow()); missedShow($('.missedbox'), Core.suggest(h.letters, h.size).filter(w => !got.has(w)).sort(byValue).slice(0, 5), h.letters, h.size); if (news && h.coop) h.seats.forEach((p, i) => setTimeout(() => { if (app.querySelector('.coparts')) { Sound.play('join', h.cats[p]); mood($(`.seat[data-pid="${p}"] .cat`), 'love', 1400); } }, 900 + i * 450)); }
+    if (news && h.phase === 'final' && h.coop) { Sound.hold(9); Sound.play('crash'); }
     if (news && h.phase === 'count' && h.special) Sound.play('fanfare');
   }
   const tick = $('#tick');
