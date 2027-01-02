@@ -127,7 +127,7 @@ const Knit = (() => {
     const handed = await from?.(); if (handed) { if (handed.W === W && handed.H === H && handed.k === k && !handed.lost()) return handed.again(holder, lost); handed.close(); }
     if (spare && !glass) { const s = spare; spare = null; if (s.W === W && s.H === H && s.k === k && !s.lost()) return s.again(holder, lost); s.end(); }
     const app = new P.Application(), ui = document.createElement('div');
-    await app.init({ width: W, height: H, resolution: k, antialias: false, preference: 'webgl', powerPreference: 'high-performance', autoStart: false, eventMode: 'none', gcActive: false, background: css('--halo') || '#e4f2e2', backgroundAlpha: glass ? 0 : 1 }); app.renderer.limits.maxBatchableTextures = 1;
+    await app.init({ width: W, height: H, resolution: k, antialias: false, preference: 'webgl', powerPreference: 'high-performance', autoStart: false, eventMode: 'none', gcActive: false, background: glass ? '#000' : css('--halo') || '#e4f2e2', /* see-through, any colour but black would still be added to the page under it */ backgroundAlpha: glass ? 0 : 1 }); app.renderer.limits.maxBatchableTextures = 1;
     const gl = app.renderer.gl, tex = app.renderer.texture, snap = v => Math.round(v * k) / k, keeps = name => !/^(panel|said|name|row|sign)/.test(name); app.canvas.className = 'knit'; app.canvas.setAttribute('aria-hidden', 'true'); ui.className = 'knitui'; holder.append(app.canvas, ui);
     let over = false, resting = false; app.canvas.addEventListener('webglcontextlost', () => { if (over) return; if (resting) S.end(); else lost?.(); });
 

@@ -2,11 +2,16 @@
 /* ---------- What a word means ---------- */
 // The meanings are in one file for each language and first letter: e holds [word, kind, sense, sense…], w says which of
 // those belong to a word as it was played.
-const meanings = {};
-function meaningOf(w, l) {
-  const k = l + '-' + w[0];
-  return (meanings[k] ||= fetch(`def-${k}.json`).then(r => { if (!r.ok) throw r.status; return r.json(); }).catch(e => { delete meanings[k]; throw e; })).then(d => [d.w[w] ?? []].flat().map(i => d.e[i]));
-}
+// A file weighs up to 2.5 MB: it is read beside the page, because reading it there held the picture up (130 ms of a slow TV, 2027-01-01).
+const meaningOf = (() => {
+  const here = {}, waiting = new Map(); let reader = null, n = 0;
+  const code = `const files = {}; onmessage = async ({ data: [n, url, w] }) => { try { const d = await (files[url] ||= fetch(url).then(r => { if (!r.ok) throw r.status; return r.json(); }).catch(e => { delete files[url]; throw e; })); postMessage([n, [d.w[w] ?? []].flat().map(i => d.e[i])]); } catch { postMessage([n, null]); } }`;
+  const open = () => { const url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' })), r = new Worker(url), end = (n, found) => { const f = waiting.get(n); waiting.delete(n); f?.(found); }; r.onmessage = ({ data }) => end(...data); r.onerror = () => { reader = false; for (const n of [...waiting.keys()]) end(n, null); }; return r; };
+  const read = (w, url) => new Promise(ok => { try { reader ??= open(); } catch { reader = false; } if (!reader) return ok(null); waiting.set(++n, ok); reader.postMessage([n, new URL(url, location.href).href, w]); });
+  // Where there is no such reader, or it failed, the page reads the file itself.
+  const plain = (w, url) => (here[url] ||= fetch(url).then(r => { if (!r.ok) throw r.status; return r.json(); }).catch(e => { delete here[url]; throw e; })).then(d => [d.w[w] ?? []].flat().map(i => d.e[i]));
+  return async (w, l) => { const url = `def-${l}-${w[0]}.json`; return await read(w, url) || plain(w, url); };
+})();
 const tellable = () => [...app.querySelectorAll('[data-word],[data-mean]')], wordOf = b => b.dataset.word || b.dataset.mean;
 async function openMeaning(b) {
   const w = wordOf(b), l = Core.lang(), box = $('#meaning'), list = tellable(), i = list.indexOf(b), arrow = (d, name, path) => `<button class="icon" data-act="${d}" aria-label="${T(name)}" title="${T(name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}" fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
