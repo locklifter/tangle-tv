@@ -26,4 +26,8 @@ body[data-place=""]:is([data-scene=night],[data-scene=party]):not(.counting):not
 .watching .perchspot{margin:auto 0;grid-template-columns:0 1fr 0}.watching .onspool .bigcat{width:min(67vw,34vh);margin-bottom:-28px}.watching .spool{width:min(72vw,33vh)}
 .between .spool .nums>div{min-width:62px}.between .onspool .bigcat{width:min(58vw,29vh)}.lastround{scroll-margin-top:70px}
 @media(max-height:640px) and (orientation:portrait){.watching .onspool .bigcat{width:min(52vw,27vh)}.watching .spool{height:84px}.between .onspool .bigcat{width:min(40vw,20vh)}.between .spool{height:92px}}
+/* On these pages the side buttons stay above the medal, a wide spool stays in the middle, and a hat has its own room under the title */
+.endpage .onspool{justify-content:center}.endpage .aside{align-self:end;margin-bottom:174px}.endpage .hatted::before{content:"";display:block;padding-top:25%}.endpage:not(.watching):has(>p) .onspool .hatted{width:min(48vw,24vh)}
+@media(max-height:760px) and (orientation:portrait){.endpage .aside{margin-bottom:150px}.endpage:not(.watching) .onspool .hatted{width:min(44vw,20vh)}.endpage:not(.watching):has(>p) .onspool .hatted{width:min(40vw,17vh)}.watching .onspool .hatted{width:min(56vw,27vh)}}
+@media(max-height:640px) and (orientation:portrait){.endpage .aside{margin-bottom:132px}.endpage .spool .medal{font-size:16px;top:-22px;left:-16px}.endpage:not(.watching) .onspool .hatted.hatted{width:min(33vw,18.5vh)}.watching .onspool .hatted{width:min(44vw,22vh)}}
 @media(max-width:760px),(max-height:500px){:is(body[data-scene=night],body[data-scene=party]).dressing.dressing .drawer{background:url(felt.webp) 0 0/256px #30225f;background-blend-mode:multiply;box-shadow:inset 0 3px 0 #9b86e6,0 -6px 20px #0005}}

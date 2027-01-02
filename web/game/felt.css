@@ -35,7 +35,7 @@ body[data-scene=day] main h1:not(.logo):not(.huge1):not([class*=sp-]){color:#1d4
 main h1:not(.logo):not(.huge1):not([class*=sp-])::before,main h1:not(.logo):not(.huge1):not([class*=sp-])::after{content:"";position:absolute;bottom:calc(100% - .16em);width:3px;height:1.1em;border-radius:3px;background:repeating-linear-gradient(#fff3dc 0 4px,#d9b98a 4px 6px)}
 main h1:not(.logo):not(.huge1):not([class*=sp-])::before{left:16%}main h1:not(.logo):not(.huge1):not([class*=sp-])::after{right:16%}
 .tuning h1:not(.logo):not(.huge1):not([class*=sp-]){font-size:2.7em!important;margin:-.25em auto -.2em!important}
-@media(max-width:760px){main .stack>h1:not(.logo):not(.huge1):not([class*=sp-]),.house h1:not(.logo):not(.huge1):not([class*=sp-]),.stats h1:not(.logo):not(.huge1):not([class*=sp-]){font-size:36px!important}.stats h1:not(.logo):not(.huge1):not([class*=sp-]){margin-left:4px!important}}
+@media(max-width:760px){main .stack>h1:not(.logo):not(.huge1):not([class*=sp-]),.house h1:not(.logo):not(.huge1):not([class*=sp-]),.stats h1:not(.logo):not(.huge1):not([class*=sp-]){font-size:36px!important}.endpage h1:not(.logo):not(.huge1):not([class*=sp-]){font-size:29px!important}.stats h1:not(.logo):not(.huge1):not([class*=sp-]){margin-left:4px!important}}
 .house.home2 h1:not(.logo):not(.huge1):not([class*=sp-]){margin-bottom:10px!important}.stats h1:not(.logo):not(.huge1):not([class*=sp-]){flex:none!important;text-align:center}
 /* The cushions themselves are in cushion.css. Leave: outline only. */
 .btn.line::before,.wheels .btn::before{display:none!important}
@@ -52,7 +52,7 @@ body[data-scene=day] .btn[data-act=leave][data-act=leave]{background:#fffaf0d9;c
 main h1:not(.logo):not(.huge1):not([class*=sp-]){margin-inline:auto!important}
 .stats h1:not(.logo):not(.huge1):not([class*=sp-]){margin-inline:4px auto!important}
 .journey .bar h1:not(.logo):not(.huge1):not([class*=sp-]){font-size:29px!important;white-space:nowrap;padding-inline:.7em!important}
-@media(max-width:359px){main .stack>h1:not(.logo):not(.huge1):not([class*=sp-]),.house h1:not(.logo):not(.huge1):not([class*=sp-]),.stats h1:not(.logo):not(.huge1):not([class*=sp-]){font-size:29px!important}.journey .bar h1:not(.logo):not(.huge1):not([class*=sp-]){font-size:24px!important}}
+@media(max-width:359px){main .stack>h1:not(.logo):not(.huge1):not([class*=sp-]),.house h1:not(.logo):not(.huge1):not([class*=sp-]),.stats h1:not(.logo):not(.huge1):not([class*=sp-]){font-size:29px!important}.endpage h1:not(.logo):not(.huge1):not([class*=sp-]){font-size:24px!important}.journey .bar h1:not(.logo):not(.huge1):not([class*=sp-]){font-size:24px!important}}
 @media(max-width:760px){.dressing #closet h2.h2,.dressing #closet .bar h2{flex:none;width:fit-content;margin:4px auto 0 4px;background:url(felt.webp) 0 0/220px #fff4dc;background-blend-mode:multiply;color:#46308f;text-shadow:none;border-radius:.42em;padding:.28em .8em .38em;outline:2.5px dashed #e0527f;outline-offset:-7px;box-shadow:0 .14em 0 #c9a876,0 .3em .4em #1b0f4466;rotate:-1.2deg;font-size:25px}[data-scene=day] .dressing #closet .bar h2{color:#1d434d}}
 /* ---------- Batch 4: the round, the winner's lamp, evening in the other places ---------- */
 /* The clock: a ring of wool around a cloth disc. In the last ten seconds, one big yellow number */
