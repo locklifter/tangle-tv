@@ -27,7 +27,8 @@ const Knit = (() => {
   /* ---------- Painting a piece ---------- */
   const pictures = new Map();
   const picture = n => { if (!pictures.has(n)) { const im = new Image(), p = { im, ready: new Promise((ok, no) => { im.onload = () => ok(im); im.onerror = () => { pictures.delete(n); no(Error('picture ' + n)); }; }) }; im.src = n + '.webp'; pictures.set(n, p); } return pictures.get(n); };
-  const need = (...names) => Promise.all(names.flat().map(n => picture(n).ready)), im = n => picture(n).im;
+  const PILLS = ['pill-hot', 'pill-lilac', 'pill-mint', 'pill-gold', 'pad-cream', 'pad-plum']; // the buttons: every drawn screen has some
+  const need = (...names) => Promise.all([...PILLS, ...names.flat()].map(n => picture(n).ready)), im = n => picture(n).im;
   const sheetsIn = markup => [...new Set([...markup.matchAll(/href="([^"]+)\.webp"/g)].map(m => m[1]))];
   const shape = (g, x, y, w, h, r) => { r = Math.min(r, w / 2, h / 2); g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
   // A cloth that repeats: its picture is brought to this size once, then laid dot for dot, which costs a slow processor far less.
@@ -38,6 +39,13 @@ const Knit = (() => {
   };
   const multiply = (g, draw) => { g.save(); g.globalCompositeOperation = 'multiply'; draw(); g.restore(); };
   const felt = (g, x, y, w, h, r, color, size = 200) => { shape(g, x, y, w, h, r); g.fillStyle = color; g.fill(); if (size) multiply(g, () => { g.fillStyle = weave(g, 'felt', x, y, size); g.fill(); }); };
+  // A button's cushion, cut from a picture of art/cushion.py as in cushion.css: the ends, or the corners, and a middle that repeats. x, y, w, h: the
+  // button; its thickness, 3, comes under it. A pill is as it is at any height; the corners of a pad are as big as `k` says. Cuts stand on whole dots.
+  const cushion = (g, name, x, y, w, h, lip = 3, k = 1) => {
+    const i = im(name), a = g.getTransform().a, q = v => Math.round(v * a) / a, pill = name.startsWith('pill'), s = pill ? (h + lip) / 80 : k, air = (pill ? 11.5 : 12) * s, X = x - air, Y = y - air, W = w + 2 * air, H = h + lip + 2 * air;
+    const cuts = (from, long, end, mid) => { const e = Math.min(end * s, long / 2), n = Math.max(1, Math.round((long - 2 * e) / (mid * s))), at = [q(from), ...Array.from({ length: n + 1 }, (_, j) => q(from + e + (long - 2 * e) * j / n)), q(from + long)]; return at.slice(1).map((b, j) => [at[j], b - at[j], j === 0 ? 0 : j === n + 1 ? (end + mid) * 3 : end * 3, (j === 0 || j === n + 1 ? end : mid) * 3]).filter(c => c[1] > 0); };
+    const rows = pill ? [[q(Y), q(H), 0, 309]] : cuts(Y, H, 56, 60); g.save(); g.imageSmoothingQuality = 'high'; for (const [dx, dw, sx, sw] of cuts(X, W, pill ? 60 : 56, 60)) for (const [dy, dh, sy, sh] of rows) g.drawImage(i, sx, sy, sw, sh, dx, dy, dw, dh); g.restore();
+  };
   const shadow = (g, color, dy, blur, draw) => { const k = g.getTransform().a; g.save(); g.shadowColor = color; g.shadowOffsetY = dy * k; g.shadowBlur = blur * k; draw(); g.restore(); };
   const seam = (g, x, y, w, h, r, color, line, inset, dash = line < 3 ? [line * 3, line * 2] : [line * 2, line]) => { const i = inset + line / 2; shape(g, x + i, y + i, w - 2 * i, h - 2 * i, Math.max(0, r - i)); g.save(); g.strokeStyle = color; g.lineWidth = line; const long = 2 * (w + h - 4 * i) - (8 - TAU) * Math.max(0, Math.min(r - i, (h - 2 * i) / 2)), n = Math.max(1, Math.round(long / (dash[0] + dash[1]))), z = long / n / (dash[0] + dash[1]); g.setLineDash(dash.map(d => d * z)); g.stroke(); g.restore(); };
   const font = (size, kind = 'round') => kind === 'round' ? `400 ${size}px ${css('--round')}` : `${kind} ${size}px Nunito, system-ui, sans-serif`;
@@ -92,7 +100,7 @@ const Knit = (() => {
     const all = [], walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), range = document.createRange(); while (walk.nextNode()) { const n = walk.currentNode, s = getComputedStyle(n.parentNode); if (s.visibility === 'hidden' || n.parentNode.closest('.sr')) continue; for (const w of n.data.matchAll(/\S+/g)) { range.setStart(n, w.index); range.setEnd(n, w.index + w[0].length); const r = range.getBoundingClientRect(); if (r.width) all.push({ text: s.textTransform === 'uppercase' ? w[0].toUpperCase() : w[0], x: r.left - x0, y: r.top - y0, w: r.width, h: r.height, font: `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`, color: s.color, line: s.webkitTextStrokeColor !== s.color && parseFloat(s.webkitTextStrokeWidth) || 0, edge: s.webkitTextStrokeColor, glow: s.textShadow === 'none' ? [] : [...s.textShadow.matchAll(/(rgba?\([^)]*\)|color\([^)]*\)) (\S+)px (\S+)px (\S+)px/g)].map(m => [m[1], +m[3], +m[4]]) }); } }
     return g => { const k = g.getTransform().a; g.save(); g.textBaseline = 'alphabetic'; g.lineJoin = 'round'; for (const t of all) { g.font = t.font; const m = g.measureText(t.text), up = m.fontBoundingBoxAscent, at = t.y + (t.h - up - m.fontBoundingBoxDescent) / 2 + up; for (const [c, dy, blur] of t.glow) { g.shadowColor = c; g.shadowOffsetY = dy * k; g.shadowBlur = blur * k; g.fillStyle = t.color; g.fillText(t.text, t.x, at); } g.shadowColor = 'transparent'; if (t.line) { g.strokeStyle = t.edge; g.lineWidth = t.line; g.strokeText(t.text, t.x, at); } g.fillStyle = t.color; g.fillText(t.text, t.x, at); } g.restore(); };
   }
-  const paint = { words, shape, felt, shadow, seam, write, lines, frame, art, read, weave, multiply, font, measure, im };
+  const paint = { words, shape, felt, cushion, shadow, seam, write, lines, frame, art, read, weave, multiply, font, measure, im };
 
   /* ---------- The stage ---------- */
   // A canvas painted by the processor or by the chip: which is faster, sending included, depends on the device (on a TV, by far). Each kind of work
@@ -210,24 +218,27 @@ const Knit = (() => {
     /* ---------- Buttons ---------- */
     // kind: hot, line, leave, label (a small cloth one). Its left top corner at x, y. icon: a drawing of art.js, 64 by 64.
     const looks = (kind, size) => ({
-      hot: { c: '#f0437f', felt: 220, ink: '#fff', lip: .3 * size, e: '#8f1748', sh: ['#1b0f4488', .5 * size, .7 * size], top: '#ff9dbf', seam: ['#ffe1ec', 2.5, 5], under: ['#8f1748', .06 * size], f: 'round' },
-      line: day() ? { c: '#bfe3d6', ink: '#1d434d', lip: .26 * size, e: '#7fb8a4', f: 900 } : { c: '#8f7ae0', ink: '#fff', lip: .26 * size, e: '#4a3a9c', f: 900 },
+      hot: { pill: 'pill-hot', ink: '#fff', under: ['#8f1748', .06 * size], f: 'round' },
+      line: day() ? { pill: 'pill-mint', ink: '#1d434d', f: 900 } : { pill: 'pill-lilac', ink: '#fff', f: 900 },
       leave: day() ? { c: '#fffaf0d9', ink: '#234c56', rim: ['#7f9ea3', 2.5], f: 900 } : { c: '#2b2058cc', ink: '#e6dcff', rim: ['#a392e0', 2.5], f: 900 },
       label: { c: '#fff4df', felt: 160, ink: '#23465a', r: 10, lip: 4, e: '#cdb48f', sh: ['#3a2a5540', 6, 7], seam: ['#f0705a', 2, 3], f: 800 },
-      tool: day() ? { c: '#fffaf0', felt: 200, ink: '#1d434d', r: 20, lip: 5, e: '#c9b48a', rim: ['#fff', 2], f: 800 } : { c: '#5a4699', felt: 200, ink: '#fff6e6', r: 20, lip: 5, e: '#1a1238', rim: ['#8a72d6', 2], f: 800 },
-      gold: { c: '#ffd45c', felt: 200, ink: '#24414d', lip: .3 * size, e: '#b06f08', rim: ['#fff', 4] },
+      tool: day() ? { pill: 'pad-cream', ink: '#1d434d', f: 800 } : { pill: 'pad-plum', ink: '#fff6e6', f: 800 },
+      gold: { pill: 'pill-gold', ink: '#24414d' },
     })[kind];
     function button(at, { x, y, w, h, text = '', icon, kind = 'line', size = 18, act, name = text, data = {}, el = null, flip = false }) { // el: a button that is already on the page; see also `takes`. flip: its icon after the words
       const mine = !el;
       const box = group(at.box, snap(x + w / 2), snap(y + h / 2)), own = looks(kind, size), id = `b|${kind}|${w}|${h}|${size}|${text}|${icon ? icon.length + icon.slice(-60) : ''}|${day()}`; if (mine) { el = lay(document.createElement('button'), x, y, w, h); el.type = 'button'; el.textContent = text; el.setAttribute('aria-label', name); Object.assign(el.dataset, data); at.ui.append(el); } let dark = false, down = false;
-      const paints = (look, lit) => { const r = look.r ?? own.r ?? 999, l = look.lip || 0, m = 14 + (look.sh ? look.sh[1] + look.sh[2] : 0), all = [-w / 2 - m, -h / 2 - m, w + 2 * m, h + 2 * m], X = -w / 2, Y = -h / 2, suffix = (lit ? 'g' : '') + (dark ? 'x' : ''), grey = g => { if (!dark) return; const d = g.getImageData(0, 0, g.canvas.width, g.canvas.height), a = d.data; for (let i = 0; i < a.length; i += 4) { const v = .213 * a[i] + .715 * a[i + 1] + .072 * a[i + 2]; for (let j = 0; j < 3; j++) a[i + j] = (a[i + j] * .3 + v * .7) * .9; } g.putImageData(d, 0, 0); };
+      const paints = (look, lit) => { const r = look.r ?? own.r ?? 999, l = look.lip || 0, thick = Math.min(3, h * .06), // a cushion is one piece, its shadow with it
+        m = 14 + (look.sh ? look.sh[1] + look.sh[2] : 0), all = [-w / 2 - m, -h / 2 - m, w + 2 * m, h + 2 * m], X = -w / 2, Y = -h / 2, suffix = (lit ? 'g' : '') + (dark ? 'x' : ''), grey = g => { if (!dark) return; const d = g.getImageData(0, 0, g.canvas.width, g.canvas.height), a = d.data; for (let i = 0; i < a.length; i += 4) { const v = .213 * a[i] + .715 * a[i + 1] + .072 * a[i + 2]; for (let j = 0; j < 3; j++) a[i + j] = (a[i + j] * .3 + v * .7) * .9; } g.putImageData(d, 0, 0); };
+        const air = look.pill ? 12 * Math.max(1, (h + thick) / 80) + 1 : 1;
         return [l ? piece(id + 'u' + suffix, all, g => { if (look.sh) shadow(g, look.sh[0], look.sh[1], look.sh[2], () => { shape(g, X, Y, w, h, r); g.fillStyle = look.e; g.fill(); }); shape(g, X, Y + l, w, h, r); g.fillStyle = look.e; g.fill(); grey(g); }) : null,
-          piece(id + 'f' + suffix, [X - 1, Y - 1, w + 2, h + 2], g => { felt(g, X, Y, w, h, r, look.c, look.felt || 0); if (look.top) { g.save(); shape(g, X, Y, w, h, r); g.clip(); g.beginPath(); g.rect(X - 9, Y - 9, w + 18, h + 18); const d = .12 * size, R = Math.min(r, h / 2); g.moveTo(X + R, Y + d); g.arcTo(X, Y + d, X, Y + d + h, R); g.arcTo(X, Y + d + h, X + w, Y + d + h, R); g.arcTo(X + w, Y + d + h, X + w, Y + d, R); g.arcTo(X + w, Y + d, X, Y + d, R); g.closePath(); g.fillStyle = look.top; g.fill('evenodd'); g.restore(); }
+          piece(id + 'f' + suffix, [X - air, Y - air, w + 2 * air, h + thick + 2 * air], g => { if (look.pill) cushion(g, look.pill, X, Y, w, h, thick, h / 76); else felt(g, X, Y, w, h, r, look.c, look.felt || 0);
             if (look.seam) seam(g, X, Y, w, h, r === 999 ? h / 2 : r, ...look.seam); if (look.rim) { const q = look.rim[1]; shape(g, X + q / 2, Y + q / 2, w - q, h - q, r); g.strokeStyle = look.rim[0]; g.lineWidth = q; g.stroke(); }
             const f = font(size, own.f), long = text ? measure(text, f) : 0, s = icon ? kind === 'tool' ? h * .6 : Math.min(h * .66, 30) : 0, left = -(long + s + (s && long ? 8 : 0)) / 2; if (icon) { const a = art([...read(icon).children], s / 64); g.save(); g.translate(flip ? left + long + 8 : left, -s / 2); a?.paint(g); g.restore(); } if (text) write(g, text, left + (flip ? 0 : s + (s ? 8 : 0)), -(look.lip || 0) * .1, f, look.ink, { align: 'left', under: look.under }); grey(g); })]; };
-      if (window.Remote) { const g = looks('gold', size); paints({ ...g, lip: g.lip || 4 }, true); } // the remote may come here at any moment
+      if (window.Remote) { const g = looks('gold', size); paints(g, true); } // the remote may come here at any moment
       const low = pic(box, P.Texture.EMPTY), top = pic(box, P.Texture.EMPTY), lit = () => document.activeElement === el && (window.Remote || el.matches(':focus-visible')); let was = '';
-      const show = () => { if (box.destroyed) return; const gold = lit() && !dark, key = gold + '|' + dark; if (key !== was) { was = key; const look = gold ? looks('gold', size) : own, [a, b] = paints(gold ? { ...look, lip: look.lip || 4 } : look, gold); low.visible = !!a; if (a) face(low, a); face(top, b); } const sink = Math.max(3, (own.lip || 0) - 1); top.y = down ? sink : 0; if (!own.lip) low.y = 0; draw(); };
+      const show = () => { if (box.destroyed) return; const gold = lit() && !dark, key = gold + '|' + dark; if (key !== was) { was = key; const look = gold ? looks('gold', size) : own, [a, b] = paints(look, gold); low.visible = !!a; if (a) face(low, a); face(top, b); } const soft = down && !low.visible; top.y = down ? Math.max(3, (own.lip || 0) - 1) : 0; top.scale.set(soft ? .975 : 1, soft ? .94 : 1); // a cushion gives way
+        if (!own.lip) low.y = 0; draw(); };
       const takes = it => { el = it; for (const [t, v] of [['pointerdown', 1], ['pointerup', 0], ['pointercancel', 0], ['pointerleave', 0]]) on(el, t, () => { down = !!v && !dark; if (!box.destroyed) show(); }); for (const t of ['focus', 'blur']) on(el, t, () => { if (!box.destroyed) show(); });
       on(el, 'click', e => { if (!e.detail) { down = true; show(); after(90, () => { down = false; if (!box.destroyed) show(); }); } act?.(el); }); show(); }; takes(el);
       return { el, box, takes, off(v) { dark = el.disabled = !!v; show(); } };

@@ -38,18 +38,15 @@ main h1:not(.logo):not(.huge1):not([class*=sp-])::before{left:16%}main h1:not(.l
 .page h1.slam.slam{font-size:2.2em!important}
 @media(max-width:760px){main .stack>h1:not(.logo):not(.huge1):not([class*=sp-]),.house h1:not(.logo):not(.huge1):not([class*=sp-]),.stats h1:not(.logo):not(.huge1):not([class*=sp-]){font-size:36px!important}.waitroom h1:not(.logo):not(.huge1):not([class*=sp-]){font-size:29px!important}.stats h1:not(.logo):not(.huge1):not([class*=sp-]){margin-left:4px!important}}
 .house.home2 h1:not(.logo):not(.huge1):not([class*=sp-]){margin-bottom:10px!important}.stats h1:not(.logo):not(.huge1):not([class*=sp-]){flex:none!important;text-align:center}
-/* main: raspberry, bigger, the only one with stitching. secondary: plain lilac. leave: outline only */
+/* The cushions themselves are in cushion.css. Leave: outline only. */
 .btn.line::before,.wheels .btn::before{display:none!important}
-.btn.hot.hot{background:url(felt.webp) 0 0/220px #f0437f;background-blend-mode:multiply;color:#fff;box-shadow:inset 0 .12em 0 #ff9dbf,0 .3em 0 #8f1748,0 .5em .7em #1b0f4488;border-radius:999px;text-shadow:0 .06em 0 #8f1748;font-family:var(--round);font-weight:400}
-.btn.hot.hot::before{border:2.5px dashed #ffe1ec;border-radius:999px;inset:5px}
-.btn.line.line{background:#8f7ae0;color:#fff;box-shadow:0 .26em 0 #4a3a9c;border-radius:999px;font-weight:900;text-shadow:none;outline:0}
-body[data-scene=day] .btn.line.line{background:#bfe3d6;color:#1d434d;box-shadow:0 .26em 0 #7fb8a4}
+.btn.hot.hot{font-family:var(--round);font-weight:400}.btn.line.line{font-weight:900}
+.btn.line.quiet.quiet,.btn.line.line:is([data-act=leave],[data-act=full]){text-shadow:none;border-radius:999px}
 .btn[data-act=leave][data-act=leave],.btn[data-act=full][data-act=full]{background:#2b2058cc;color:#e6dcff;box-shadow:inset 0 0 0 2.5px #a392e0}
 body[data-scene=day] .btn[data-act=leave][data-act=leave]{background:#fffaf0d9;color:#234c56;box-shadow:inset 0 0 0 2.5px #7f9ea3}
 .tvbox .tv .btn.hot.huge.huge,.tvbox .home .btn.hot.huge.huge{font-size:27px!important;padding:11px 38px 15px!important;min-height:0}
 .tvbox .btn.line.line{font-size:16.5px;padding:9px 20px 11px}
-.tvbox #app .btn.btn.btn:focus{background:url(felt.webp) 0 0/200px #ffd45c;background-blend-mode:multiply;color:#24414d;text-shadow:none;outline:4px solid #fff;outline-offset:-4px;box-shadow:0 .3em 0 #b06f08}
-@media(max-width:760px){.btn.hot.hot{font-size:27px!important;padding-block:17px 20px!important}.journey .btn.hot.hot{font-size:21px!important;padding:12px 20px 15px!important}.home .more .way.way{background:#8f7ae0;color:#fff;box-shadow:0 5px 0 #4a3a9c;outline:0}.again .btn.line.line{border-radius:24px}}
+@media(max-width:760px){.btn.hot.hot{font-size:27px!important;padding-block:17px 20px!important}.journey .btn.hot.hot{font-size:21px!important;padding:12px 20px 15px!important}}
 .tvbox .page .btn.hot.huge.huge{font-size:22px!important;padding:7px 28px 11px!important}.tvbox .page .btn.line.line{padding-block:6px 8px}
 @media(min-width:761px) and (min-height:501px){
 .tv.at-results:has(>.page){--u:min(100vw/960,100vh/540);position:fixed!important;left:50%;top:50%;width:calc(960*var(--u))!important;height:calc(540*var(--u));translate:-50% -50%;max-width:none!important;margin:0!important;padding:0!important}

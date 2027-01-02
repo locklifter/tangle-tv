@@ -3,7 +3,7 @@
 async function host(saved, placed) {
   leaveParty();
   view = 'host'; goTo(place); scene('day', 'lobby'); wait(T('Opening a party…'));
-  const h = saved?.h || { phase: 'lobby', round: 0, rounds: 3, secs: 90, size: 4, strike: false, extra: true, gifts: true, teams: false, coop: false, sides: {}, lang, letters: [], res: {}, seats: [], names: {}, cats: {}, totals: {}, t0: Date.now(), ...Local.get('partyOpts', {}) };
+  const h = saved?.h || { phase: 'lobby', round: 0, rounds: 3, secs: 90, size: 4, strike: false, extra: true, teams: false, coop: false, sides: {}, lang, letters: [], res: {}, seats: [], names: {}, cats: {}, totals: {}, t0: Date.now(), ...Local.get('partyOpts', {}) };
   if (saved && h.phase !== 'lobby' && h.phase !== 'final') { if (!['results', 'reveal', 'tally'].includes(h.phase)) h.round--; h.phase = h.round ? 'results' : 'lobby'; }
   h.lang = h.phase === 'lobby' ? lang : langOf(h); h.boast = null;
   try { await need(h.lang); } catch { return noWords(); }
@@ -20,7 +20,7 @@ async function host(saved, placed) {
 function sendHost(beat) {
   const { h } = party;
   if (h.phase === 'count' || h.phase === 'play') h.rem = Math.max(h.phase === 'play' ? -60000 : 0, h.until - Date.now()); // below zero, only those who won extra time are still playing
-  const { until, names, totals, log, cats = {}, base, past, awards, looks = {}, told, got, best, maps, facts, bonus, ...rest } = h; // log stays here: it is long, and it is a secret
+  const { until, names, totals, log, cats = {}, base, past, awards, looks = {}, told, got, best, maps, facts, ...rest } = h; // log stays here: it is long, and it is a secret
   h.crowns = rest.crowns = h.seats.map(crownsOf);
   rest.at = Net.off !== null && (h.phase === 'count' || h.phase === 'play') ? Math.round(until + Net.off) : 0; // the same end by the home server's clock
   party.room?.set({ h: { ...rest, v: VERSION, big: !party.playing, letters: h.letters.join(','), cats: h.seats.map(p => cats[p] ?? 0), sides: h.seats.map(p => sideOf(h, p)), more: h.seats.map(p => h.more?.[p] || 0), best: h.seats.map(p => (h.best || []).includes(idOf(h, p)) ? 1 : 0), res: h.seats.map(p => [p, h.res[p]?.score || 0, totalOf(h, p), wordsOf(h, p), h.wore?.[p] || 0]), dup: `${(h.dup || []).join(',')},`.slice(0, party.playing ? 1100 : 2300).replace(/,[^,]*$/, '') } });
@@ -75,7 +75,7 @@ function hostNext() {
     saveTable('table', rows(), `party-${party.code}-${h.t0}`);
   } else if (h.phase === 'final') {
     if (h.base) Object.assign(h, h.base);
-    Object.assign(h, { phase: 'lobby', round: 0, t0: Date.now(), res: {}, log: [], wore: null, lang, base: null, past: [], special: '', gold: -1, awards: [], duel: false, totals: {}, got: {}, told: [], best: [], bonus: {} });
+    Object.assign(h, { phase: 'lobby', round: 0, t0: Date.now(), res: {}, log: [], wore: null, lang, base: null, past: [], special: '', gold: -1, awards: [], duel: false, totals: {}, got: {}, told: [], best: [] });
   } else {
     Core.use(h.lang); if (h.phase === 'lobby') { h.duel = !h.coop && bothSides(h); if (h.coop) Object.assign(h, { level: 1, lives: Coop.LIVES, passed: null, reached: null }); } else if (h.coop && h.passed) h.level++;
     newRound(h);
@@ -90,8 +90,6 @@ function hostScore() {
   const t = Core.tally(duel(h) ? [0, 1].map(k => h.seats.filter(p => sideOf(h, p) === k).flatMap(list)) : h.seats.map(list), h.letters, h.size, h.strike, w => Core.boosted(h, w));
   const mine = p => [...new Set(list(p))].filter(w => t.value[w] !== undefined);
   const au = golden(id => duel(h) ? h.seats.filter(p => 't' + sideOf(h, p) === id) : [id]); t.players.forEach((x, i) => { x.score += x.words.reduce((s, w) => s + (au(ids[i], w) && t.value[w] ? Core.points(w) : 0), 0); });
-  const bonus = (h.gifts === false ? [] : Core.extras(t.players.map(p => p.words), t.value)).map(b => ({ ...b, who: b.who.map(i => ids[i]), by: duel(h) && b.words ? h.seats.filter(p => mine(p).some(w => b.words.includes(w))) : [] }));
-  for (const b of bonus) for (const id of b.who) t.players[ids.indexOf(id)].score += b.n; (h.bonus ||= {})[h.round] = bonus;
   h.seats.forEach((p, i) => { h.res[p] = { score: t.players[duel(h) ? sideOf(h, p) : i].score, n: mine(p).length }; });
   ids.forEach((id, i) => { h.totals[id] = (h.totals[id] || 0) + t.players[i].score; });
   h.awards = cast.awards(h.seats.map(p => ({ pid: p, words: mine(p) })), h.secs, h.rounds < 2);

@@ -55,11 +55,10 @@ function logOf(t, ids, n, golden = () => false) {
   return [...by].map(([w, who]) => { const au = who.filter(id => golden(id, w)); return [w, who, t.value[w], n, ...(au.length ? [au] : [])]; });
 }
 // players: [{ pid, name, cat, total, got }], got being the sceptres they have. done runs when the winner is to be shown.
-function startShow(players, log, l, done, { kind = 'plain', title, maps, extra = [], apart = false } = {}) { // extra: the bonuses of the round, told after its words (Core.extras)
-  const more = pid => extra.reduce((s, b) => s + (b.who.includes(pid) ? b.n : 0), 0); // apart: only gives back what a rehearsal needs (count.js)
-  if (kind === 'round') players = players.map(p => ({ ...p, total: log.reduce((s, x) => s + gain(x, p.pid), more(p.pid)) })); // a round is counted from zero
+function startShow(players, log, l, done, { kind = 'plain', title, maps, apart = false } = {}) { // apart: only gives back what a rehearsal needs (count.js)
+  if (kind === 'round') players = players.map(p => ({ ...p, total: log.reduce((s, x) => s + gain(x, p.pid), 0) })); // a round is counted from zero
   const list = Core.revealOrder(log), pace = Core.revealPace(list), secret = kind === 'last', sums = {}, counts = {}, top = Math.max(1, ...players.map(p => p.total)), some = list.length || 1, shared = list.filter(x => x[1].length > 1).length, both = shared && shared < list.length;
-  players.forEach(p => { counts[p.pid] = 0; sums[p.pid] = p.total - log.reduce((s, x) => s + gain(x, p.pid), more(p.pid)); });
+  players.forEach(p => { counts[p.pid] = 0; sums[p.pid] = p.total - log.reduce((s, x) => s + gain(x, p.pid), 0); });
   const names = who => who.map(id => players.find(p => p.pid === id)?.name).filter(Boolean), stopped = {}; let lift = .3; // for the last round: who has stopped, and how high the others are
   const wide = () => innerWidth > 760 || innerWidth > innerHeight; // a wide screen has room for the thread on the floor, under the presents
   const height = pid => secret ? stopped[pid]?.h ?? lift : Math.max(0, sums[pid]) / top, tower = pid => app.querySelector(`.tower[data-pid="${pid}"]`), pts = x => Math.max(0, ...x[1].map(pid => gain(x, pid))); // what the word gave. In a secret round only the totals are hidden
@@ -81,7 +80,7 @@ function startShow(players, log, l, done, { kind = 'plain', title, maps, extra =
 
   /* ---------- The page: what a screen reader tells, and the real button. All one sees is the drawing ---------- */
   // at: tell (the words one by one), award (a sceptre), climb, hush (the breath before the name)
-  const begun = performance.now(), s = { i: 0, b: 0, timer: 0, at: 'tell', draw: null, failed: 0, winners }; if (!apart) { Fx.clear(); show = s; document.body.classList.add('counting'); } // the room holds still, so that the count runs smoothly
+  const begun = performance.now(), s = { i: 0, timer: 0, at: 'tell', draw: null, failed: 0, winners }; if (!apart) { Fx.clear(); show = s; document.body.classList.add('counting'); } // the room holds still, so that the count runs smoothly
   const charted = at => at === 'tell' && rounds.length, tally = () => plural(s.i, 'word'); // the words told so far, never how many are still to come
   const kick = at => at === 'hush' ? T('And the winner is…') : at === 'climb' ? T('The final climb') : title?.() || T('The big reveal');
   const sum = pid => secret ? stopped[pid]?.total ?? '?' : sums[pid], under = pid => secret ? stopped[pid] ? T('Place {0}', stopped[pid].place) : '' : plural(counts[pid], 'word');
@@ -95,8 +94,7 @@ function startShow(players, log, l, done, { kind = 'plain', title, maps, extra =
 
   /* ---------- The drawing ---------- */
   const later = (ms, f) => { clearTimeout(s.timer); s.timer = setTimeout(() => { if (show === s) f(); }, ms); }, soon = (ms, f) => { const i = s.i, at = s.at; setTimeout(() => { if (show === s && s.i === i && s.at === at) f(); }, ms); };
-  const gifts = extra.map(b => { const by = (b.by || []).map(p => party?.h?.names?.[p]).filter(Boolean).join(T(' and ')); return { ...b, title: T(b.kind === 'long' ? 'Longest word' : 'Most words'), text: [b.kind === 'most' ? plural(b.size, 'word') : b.words?.length === 1 ? Core.show(b.words[0], l).toUpperCase() : T('{0} letters', b.size), by, T('+{0} points', b.n)].filter(Boolean).join(' · ') }; });
-  const model = () => ({ players, words, gifts, rounds: rounds.map(n => ({ n, ...maps[n] })), stops: kind === 'round' ? ['tell', 'award'] : secret ? ['tell', 'climb', 'hush'] : ['tell', 'hush'], winners, secret, both, cut: shared / some, wide: wide(), bub, label, spoils, title: kick, now: () => s.at, says: levels.map(v => v.say()), ranks: [...new Set(levels.map(v => T('Place {0}', v.place).replace('Place ', '')))], small: plural(1, 'word') + plural(2, 'word') + levels.map(v => T('Place {0}', v.place)).join(''), colour: p => p.color || Art.at(p.cat).scarf, skin: p => +(spoolOf(p.look).match(/sp(\d)/)?.[1] || 0) });
+  const model = () => ({ players, words, rounds: rounds.map(n => ({ n, ...maps[n] })), stops: kind === 'round' ? ['tell', 'award'] : secret ? ['tell', 'climb', 'hush'] : ['tell', 'hush'], winners, secret, both, cut: shared / some, wide: wide(), bub, label, spoils, title: kick, now: () => s.at, says: levels.map(v => v.say()), ranks: [...new Set(levels.map(v => T('Place {0}', v.place).replace('Place ', '')))], small: plural(1, 'word') + plural(2, 'word') + levels.map(v => T('Place {0}', v.place)).join(''), colour: p => p.color || Art.at(p.cat).scarf, skin: p => +(spoolOf(p.look).match(/sp(\d)/)?.[1] || 0) });
   if (apart) { const n = players.length, places = Array.from({ length: n }, (_, i) => T('Place {0}', i + 1)); return { ...model(), says: kind === 'last' && n < 6 ? players.flatMap(p => Array.from({ length: Math.max(0, n - 2) }, (_, i) => T('{0} stops here. {1} still climbing!', p.name, i + 2))) : [], ranks: places.slice(2).map(t => t.replace('Place ', '')), small: plural(1, 'word') + plural(2, 'word') + places.join('') }; }
   const mark = () => JSON.stringify([lang, innerWidth, innerHeight, document.body.dataset.scene, placeNow, Art.skinned(), players.map(p => p.name)]); let drawnAs = '', turn = 0;
   // Puts the drawing where the story is: at its start, or when it had to be made again (another light or language, a turned phone).
@@ -114,7 +112,7 @@ function startShow(players, log, l, done, { kind = 'plain', title, maps, extra =
 
   /* ---------- The story ---------- */
   function step() {
-    const w = words[s.i], last = list.length - s.i; if (!w) return later(900, give);
+    const w = words[s.i], last = list.length - s.i; if (!w) return later(900, after);
     const x = w.x, [text, who, worth] = x, only = players.length > 1 && who.length === 1, sec = pace[s.i], d = s.draw;
     d?.list(words.slice(0, s.i).reverse(), sec > .2); s.i++;
     who.forEach(pid => { sums[pid] += gain(x, pid); counts[pid]++; }); const n = $('.told-n'); if (n) n.textContent = tally();
@@ -130,15 +128,9 @@ function startShow(players, log, l, done, { kind = 'plain', title, maps, extra =
     });
     if (worth && (sec > .35 || text.length > 6)) d?.works(text.length, who[0]); // a quick list keeps its fireworks for the long words
     if (worth && text.length > 6) d?.shake(text.length > 7 ? 1.9 : 1);
-    later(sec * 1000, last === 1 ? give : step);
+    later(sec * 1000, last === 1 ? after : step);
   }
-  // Once every word is told, the bonuses, one after the other: they may still turn the round over.
-  function give() {
-    const b = gifts[s.b]; if (!b) return s.b ? later(300, after) : after(); s.b++; b.who.forEach(pid => { sums[pid] += b.n; fill(pid); }); speak(`${b.title}: ${names(b.who).join(', ')}. ${b.text}`);
-    app.querySelectorAll('.tower').forEach(t => t.classList.toggle('on', b.who.includes(t.dataset.pid))); Sound.play('sparkle'); s.draw?.gift(b); Sound.play('word', 3);
-    for (const pid of b.who) { s.draw?.sum(pid, sum(pid), !secret); s.draw?.high(pid, height(pid)); } later(2600, give);
-  }
-  const addUp = () => { while (s.i < list.length) { const x = list[s.i++]; x[1].forEach(pid => { sums[pid] += gain(x, pid); counts[pid]++; }); } while (s.b < extra.length) { const b = extra[s.b++]; b.who.forEach(pid => { sums[pid] += b.n; }); } for (const p of players) { s.draw?.sum(p.pid, sum(p.pid)); s.draw?.under(p.pid, under(p.pid)); s.draw?.high(p.pid, height(p.pid)); } };
+  const addUp = () => { while (s.i < list.length) { const x = list[s.i++]; x[1].forEach(pid => { sums[pid] += gain(x, pid); counts[pid]++; }); } for (const p of players) { s.draw?.sum(p.pid, sum(p.pid)); s.draw?.under(p.pid, under(p.pid)); s.draw?.high(p.pid, height(p.pid)); } };
   const after = () => kind === 'round' ? award() : secret ? climb() : hush();
   // The round's winner is given a sceptre, which comes down turning into their paw.
   function award() {

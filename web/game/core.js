@@ -161,13 +161,6 @@ const Core = (() => {
   }
   const boosted = (g, w) => g.special === 'flash' || (g.special === 'gold' && uses(g.letters, g.size, w, g.gold));
 
-  // The two bonuses of a round: 5 for the longest word, 3 for the most words, all of it for everyone in a tie (Jonathan, 2027-01-01).
-  // lists: the valid words of each. A word worth nothing (`strike`) is not the longest. Gives [{ kind, n, size, who: places in lists, words }].
-  function extras(lists, value) {
-    const one = (kind, n, sizes) => { const size = Math.max(0, ...sizes); return lists.length > 1 && size ? [{ kind, n, size, who: sizes.flatMap((s, i) => s === size ? [i] : []) }] : []; };
-    const long = one('long', 5, lists.map(l => Math.max(0, ...l.filter(w => value[w]).map(w => w.length)))); for (const b of long) b.words = [...new Set(lists.flat().filter(w => value[w] && w.length === b.size))];
-    return [...long, ...one('most', 3, lists.map(l => l.length))];
-  }
   // Score everyone's lists. In a team game each list is a team's. boost(word) tells whether a word counts double in this round.
   function tally(lists, letters, size, strike, boost = () => false) {
     const valid = lists.map(l => [...new Set(l)].filter(w => /^[a-z]{3,25}$/.test(w) && has(w) && pathFor(letters, size, w)));
@@ -236,7 +229,7 @@ const Core = (() => {
     return Object.values(by).sort((a, b) => b.wins - a.wins || b.points / b.played - a.points / a.played);
   }
 
-  return { load, use, lang: () => at, ready, everyday, show, plain, points, worth, has, neighbours, solve, pathFor, random, board, rotate, tally, extras, uses, special, boosted, place, dayOf, dayBefore, streak, winsInARow, revealOrder, revealPace, goals, heat, standings,
+  return { load, use, lang: () => at, ready, everyday, show, plain, points, worth, has, neighbours, solve, pathFor, random, board, rotate, tally, uses, special, boosted, place, dayOf, dayBefore, streak, winsInARow, revealOrder, revealPace, goals, heat, standings,
     commonOn: (letters, size) => solve(letters, size, common), suggest: (letters, size) => solve(letters, size, common).filter(w => !unsaid.has(w)) };
 })();
 if (typeof module !== 'undefined') module.exports = Core;
