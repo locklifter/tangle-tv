@@ -2,32 +2,16 @@
 /* ---------- Spools of turned wood (pictures: tangle-tests/design/bobines/make.py) ----------
    The thread is grey and takes the player's colour (--c), rounded by a shade over it. The foot is a rim with a hole, in front of the thread, and the label is linen. */
 .onspool{--seam1:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 250' preserveAspectRatio='none'%3E%3Cpath d='M13 15Q200 40 387 15V219Q200 244 13 219Z' fill='none' stroke='%23000' stroke-width='4' stroke-dasharray='12 7' stroke-linecap='round'/%3E%3C/svg%3E") 0 0/100% 100%;--round1:linear-gradient(90deg,#1a0a3e99,#1a0a3e33 11%,#fff0 24%,#fff4 33%,#fff0 45%,#1a0a3e22 66%,#1a0a3e88 91%,#ffd9a044 98%)}
-.spool::after{background:var(--round1),url(spool.webp) 50% 0/100% auto,color-mix(in oklab,var(--c),#fff 20%);background-blend-mode:normal,multiply,normal}
-.onspool.sp1 .spool::after{background-image:var(--round1),url(spool-stripe.webp),url(spool.webp);background-size:100% 100%,100% auto,100% auto;background-position:50% 0;background-repeat:repeat;background-blend-mode:normal,normal,multiply}
-.onspool.sp2 .spool::after{background-image:var(--round1),url(spool-dots.webp),url(spool.webp);background-size:100% 100%,100% auto,100% auto;background-position:50% 0;background-repeat:repeat;background-blend-mode:normal,normal,multiply}
-.onspool.sp3 .spool::after{background:var(--round1),url(spool-rainbow.webp) 50% 0/100% auto;background-blend-mode:normal}
-.onspool.sp4 .spool::after{background:var(--round1),url(spool-gold.webp) 50% 0/100% auto;background-blend-mode:normal}
 /* the count: .well hides what is under the foot, along the foot's own curve. It ends in the middle of the wood: the picture's wood stops at 90% of its height,
    and a clip drawn at 100% let the thread show under it */
 .well{width:100%;clip-path:polygon(-900% -900%,1000% -900%,1000% 100%,100% calc(100% - 0.800*var(--foot)),95% calc(100% - 0.538*var(--foot)),90% calc(100% - 0.440*var(--foot)),85% calc(100% - 0.372*var(--foot)),80% calc(100% - 0.320*var(--foot)),75% calc(100% - 0.280*var(--foot)),70% calc(100% - 0.250*var(--foot)),65% calc(100% - 0.228*var(--foot)),60% calc(100% - 0.212*var(--foot)),55% calc(100% - 0.203*var(--foot)),50% calc(100% - 0.200*var(--foot)),45% calc(100% - 0.203*var(--foot)),40% calc(100% - 0.212*var(--foot)),35% calc(100% - 0.228*var(--foot)),30% calc(100% - 0.250*var(--foot)),25% calc(100% - 0.280*var(--foot)),20% calc(100% - 0.320*var(--foot)),15% calc(100% - 0.372*var(--foot)),10% calc(100% - 0.440*var(--foot)),5% calc(100% - 0.538*var(--foot)),0% calc(100% - 0.800*var(--foot)),-900% 100%)}
 
-.nums{background:url(tag.webp) 0 0/100% 100%}
-.nums::after{content:"";position:absolute;inset:0;background:color-mix(in oklab,var(--c),#33245e 25%);-webkit-mask:var(--seam1);mask:var(--seam1);pointer-events:none}
 /* A sceptre won before shows only once the spool is high enough to hold it above the foot */
 /* the podium: gold, silver and bronze */
 
 /* the phone */
-.spool::before{left:-2%;right:-2%;height:42px}.spool{height:128px}.spool::after{inset:20px 7% 16px;border-radius:0}
-.onspool .spool{background:url(foot.webp) 50% 100%/104% 42px no-repeat}
-.nums{left:9%;right:9%;translate:none;top:38px;height:74px;gap:0;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;align-items:center;box-sizing:border-box;padding:6px 10px 9px}
-.nums>div,.nums .coin{background:none;box-shadow:none;border-radius:0;padding:0 2px;min-width:0;color:#33245e;grid-template-rows:27px 22px;align-items:center;gap:1px;position:relative;z-index:1}.nums>div+div::before{content:"";position:absolute;left:0;top:4px;bottom:4px;border-left:2px dashed #8d86b8}
-.nums b,.nums .coin b{font:400 25px/27px var(--round);color:#33245e}.nums .coin b{color:#a85c00}.nums>div>svg,.nums .woolbutton{margin:0}
 /* the points arrive: a thread runs from the word to the spool, and the companion hops */
-.nums.nums{top:36px;height:auto;bottom:15px}.nums>div>svg,.nums .woolbutton{width:23px;height:23px}
-@media(max-height:760px) and (orientation:portrait){.spool.spool{height:106px}.watching .spool.spool{height:88px}.nums.nums{top:32px;bottom:13px;padding:3px 8px 5px}.nums.nums>div,.nums.nums .coin{grid-template-rows:24px 19px;gap:0}.nums.nums b,.nums.nums .coin b{font-size:22px;line-height:24px}.nums.nums>div>svg,.nums.nums .woolbutton{width:19px;height:19px}}
-@media(max-width:340px){.between .spool,.endpage .spool{width:55vw}.nums.nums{left:6%;right:6%;padding-inline:4px}.nums.nums b,.nums.nums .coin b{font-size:20px}}
 
-.spool .medal{top:-36px;left:-20px}
 /* the household's spools wear the same linen label */
 .steps .pd,.tpod .sp{--seam1:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 250' preserveAspectRatio='none'%3E%3Cpath d='M13 15Q200 40 387 15V219Q200 244 13 219Z' fill='none' stroke='%23000' stroke-width='4' stroke-dasharray='12 7' stroke-linecap='round'/%3E%3C/svg%3E") 0 0/100% 100%;--round1:linear-gradient(90deg,#1a0a3e99,#1a0a3e33 11%,#fff0 24%,#fff4 33%,#fff0 45%,#1a0a3e22 66%,#1a0a3e88 91%,#ffd9a044 98%)}
 .linen{position:relative;box-sizing:border-box;width:81%;background:url(tag.webp) 0 0/100% 100%;display:grid;justify-items:center;align-content:center}.linen::after{content:"";position:absolute;inset:0;background:color-mix(in oklab,var(--k),#33245e 25%);-webkit-mask:var(--seam1);mask:var(--seam1);pointer-events:none}

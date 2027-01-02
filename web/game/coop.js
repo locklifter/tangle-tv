@@ -28,14 +28,7 @@ const Coop = (() => {
     const held = [['goal', firstOf(w => (sum += value(w)) >= goal)], ['long', firstOf(w => w.length === long)], ['first', all[0]], ['gold', firstOf(gold)], ['last', all.at(-1)]], nice = ['find', 'sewn', 'eye'];
     return seats.map((p, i) => { const f = held.find(x => x[1]?.[1] === p); return f ? [f[0], f[1][0]] : !counts[i] ? ['paw', ''] : counts[i] === most && counts.filter(n => n === most).length === 1 ? ['most', ''] : [nice.shift() || 'paw', mine(p)[0]]; });
   }
-  const balls = n => `<span class="lives" role="img" aria-label="${T('{0} of 3 balls of wool left', n)}">${[0, 1, 2].map(i => `<svg class="${i < n ? '' : 'gone'}" viewBox="-9 -8.5 117 117" aria-hidden="true">${Art.ball()}</svg>`).join('')}</span>`;
-  const tally = (have, goal) => `<div class="cotally"><b>${have}</b> / ${goal}</div>`;
-  // The scarf that the table knits: a piece for each player, as long as their share, up to the goal. parts: [{ c: colour, p: points, head }]
-  function scarf(parts, goal, way) {
-    const on = parts.filter(x => x.p > 0), have = on.reduce((s, x) => s + x.p, 0);
-    return `<div class="shawl ${way} ${have < goal ? 'open' : ''}" style="--p:${(100 * Math.min(1, have / Math.max(1, goal))).toFixed(1)}%;--f1:${on[0]?.c || '#0000'};--f2:${on.at(-1)?.c || '#0000'}" aria-hidden="true"><div class="knit">${on.map(x => `<div class="seg1" style="--c:${x.c};flex-grow:${x.p}"><span>${x.head}</span></div>`).join('')}</div></div>`;
-  }
   const past = () => Store.all().filter(r => r.kind === 'coop' && Number.isFinite(r.level));
   const best = (but = '') => past().filter(r => r.id !== but).sort((a, b) => b.level - a.level || a.t - b.t)[0];
-  return { LIVES, kind, goal, worth, count, split, facts, balls, tally, scarf, past, best };
+  return { LIVES, kind, goal, worth, count, split, facts, past, best };
 })();

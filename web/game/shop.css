@@ -92,7 +92,6 @@ body.prizing #earned{display:none}
 .myfive{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:12px}.myfive button,.allrx button{border:0;border-radius:18px;background:var(--tint);color:var(--ink);padding:7px 4px 8px;box-shadow:0 4px 0 var(--tintlip);display:grid;justify-items:center;align-content:center;min-width:0;cursor:pointer}.myfive button[aria-pressed=true]{--ink:var(--paperink);background:#ffe9a8;box-shadow:0 0 0 3px var(--out),0 5px 0 3px var(--out)}
 .allrx{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 8px}.allrx b{font:400 14.5px/1.1 var(--round);margin-top:3px;text-align:center}.allrx .rxslot{font:800 12px/1.2 Nunito,sans-serif;color:var(--soft)}#closet :is(.myfive,.allrx) .cat{height:auto}.allrx .headonly{width:70%}.myfive .headonly{width:92%}#closet .rxhint{margin:0 0 8px;text-align:left}
 .wares .rxicon{height:auto!important;aspect-ratio:1.25}#prize .shown .rxd{width:min(48vw,26vh);margin:auto}
-.react button .rxicon{aspect-ratio:1.24}
 :is(.offer .try,#prize .shown) .e-rocket{margin-top:0;padding-bottom:52%;width:78%;margin-inline:auto}
 /* The skins of the board: two by two on their shelves. On the dark one and on the cookies the golden letter has its own gold, to stand out. */
 .gridicon{display:block;width:100%;height:auto;aspect-ratio:1}.sk-night .tile .ring{fill:#b06c10f0}.sk-biscuit .tile .ring{fill:#fff27ad9;stroke:#ff9d00}

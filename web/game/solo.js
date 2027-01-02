@@ -5,10 +5,9 @@
 //   A row of the standing without a place is someone who has not played yet.
 const Solo = (() => {
   const P = () => Knit.paint, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), F = (s, w) => P().font(s, w), long = (t, s, w) => P().measure(t, F(s, w)), fit = (t, s, room, w) => Math.min(s, s * room / Math.max(1, long(t, s, w))), ink = () => Knit.day() ? '#23465a' : '#fff6e6', out = () => Knit.css('--out') || '#2a1c4d';
-  const COIN = '<svg viewBox="0 0 192 192"><image href="button.webp" width="192" height="192"/></svg>';
   const TONE = { 4: '#4fc78f', 5: '#43b4ea', 6: '#a17cf2' }, RAIN = ['#ff6f8e', '#ffae42', '#ffe066', '#4fc78f', '#43b4ea', '#a17cf2'], SKINS = ['', 'spool-stripe', 'spool-dots', 'spool-rainbow', 'spool-gold'];
   const files = m => [...new Set(['felt', 'stitch', ...P().sceneryFiles(lightOf(stageOf(m))), ...(m.kind === 'sum' ? ['ball-pink', ...[3, 4, 5, 6, 7].map(n => Art.cord(n)[0])] : ['rim', 'foot', 'tag', 'spool', SKINS[m.look?.[3] || 0], ...(m.look?.[3] === 4 ? ['rim-gold', 'foot-gold'] : [])]),
-    ...Knit.sheetsIn([Art.cat(m.cat, 'happy', 0, m.look), ...(m.kind === 'sum' ? [Art.tray(m.size), Art.tile(0, 0, 0), Art.glyph('A', 0, 0)] : [...m.nums.filter(n => !n[2]).map(n => n[1]), COIN, m.left, m.right, ...(m.stand?.rows || []).map(r => Art.head(r.cat, 'happy', r.look))])].join(''))])].filter(Boolean);
+    ...Knit.sheetsIn([Art.cat(m.cat, 'happy', 0, m.look), ...(m.kind === 'sum' ? [Art.tray(m.size), Art.tile(0, 0, 0), Art.glyph('A', 0, 0)] : [...m.nums.filter(n => !n[2]).map(n => n[1]), Porch.COIN, m.left, m.right, ...(m.stand?.rows || []).map(r => Art.head(r.cat, 'happy', r.look))])].join(''))])].filter(Boolean);
   const stageOf = m => m.kind === 'sum' && !m.told ? 'night' : 'party';
 
   /* ---------- Where everything goes ---------- */
@@ -56,7 +55,7 @@ const Solo = (() => {
 
   function build(S, m, at) {
     const { W, H } = S, { k, f, spots } = at, K = Porch.kit(S, m, at, P().behind(stageOf(m), W, H)), { crowd, desk, ui, id, day } = K, air = S.group(S.root.box);
-    const base = { hits: K.hits, page: K.page, ink: { burst: S.burst, confetti: S.confetti, cannon: S.cannon, rocket: (x, y, a, b, r, c, d, wait = 0) => S.rocket(x, y, a, b, r, c, d, wait, K.low), toss() {}, roll() {}, float() {}, emote() {}, clear() {} } };
+    const base = { hits: K.hits, page: K.page, ink: K.ink };
     const feelOf = cat => (mood, ms, hop = true) => { cat.feel(mood, ms); if (hop) mood === 'shock' ? cat.jolt() : mood === 'sad' ? cat.sink() : cat.hop(at.cat.w * .13); };
     const starOf = on => size => S.piece(id('star', on, size), [-size / 2 - 3, -size / 2 - 3, size + 6, size + 10], g => star(g, size, on)), lit = starOf(true), dim = starOf(false);
 
@@ -80,17 +79,14 @@ const Solo = (() => {
     }
 
     if (at.news) K.strip('news', at.news);
-    const z = at.spool, em = Math.min(z.w / 9.5, .125 * z.h), tag = [1.45 * em, z.w * .8, z.h - .4 * em - 1.45 * em - 1.25 * em]; S.spool(crowd, z.x, z.y, em, { c: Art.at(m.cat).scarf, skin: m.look?.[3] || 0, digits: '', plan: { w: z.w, low: z.h - .4 * em, range: 0, tag, sum: [0, em], name: [0, em], count: [0, em], riders: [] } }).set(1);
-    const nums = m.nums, cell = tag[1] * .94 / nums.length, ns = Math.min(...nums.map(x => fit(x[0], .52 * tag[2], cell * .86))); // all of one size
-    S.pic(crowd, S.piece(id('nums', JSON.stringify(nums.map(x => x[0])), tag[1]), [-tag[1] / 2, 0, tag[1], tag[2]], g => nums.forEach(([t, icon, coin], i) => { const x = (i - (nums.length - 1) / 2) * cell; if (i) { g.strokeStyle = '#5b4a8f80'; g.lineWidth = 1.5; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(x - cell / 2, .18 * tag[2]); g.lineTo(x - cell / 2, .86 * tag[2]); g.stroke(); }
-      P().write(g, t, x, .37 * tag[2], F(ns), coin ? '#a05a08' : '#33246b'); K.figure(g, coin ? COIN : icon, .3 * tag[2], x, .75 * tag[2]); })), z.x, z.y - (z.h - .4 * em) + tag[0]);
+    K.reel(at.spool, m.nums);
     const cat = K.pet(crowd, at.cat), stars = at.stars.map((s, i) => { const o = S.group(crowd, s.x, s.y), on = i < m.stars, t = S.pic(o, (on ? lit : dim)(s.size)); t.rotation = s.turn; return { o, on }; });
     if (at.stand) {
       const { x, y, w, h, R, head } = at.stand, s = m.stand, gold = day ? '#8a5a08' : '#ffd97a', soft = day ? '#5d6b73' : '#d9cdf7'; K.card([x, y, w, h], 24 * k);
       S.pic(desk, S.piece(id('panel', 'stand', JSON.stringify(at.rows), w, h), [0, 0, w, h], g => { const ts = 18 * f, ss = fit(s.small, 14 * f, w - 44 * k - long(s.title, ts), 800); P().write(g, s.title, 16 * k, head / 2 + 2, F(ts), ink(), { align: 'left' }); P().write(g, s.small, w - 16 * k, head / 2 + 2, F(ss, 800), gold, { align: 'right' });
         at.rows.forEach((r, i) => { const a = 11 * k, b = w - 22 * k, top = head + i * (R + 5 * k), c = top + R / 2, color = r.me ? '#3c2a78' : ink(), name = 17 * f, left = a + 26 * k + R; P().shape(g, a, top, b, R, 13 * k); if (r.place) { g.fillStyle = r.me ? (day ? '#ffe08a' : '#fff4dc') : '#8f7be02e'; g.fill(); } else { g.strokeStyle = '#8f7be055'; g.lineWidth = 2; g.stroke(); }
           if (r.place) P().write(g, String(r.place), a + 15 * k, c, F(name), color); g.save(); if (!r.place) g.globalAlpha = .55; const mood = r.place === 1 ? 'love' : r.place ? 'happy' : 'idle'; K.figure(g, Art.head(r.cat, mood, r.look), .92 * R, a + 26 * k + R / 2, c, mood); g.restore(); let right = w - 20 * k;
-          if (r.place) { const win = '+' + r.win, ws = 16 * f; P().write(g, win, right, c, F(ws), color, { align: 'right' }); right -= Math.max(long(win, ws), long('+300', ws)) + 5 * k; K.figure(g, COIN, 20 * f, right - 10 * f, c); right -= 28 * f; P().write(g, s.pts, right, c + 2 * f, F(13 * f, 800), color, { align: 'right' }); right -= long(s.pts, 13 * f, 800) + 4 * k; P().write(g, String(r.score), right, c, F(19 * f), color, { align: 'right' }); right -= long(String(r.score), 19 * f) + 8 * k; } else { const t = fit(s.no, 14 * f, .46 * b, 700); P().write(g, s.no, right, c, F(t, 700), soft, { align: 'right' }); right -= long(s.no, t, 700) + 8 * k; }
+          if (r.place) { const win = '+' + r.win, ws = 16 * f; P().write(g, win, right, c, F(ws), color, { align: 'right' }); right -= Math.max(long(win, ws), long('+300', ws)) + 5 * k; K.figure(g, Porch.COIN, 20 * f, right - 10 * f, c); right -= 28 * f; P().write(g, s.pts, right, c + 2 * f, F(13 * f, 800), color, { align: 'right' }); right -= long(s.pts, 13 * f, 800) + 4 * k; P().write(g, String(r.score), right, c, F(19 * f), color, { align: 'right' }); right -= long(String(r.score), 19 * f) + 8 * k; } else { const t = fit(s.no, 14 * f, .46 * b, 700); P().write(g, s.no, right, c, F(t, 700), soft, { align: 'right' }); right -= long(s.no, t, 700) + 8 * k; }
           P().write(g, K.cut(r.name, name, right - left - 6 * k), left + 6 * k, c, F(name), color, { align: 'left' }); }); }), x, y);
     }
     if (at.picks) { K.card(at.picks, 24 * k); m.picks.forEach((p, i) => { const r = spots['pick' + i], o = S.group(ui, r.x + r.w / 2, r.y + r.h / 2), ts = fit(p.title, 14 * f, r.w - 10 * k, 800), size = Math.min(24 * f, (r.w - 14 * k) / ([...p.word].length * 1.35)), t = S.pic(o, S.piece(id('panel', 'picktitle', p.title, ts), [-r.w / 2, -ts, r.w, 2 * ts], g => P().write(g, p.title, 0, 0, F(ts, 800), day ? '#5d6b73' : '#d9cdf7')), 0, -r.h / 2 + 11 * f); S.pic(o, wordPiece(S, p.word, size, !p.best), 0, r.h / 2 - (r.h - 22 * f) / 2 - 1); K.hit('pick' + i, o, 3 * k); }); }

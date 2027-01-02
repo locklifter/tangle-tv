@@ -54,7 +54,6 @@ EN/FR in the header switches the screens and the words. In a party the TV's choi
 - `night.css`: what the remote is on, the panels of the count, and lamplight at night
 - `felt.css`: felt icons, cloth titles, three ranks of buttons, the wool clock and the lamp on the winner
 - `shelves.css`: the podium of the house, records, real shelves, knitted statistics, and solo in pictures
-- `coop.css`: playing together (coop.js)
 - `fight.css`: the wool fight (fight.js)
 - `tv.css`: the household, the statistics and the trophies on the TV
 - `daily.css`: the daily puzzle, and the end of a journey board

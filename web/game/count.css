@@ -3,7 +3,7 @@
 .sceptre{display:inline-block;overflow:hidden}.held .sceptre,.crownline .sceptre{overflow:visible}.crownline .sceptre{height:3.4em;width:auto;margin:-.7em 0;rotate:14deg;flex:none}
 .held{position:absolute;z-index:2;top:-.9em;right:-.9em;height:9.4em;transform:rotate(12deg);filter:drop-shadow(0 .4em .4em #0006)}.held .sceptre{height:100%;width:auto}
 /* The wool fight */
-.power{width:3em;height:3em;flex:none;overflow:visible}.announce .sp-fight{color:#ffb59e}
+.power{width:3em;height:3em;flex:none;overflow:visible}
 .fbar{height:38px;margin:-6px 0 6px;display:flex;justify-content:center;align-items:center;gap:8px}.fbar .power{width:34px;height:34px}
 .hit{display:inline-flex;align-items:center;gap:.45em;max-width:100%;background:#cf4468;color:#fff;border-radius:1.3em;padding:.3em .9em .38em;font:400 18px/1.1 var(--round);box-shadow:0 .2em 0 #8f2049;outline:2px dashed #ffffff8c;outline-offset:-5px;text-shadow:none}.hit b{font-weight:400}.hit .power{width:1.75em;height:1.75em;margin:-.3em 0}.hit.good{background:#226e76;box-shadow:0 .2em 0 #154b52}
 .choose{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}.choose[hidden]{display:none}.choose button{border:0;border-radius:20px;padding:8px 8px 12px;display:grid;justify-items:center;align-content:center;gap:1px;color:#fff;font:800 14px/1.15 var(--body,inherit);font-family:inherit;text-align:center;box-shadow:0 5px 0 #0004;outline:2px dashed #ffffff8c;outline-offset:-6px;touch-action:manipulation}.choose button b{font:400 21px/1.1 var(--round)}.choose .trick{background:#cf4468}.choose .help{background:#226e76}.choose .power{width:48px;height:48px}.choose button:focus-visible{outline:4px solid var(--gold)}

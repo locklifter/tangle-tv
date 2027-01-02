@@ -13,27 +13,14 @@
   #open{display:grid;gap:9px;width:100%}#open[hidden]{display:none}
 }
 /* The phone's pages after a round and after a party (test: endpages). The lobby is drawn, in porch.js */
-.endpage{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;max-width:480px;min-height:calc(100dvh - 100px);margin:0 auto!important}.endpage h1{margin:0;line-height:1.05;overflow-wrap:anywhere}.endpage>p{margin:-4px 0 0;font-weight:800;font-size:17px}
-.perchspot{display:grid;grid-template-columns:70px minmax(0,1fr) 70px;align-items:center;width:100%;margin-top:auto}
-.aside{display:grid;justify-items:center;gap:7px;color:var(--fg);font:800 13.5px/1.05 Nunito,sans-serif;text-shadow:0 0 5px var(--halo),0 0 8px var(--halo);cursor:pointer;z-index:2}.aside i{width:60px;height:60px;border-radius:21px;display:grid;place-items:center;background:url(felt.webp) 0 0/256px var(--cream);background-blend-mode:multiply;color:var(--ink);box-shadow:inset 0 0 0 3px var(--rim),0 6px 0 var(--lip),0 10px 12px #3a2a5530}.aside .modeicon{width:36px;height:36px}button.aside:active i{translate:0 4px;box-shadow:inset 0 0 0 3px var(--rim),0 2px 0 var(--lip)}
-.endpage>.hot{width:100%;font:400 24px/1.1 var(--round);padding:16px 8px 19px;border-radius:24px;margin:4px 0 auto}
-.tray{align-self:stretch;margin:8px -14px -36px;padding:20px 12px calc(26px + env(safe-area-inset-bottom));position:relative;border-radius:32px 32px 0 0;background:url(felt.webp) 0 0/256px var(--cream);background-blend-mode:multiply;color:var(--ink);box-shadow:inset 0 4px 0 var(--rim),0 -6px 20px #3a2a5533}.tray::before{content:'';position:absolute;inset:10px 10px 0;border:2.5px dashed var(--seam,#e58a78);border-bottom:0;border-radius:24px 24px 0 0;pointer-events:none}
-.tray .reactname{background:none;color:var(--ink)!important;text-shadow:none!important;font:400 19px/1 var(--round);margin:0 0 13px!important;padding:0}.tray .react button{background:var(--tint);box-shadow:0 5px 0 var(--tintlip)}
 
-@media(max-width:760px) and (max-height:640px){.endpage{gap:7px}.endpage h1{font-size:25px}.endpage>p{font-size:15px}.endpage>.hot{font-size:19px;padding:11px 8px 14px}.tray{padding-top:17px}.tray .reactname{font-size:16px;margin-bottom:8px!important}}
 @media(max-width:760px),(max-height:500px){.at-reveal .row{margin-top:10px}}
 /* ---------- Batch 2 of the designer's tour ---------- */
 /* The TV's front page: the household waits for its party */
 #ways{display:none}.athome #ways{display:contents}#ways [data-act=family]{margin-right:4px}#ways [hidden]{display:none}
 /* The end of a party: the winner fills the screen */
 /* The phone at the end of a game: your own podium */
-.onspool{position:relative;display:grid;justify-items:center}.onspool .bigcat{width:min(54vw,27vh);position:relative;z-index:2;margin-bottom:-22px}.spool{position:relative;width:min(62vw,250px);isolation:isolate}
-.spool::after{content:'';position:absolute;z-index:-2;background:url(spool.webp) 50% 0/100% auto,color-mix(in oklab,var(--c),#fff 32%)}.spool::before{content:'';position:absolute;z-index:-1;top:0;background:url(rim.webp) 0 0/100% 100%}
-.onspool.sp4 .spool::before{background-image:url(rim-gold.webp)}
-.spool .medal{font-size:21px;color:#5a3208;-webkit-text-stroke:.14em #fffaf0;paint-order:stroke fill;z-index:3}
-.nums{position:absolute;z-index:2}.nums>div{text-align:center;font:800 12.5px/1.1 Nunito,sans-serif;display:grid;align-content:center;justify-items:center;text-shadow:none}
-.endpage>h1{font-size:clamp(29px,10vw,42px)}.endpage>p{max-width:22em;text-wrap:balance}.endpage .perchspot{grid-template-columns:66px minmax(0,1fr) 66px;margin-bottom:10px}.endpage+.lastround{margin-top:58px!important}.endpage:has(+.lastround) .tray{border-radius:32px}.endpage:has(+.lastround) .tray::before{bottom:10px;border-bottom:2.5px dashed var(--seam,#e58a78);border-radius:24px}
-@media(max-width:360px){.nums{gap:5px}.nums>div{padding-inline:8px;min-width:40px}.nums b{font-size:22px}.nums .coin b{font-size:19px}}
+.onspool{position:relative;display:grid;justify-items:center}.onspool .bigcat{width:min(54vw,27vh);position:relative;z-index:2;margin-bottom:-22px}
 @media(max-width:760px) and (max-height:640px){.onspool .bigcat{width:min(46vw,23vh)}}
 /* Statistics on the phone: the good news first */
 @media(max-width:760px){

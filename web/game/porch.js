@@ -9,6 +9,7 @@
 const Porch = (() => {
   const P = () => Knit.paint, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), TILES = ['#d9604c', '#b97d10', '#2f8a70', '#6f64c4'], PADS = ['pad-coral', 'pad-green', 'pad-violet'], dark = (c, n = 24) => `color-mix(in oklab, ${c}, #000 ${n}%)`;
   const F = (s, w) => P().font(s, w), long = (t, s, w) => P().measure(t, F(s, w)), fit = (t, s, room, w) => Math.min(s, s * room / Math.max(1, long(t, s, w))), ink = () => Knit.day() ? '#23465a' : '#fff6e6', wrap = (t, s, room, w) => P().lines(t, F(s, w), room);
+  const COIN = '<svg viewBox="0 0 192 192"><image href="button.webp" width="192" height="192"/></svg>';
   const BALL = () => `<svg viewBox="-9 -8.5 117 117">${Art.ball()}</svg>`, SKINS = ['', 'spool-stripe', 'spool-dots', 'spool-rainbow', 'spool-gold'];
   // The words on two lines at most, as big as they can be.
   const two = (t, size, room, w) => { for (let s = size; ; s *= .94) { const l = wrap(t, s, room, w); if (s < 9 || l.length < 3 && Math.max(...l.map(x => long(x, s, w))) <= room) return { size: s, lines: l }; } };
@@ -30,6 +31,8 @@ const Porch = (() => {
 
   /* ---------- Where everything goes ---------- */
   const logoHigh = w => { const [, , a, b] = Art.logo().match(/viewBox="([^"]+)"/)[1].split(' ').map(Number); return w * b / a; };
+  // The tray of reactions: x is its middle, y its top.
+  const trayAt = (at, spot, m, x, y, h, w) => { const { k, f } = at, n = m.rx.all.length, gap = 8 * k, one = (w - 32 * k - gap * (n - 1)) / n; at.tray = [x - w / 2, y, w, h + 40]; at.rxTitle = { x, y: y + 27 * k, size: 18 * f }; m.rx.all.forEach((_, i) => spot('rx' + i, x - w / 2 + 16 * k + i * (one + gap), y + 45 * k, one, Math.max(42, 52 * k))); }, trayHigh = k => 60 * k + Math.max(42, 52 * k); // a finger needs 42
   function layout(m, W, H, [up, down, gear]) {
     const tabs = document.querySelector('#tabs'), bar = tabs && !tabs.hidden ? tabs.getBoundingClientRect() : null, foot = bar?.height ? Math.min(H, bar.top) : H - down, top = up + 54, room = foot - top, at = { W, H, spots: {}, foot }, mid = W / 2;
     const spot = (n, x, y, w, h, more) => { at.spots[n] = { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h), ...more }; };
@@ -62,10 +65,10 @@ const Porch = (() => {
       const s = wrap(m.say, 17 * f, w - 40 * k, 800), sh = s.length * 22 * f + 14 * k, go = 60 * k, tiles = m.code ? 62 * k : 0, cat = Math.min(.5 * W, 210 * k, (room - head - tiles - sh - go - 90 * k) / tall(m)), sum = head + tiles + cat * tall(m) + sh + go, g = Math.max(0, room - sum - 30 * k) / 5; let y = top + head + (tiles ? 1 : 2) * g;
       if (tiles) { at.code = { x: mid, y: y + tiles / 2, w: 54 * k, gap: 9 * k }; y += tiles + g; } y += cat * tall(m); at.cat = { x: mid, y, w: cat }; at.rug = { x: mid, y: y + cat * .0, w: cat * 1.2 }; y += 26 * k + g * .8; at.say = { x: mid, y: y + sh / 2, size: 17 * f, lines: s }; y += sh + g; spot(m.line ? 'line' : 'go', m.line ? mid - w * .3 : x, Math.min(y, foot - 16 * k - go), m.line ? w * .6 : w, m.line ? press(48) : go); return at;
     }
-    const tray = m.rx ? 112 * k + down : 0, go = 66 * k, team = m.team ? 66 * k : 0, say = two(m.say, 15.5 * f, w - 30 * k, 800), sh = say.lines.length * 20 * f + 8 * k, free = H - tray - top - head - sh - go - team - 46 * k - (tray ? 0 : down), cat = Math.min(.58 * W, 250 * k, free / (tall(m) + .1)), g = Math.max(0, free - cat * (tall(m) + .1)) / 3;
+    const tray = m.rx ? trayHigh(k) + down : 0, go = 66 * k, team = m.team ? 66 * k : 0, say = two(m.say, 15.5 * f, w - 30 * k, 800), sh = say.lines.length * 20 * f + 8 * k, free = H - tray - top - head - sh - go - team - 46 * k - (tray ? 0 : down), cat = Math.min(.58 * W, 250 * k, free / (tall(m) + .1)), g = Math.max(0, free - cat * (tall(m) + .1)) / 3;
     at.say = { x: mid, y: top + head + 8 * k + sh / 2, ...say }; let y = top + head + sh + 8 * k + g + cat * tall(m); at.cat = { x: mid, y, w: cat }; at.rug = { x: mid, y: y - cat * .03, w: cat * 1.22 }; const a = Math.max(52, 60 * k), ay = y - cat * .6 - a / 2; spot('left', x, ay, a, a); if (m.right) spot('right', x + w - a, ay, a, a); at.small = 13.5 * f; y += cat * .1 + 14 * k + g;
     if (team) { spot('flag', x, y, w, 52 * k); const tw = Math.min(w * .5, long(m.team.text, 15 * f, 900) + 30 * k); spot('team', x + w - tw - 9 * k, y + 6 * k, tw, 38 * k); y += team; } spot('go', x, y, w, go);
-    if (tray) { const ty = H - tray, n = m.rx.all.length, tw = Math.min(W, 520 * k), gap = 8 * k, one = (tw - 32 * k - gap * (n - 1)) / n; at.tray = [mid - tw / 2, ty, tw, tray + 40]; at.rxTitle = { x: mid, y: ty + 27 * k, size: 18 * f }; m.rx.all.forEach((_, i) => spot('rx' + i, mid - tw / 2 + 16 * k + i * (one + gap), ty + 45 * k, one, 52 * k)); } return at;
+    if (tray) trayAt(at, spot, m, mid, H - tray, tray, Math.min(W, 520 * k)); return at;
   }
 
   /* ---------- What is painted ---------- */
@@ -88,12 +91,26 @@ const Porch = (() => {
     const card = ([x, y, w, h], r = 28) => S.pic(desk, S.piece(id('card', w, h), [-20, -20, w + 40, h + 70], g => P().plate(g, w, h, r)), x, y);
     const cut = (t, s, room) => { if (long(t, s) <= room) return t; while (t && long(t + '…', s) > room) t = t.slice(0, -1).trimEnd(); return t + '…'; };
     const pet = (parent, a, more) => S.cat(parent, a.x, a.y, a.w, { i: m.cat, look: m.look, wins: m.wins || 0, mood: m.mood || 'happy', moods: ['happy', 'love', 'laugh', 'shock', ...(m.rx ? ['angry', 'sad', 'sleep', 'nervous', 'idle'] : [])], ...more });
+    // A small button beside the companion, with its name under it.
+    const aside = (n, { icon, name }) => { const r = spots[n]; if (!r) return; slab(n, name, { pill: day ? 'pad-cream' : 'pad-plum' }, (g, w) => figure(g, icon, w * .68, 0, 0)); const s = at.small, half = Math.min(r.x + r.w / 2, W - r.x - r.w / 2) - 3; strip(n, { x: r.x + r.w / 2, y: r.y + r.h + 1.4 * s, lines: [name], size: fit(name, s, 2 * half - 1.5 * s, 800) }); };
+    // The reactions for the big screen, on their tray (`trayAt` gives its places).
+    const tray = () => { card(at.tray, 32); const t = at.rxTitle, tw = long(m.rx.title, t.size) + 8; S.pic(desk, S.piece(id('rxtitle', m.rx.title, t.size), [-tw / 2, -t.size, tw, 2 * t.size], g => P().write(g, m.rx.title, 0, 0, F(t.size), ink())), t.x, t.y); m.rx.all.forEach((n, i) => slab('rx' + i, n + m.cat + (m.look || ''), { c: day ? '#bfe3d6' : '#5a4699', e: day ? '#7fb8a4' : '#1a1238', r: 18 * k }, (g, w, h) => reaction(g, n, m.cat, m.look, Math.min(w * .92, h * 1.2)))); };
+    // The name of a team in its colour, in the place called `flag`.
+    const flag = (team, room) => { const r = spots.flag; S.pic(ui, S.piece(id('flag', team.name, team.color, r.w), [-8, -8, r.w + 16, r.h + 24], g => { g.translate(r.w / 2, r.h / 2); P().cloth(g, { w: r.w, h: r.h, r: 18 * k, c: day ? '#fffaf0' : '#4d3d86', e: day ? '#d8c8a8' : '#1a1238', lip: 5 * k }); g.save(); P().shape(g, -r.w / 2, -r.h / 2, r.w, r.h, 18 * k); g.clip(); g.fillStyle = team.color; g.fillRect(-r.w / 2, -r.h / 2, 12 * k, r.h); g.restore(); P().write(g, team.name, -r.w / 2 + 24 * k, 0, F(fit(team.name, Math.min(21 * f, .56 * r.h), room)), ink(), { align: 'left' }); }), r.x, r.y); };
+    // The spool the companion stands on, with a game's numbers on its label, or only its thread. nums: [[text, picture, true for buttons, which have their own]]
+    const reel = (z, nums, c = Art.at(m.cat).scarf) => {
+      const em = Math.min(z.w / 9.5, .125 * z.h), tag = [1.45 * em, z.w * .8, z.h - 3.1 * em], skin = m.look?.[3] || 0, o = S.group(crowd, z.x, z.y); S.spool(o, 0, 0, em, { c, skin, digits: '', plan: { w: z.w, low: z.h - .4 * em, range: 0, tag: nums?.length ? tag : [1.45 * em, 0, 0], sum: [0, em], name: [0, em], count: [0, em], riders: [] } }).set(1); if (!nums?.length) return o;
+      const cell = tag[1] * .94 / nums.length, ns = Math.min(...nums.map(x => fit(x[0], .52 * tag[2], cell * .86))); // all of one size
+      S.pic(o, S.piece(id('nums', JSON.stringify(nums.map(x => x[0])), tag[1]), [-tag[1] / 2, 0, tag[1], tag[2]], g => nums.forEach(([t, icon, coin], i) => { const x = (i - (nums.length - 1) / 2) * cell; if (i) { g.strokeStyle = '#5b4a8f80'; g.lineWidth = 1.5; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(x - cell / 2, .18 * tag[2]); g.lineTo(x - cell / 2, .86 * tag[2]); g.stroke(); }
+        P().write(g, t, x, .37 * tag[2], F(ns), coin ? '#a05a08' : '#33246b'); figure(g, coin ? COIN : icon, .3 * tag[2], x, .75 * tag[2]); })), 0, tag[0] - (z.h - .4 * em)); return o;
+    };
     // The real buttons and fields go where the drawing has them.
     const page = box => { for (const e of box.querySelectorAll('[data-at]')) { const r = e.dataset.at === 'cat' ? { x: at.cat.x - at.cat.w / 2, y: at.cat.y - at.cat.w * 1.1, w: at.cat.w, h: at.cat.w * 1.1 } : spots[e.dataset.at]; e.hidden = !r; if (!r) continue; Object.assign(e.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px', fontSize: r.size ? r.size + 'px' : '' }); const h = hits.get(e.dataset.at); h?.takes(e); h?.off(!!e.disabled); } };
-    return { root, low, desk, crowd, ui, day, hits, id, hit, slab, button, figure, strip, sign, tiles, card, cut, pet, page };
+    const ink1 = { burst: S.burst, confetti: S.confetti, cannon: S.cannon, rocket: (x, y, a, b, r, c, d, wait = 0) => S.rocket(x, y, a, b, r, c, d, wait, low), toss() {}, roll() {}, float() {}, emote() {}, clear() {} }; // what Fx does, here on the drawing
+    return { ink: ink1, root, low, desk, crowd, ui, day, hits, id, hit, slab, button, figure, strip, sign, tiles, card, cut, pet, page, aside, tray, flag, reel };
   }
   function build(S, m, at, was) {
-    const { W, H } = S, { k, f, spots } = at, { low, desk, crowd, ui, day, hits, id, slab, button, figure, strip, sign, tiles, card, cut, pet, page } = kit(S, m, at);
+    const { W, H } = S, { k, f, spots } = at, { low, desk, crowd, ui, day, hits, id, slab, button, figure, strip, sign, tiles, card, cut, pet, page, aside, tray, flag } = kit(S, m, at);
     // A party of the house that one can join.
     (m.open || []).forEach((p, i) => slab('open' + i, JSON.stringify(p), { c: '#ffd45c', e: '#b06f08', r: 20 * k, seam: '#fffbe8' }, (g, w, h) => { const s = 42 * k, n = p.heads.length || 1, x0 = -w / 2 + 12 * k; if (p.heads.length) p.heads.map((c, j) => [c, j]).reverse().forEach(([c, j]) => figure(g, Art.head(c, 'happy'), s, x0 + s / 2 + j * 25 * k, 0, 'happy')); else figure(g, BALL(), s, x0 + s / 2, 0);
       const gs = 15.5 * f, gw = p.go ? long(p.go, gs) + 26 * k : 0, tx = x0 + s + (n - 1) * 25 * k + 9 * k, room = w / 2 - 12 * k - gw - 8 * k - tx; if (gw) { const gh = 36 * k; g.save(); g.translate(w / 2 - 12 * k - gw / 2, 0); P().cushion(g, 'pill-hot', -gw / 2, -gh / 2, gw, gh); P().write(g, p.go, 0, 0, F(gs), '#fff'); g.restore(); } const v = Math.min(f, h / 56), ns = 17 * v; P().write(g, cut(p.name, ns, room), tx, -9.5 * v, F(ns), '#23465a', { align: 'left' }); P().write(g, p.say, tx, 10 * v, F(fit(p.say, 13.5 * v, room, 700), 700), '#4a4030', { align: 'left' }); }));
@@ -126,14 +143,14 @@ const Porch = (() => {
     if (m.kind === 'seek') { if (at.title) sign(at.title); if (at.code) tiles(at.code, m.code); strip('say', at.say); cat = pet(crowd, at.cat); if (m.go) button('go', m.go, 'hot', 25 * k); if (m.line) button('line', m.line, 'line', 18 * f); }
     if (m.kind === 'seat') {
       sign(at.title); strip('say', at.say); cat = pet(crowd, at.cat);
-      for (const n of ['left', 'right']) if (m[n]) { const r = spots[n]; slab(n, m[n].name, { pill: day ? 'pad-cream' : 'pad-plum' }, (g, w) => figure(g, m[n].icon, w * .68, 0, 0)); const s = at.small, half = Math.min(r.x + r.w / 2, W - r.x - r.w / 2) - 3; strip(n, { x: r.x + r.w / 2, y: r.y + r.h + 19 * k, lines: [m[n].name], size: fit(m[n].name, s, 2 * half - 1.5 * s, 800) }); }
-      if (m.team) { const r = spots.flag, t = spots.team; S.pic(ui, S.piece(id('flag', m.team.name, m.team.color, r.w), [-8, -8, r.w + 16, r.h + 24], g => { g.translate(r.w / 2, r.h / 2); P().cloth(g, { w: r.w, h: r.h, r: 18 * k, c: day ? '#fffaf0' : '#4d3d86', e: day ? '#d8c8a8' : '#1a1238', lip: 5 * k }); g.save(); P().shape(g, -r.w / 2, -r.h / 2, r.w, r.h, 18 * k); g.clip(); g.fillStyle = m.team.color; g.fillRect(-r.w / 2, -r.h / 2, 12 * k, r.h); g.restore(); const room = t.x - r.x - 32 * k; P().write(g, m.team.name, -r.w / 2 + 24 * k, 0, F(fit(m.team.name, 21 * f, room)), ink(), { align: 'left' }); }), r.x, r.y); button('team', m.team.text, 'line', 15 * f); }
+      for (const n of ['left', 'right']) if (m[n]) aside(n, m[n]);
+      if (m.team) { flag(m.team, spots.team.x - spots.flag.x - 32 * k); button('team', m.team.text, 'line', 15 * f); }
       button('go', m.go, 'hot', 25 * k);
-      if (m.rx) { const [x, y, w, h] = at.tray; card([x, y, w, h], 32); const t = at.rxTitle, tw = long(m.rx.title, t.size) + 8; S.pic(desk, S.piece(id('rxtitle', m.rx.title, t.size), [-tw / 2, -t.size, tw, 2 * t.size], g => P().write(g, m.rx.title, 0, 0, F(t.size), ink())), t.x, t.y); m.rx.all.forEach((n, i) => slab('rx' + i, n + m.cat + (m.look || ''), { c: day ? '#bfe3d6' : '#5a4699', e: day ? '#7fb8a4' : '#1a1238', r: 18 * k }, (g, w, h) => reaction(g, n, m.cat, m.look, Math.min(w * .92, h * 1.2)))); }
+      if (m.rx) tray();
     }
     return { cat, demo, hits, page, feel(mood, ms, hop = true) { cat.feel(mood, ms); if (hop) mood === 'angry' || mood === 'shock' ? cat.jolt() : mood === 'sad' ? cat.sink() : cat.hop(at.cat.w * .13); } };
   }
   Hall.add(['door', 'join', 'seek', 'seat'], { files, layout, build });
-  return { layout, kit, tall, two };
+  return { layout, kit, tall, two, trayAt, trayHigh, rxFiles, COIN };
 })();
 window.Porch = Porch;
