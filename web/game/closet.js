@@ -139,18 +139,19 @@ function shop(keep) {
   view = 'shop'; if (keep !== true) { scene('day', 'lobby'); if (Store.saves) Store.sync(); }
   const b = Store.balance(), seen = Local.get('shopSeen', []), now = within(), had = document.activeElement?.closest?.('[data-item]')?.dataset.item;
   if (now.some(id => !seen.includes(id))) Local.set('shopSeen', [...new Set([...seen, ...now])]); lookAtPurse();
-  const big = Shop.items.reduce((a, x) => x.price > a.price ? x : a);
-  const card = x => {
-    const mine = Object.hasOwn(b.bought, x.id), on = mine && inUse(x), can = !mine && x.price <= b.left, art = x.cat !== undefined ? Art.cat(x.cat, 'idle').replace('viewBox="0 0 120 140"', `viewBox="${Art.box(x.cat)}"`) : iconOf(x);
-    const low = mine ? `<small>${T(x.rx ? on ? 'one of your five' : 'touch to use' : on ? x.cat !== undefined ? 'your companion' : ['worn now', 'worn now', 'worn now', 'under your companion', 'on your boards', 'on this phone'][x.slot] : x.slot < 3 ? 'touch to wear' : 'touch to use')}</small>` : can ? '' : `<i style="--p:${(b.left / x.price).toFixed(3)}"></i><small>${T('{0} to go', much(x.price - b.left))}</small>`;
-    return `<button data-item="${x.id}" class="${mine ? 'mine' : can ? 'can' : 'short'} ${x === big ? 'big' : ''}" ${mine ? `aria-pressed="${on}"` : can ? '' : 'disabled'}><span class="ware">${art}</span><span class="price">${mine ? `✓ ${T('Yours')}` : Art.button() + much(x.price)}</span>${x === big ? `<small class="kick">${T('The big one')}</small>` : ''}<b>${T(x.name)}</b><span class="low">${low}</span></button>`;
-  };
-  const rack = (title, list, cls = '') => `<h2>${T(title)}</h2><div class="wares ${cls}">${list.map(card).join('')}</div>`, slot = n => Shop.items.filter(x => x.slot === n);
-  const html = `<div class="shop"><h1>${T('The shop')}</h1><div class="purse" role="img" aria-label="${plural(b.left, 'button').replace(/^\S+/, much(b.left))}">${Art.button()}<span>${much(b.left)}</span></div>
-    <div class="awning" aria-hidden="true"></div>${card(big)}<div class="stock">${b.away ? `<p class="soft away">${T('The home server does not answer: this is what you had last time.')}</p>` : ''}${rack('Companions', Shop.items.filter(x => x.cat !== undefined && x !== big), 'three pets')}${rack('Accessories', Shop.items.filter(x => x.slot < 3), 'three')}${rack('Reactions', Shop.items.filter(x => x.rx), 'three')}${rack('Spools', slot(3), 'four')}${rack('Thread', slot(4), 'long')}${rack('Boards', slot(5), 'boards')}
-    <div class="earns panel">${Art.button()}<p><b>${T('Every word earns buttons.')}</b> ${T('The longer it is, the more it earns.')}</p><table><tr><th scope="row">${T('Letters')}</th>${Shop.table.map(([n], i) => `<td>${n}${i === Shop.table.length - 1 ? '+' : ''}</td>`).join('')}</tr><tr><th scope="row">${T('Buttons')}</th>${Shop.table.map(x => `<td>${x[1]}</td>`).join('')}</tr></table></div></div></div>`;
-  if (keep === true && shop.html === html && $('.shop', app)) return;
-  shop.html = html; app.innerHTML = html; if (had && $('#ask').hidden && $('#prize').hidden) toItem(had);
+  const m = shopOf(b), as = JSON.stringify([m, b.away, lang]), at = $('.hall.shop .scroller'); if (keep === true && at && shop.as === as) return; shop.as = as;
+  const top = keep === true && at ? at.scrollTop : 0, high = keep === true && at ? at.firstElementChild.style.height : '';
+  const ware = w => `<button data-item="${w.id}" class="${w.state}" ${w.state === 'mine' ? `aria-pressed="${w.on}"` : w.state === 'can' ? '' : 'disabled'}>${w.name}, ${w.price}${w.low ? `, ${w.low}` : ''}</button>`, line = ([name, cells]) => `<p>${name}: ${cells.join(', ')}</p>`;
+  hallPage(() => { app.innerHTML = `<div class="hall porch shop"><h1>${m.title}</h1><p class="purse" role="img" aria-label="${plural(b.left, 'button').replace(/^\S+/, m.left)}">${m.left}</p><div class="scroller"><div style="height:${high}">${m.away ? `<p class="away">${m.away}</p>` : ''}${ware(m.big)}${m.racks.map(r => `<h2>${r.title}</h2>${r.wares.map(ware).join('')}`).join('')}<p>${m.earns.lines.join(' ')}</p>${line(m.earns.letters)}${line(m.earns.buttons)}</div></div></div>`; $('.hall.shop .scroller').scrollTop = top; if (had && $('#ask').hidden && $('#prize').hidden) toItem(had); }, () => shopOf(Store.balance()));
+}
+// What the shop has to show (stall.js draws it).
+function shopOf(b) {
+  const big = Shop.items.reduce((a, x) => x.price > a.price ? x : a), rack = (title, kind, test) => ({ title: T(title), kind, wares: Shop.items.filter(x => x !== big && test(x)).map(ware) });
+  const ware = x => { const mine = Object.hasOwn(b.bought, x.id), on = mine && inUse(x), can = !mine && x.price <= b.left; return { id: x.id, name: T(x.name), x, state: mine ? 'mine' : can ? 'can' : 'short', on, price: mine ? `✓ ${T('Yours')}` : much(x.price), p: +(b.left / x.price).toFixed(3),
+    low: mine ? T(x.rx ? on ? 'one of your five' : 'touch to use' : on ? x.cat !== undefined ? 'your companion' : ['worn now', 'worn now', 'worn now', 'under your companion', 'on your boards', 'on this phone'][x.slot] : x.slot < 3 ? 'touch to wear' : 'touch to use') : can ? '' : T('{0} to go', much(x.price - b.left)) }; };
+  return { kind: 'shop', cat: me.cat, look: me.look, title: T('The shop'), left: much(b.left), away: b.away ? T('The home server does not answer: this is what you had last time.') : '', big: ware(big), kick: T('The big one'),
+    racks: [rack('Companions', 'pets', x => x.cat !== undefined), rack('Accessories', 'small', x => x.slot < 3), rack('Reactions', 'small', x => x.rx), rack('Spools', 'spools', x => x.slot === 3), rack('Thread', 'long', x => x.slot === 4), rack('Boards', 'boards', x => x.slot === 5)],
+    earns: { lines: [T('Every word earns buttons.'), T('The longer it is, the more it earns.')], letters: [T('Letters'), Shop.table.map(([n], i) => n + (i === Shop.table.length - 1 ? '+' : ''))], buttons: [T('Buttons'), Shop.table.map(x => String(x[1]))] } };
 }
 function pickItem(id) {
   const x = Shop.item(id); if (owned(id)) { use(x); shop(true); return toItem(id); }

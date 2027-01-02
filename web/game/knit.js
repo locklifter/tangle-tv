@@ -411,15 +411,15 @@ const Knit = (() => {
     // A list longer than the screen. The page scrolls it, with its own feel; the drawing follows. Rows out of sight are not drawn.
     // row(a, b, make): with make, what the row holds is made only when it comes near, or little by little while nothing scrolls. So a long page opens as fast as
     // a short one. make gets the row; nothing of it may be needed before (`all()` makes the whole list at once).
-    function scroller(at, x, y, w, h, long) {
-      const el = lay(document.createElement('div'), x, y, w, h), inner = document.createElement('div'), box = group(at.box, x, y), rows = [], mine = turn; el.className = 'scroller'; inner.style.cssText = `position:relative;height:${long}px`; el.append(inner); at.ui.append(el); let moved = -1e9, going = false;
+    function scroller(at, x, y, w, h, long, { el: given } = {}) { // el: a box of the page that scrolls, with one box in it that is given its height; its buttons lie over the drawing
+      const el = lay(given || document.createElement('div'), x, y, w, h), inner = given?.firstElementChild || document.createElement('div'), box = group(at.box, x, y), rows = [], mine = turn; el.className = 'scroller'; inner.style.cssText = `position:relative;height:${long}px`; if (!given) { el.append(inner); at.ui.append(el); } let moved = -1e9, going = false;
       const make = l => { if (l.make) { const f = l.make; l.make = null; f({ box: l.o, ui: inner }); } }, near = (l, far) => l.b > el.scrollTop - far && l.a < el.scrollTop + h + far, see = () => { const s = el.scrollTop; box.y = snap(y - s); for (const l of rows) { l.o.visible = l.b > s - y - 40 && l.a < s + H - y + 40; } draw(); };
       // A few thousandths of a second in each image: what is in sight first, then what comes near and, once nothing scrolls, all the rest. Thrown fast over rows that
       // are not made yet, the list shows them an image or two later rather than stopping under the finger.
       const wait = () => { if (going || warming || !rows.some(l => l.make)) return; going = true; requestAnimationFrame(function step() {
         if (over || turn !== mine) return; if (!resting) { const from = performance.now(), mid = el.scrollTop + h / 2, still = from - moved > 160, left = rows.filter(l => l.make && (still || near(l, h / 2))).sort((p, q) => Math.abs(p.a - mid) - Math.abs(q.a - mid)); while (left.length && performance.now() - from < 5) make(left.shift()); draw(); if (still && !left.length) { going = false; return; } } requestAnimationFrame(step); }); };
-      on(el, 'scroll', () => { moved = performance.now(); see(); }, { passive: true });
-      return { box, ui: inner, el, all() { rows.forEach(make); }, get left() { return rows.filter(l => l.make).length; }, row(a, b, f) { const o = group(box), l = { o, a, b, make: f }; rows.push(l); o.visible = b > 0 && a < h + 40; if (f) { if (warming || near(l, 60)) make(l); else wait(); } return { box: o, ui: inner }; } };
+      const roll = () => { if (box.destroyed) return; moved = performance.now(); see(); }; on(el, 'scroll', roll, { passive: true }); if (given) off.push(() => el.removeEventListener('scroll', roll)); // a box of the page outlives this drawing of it
+      return { box, ui: inner, el, see, all() { rows.forEach(make); }, get left() { return rows.filter(l => l.make).length; }, row(a, b, f) { const o = group(box), l = { o, a, b, make: f }; rows.push(l); o.visible = b > 0 && a < h + 40; if (f) { if (warming || near(l, 60)) make(l); else wait(); } return { box: o, ui: inner }; } };
     }
 
     // Behind the window of the room: a cloud drifts, snow or leaves fall, butterflies fly. The same ways as on the page (pages.css).
@@ -519,6 +519,6 @@ const Knit = (() => {
   // The room, as it stands behind every screen.
   const room = (g, W, H) => { const p = im(room.file(W, H)), z = Math.max(W / p.naturalWidth, H / p.naturalHeight), w = p.naturalWidth * z, h = p.naturalHeight * z; g.drawImage(p, (W - w) / 2, H - h, w, h); if (!day()) { g.fillStyle = '#170d3366'; g.fillRect(0, 0, W, H); } };
   room.file = (W, H) => `room-${day() ? 'day' : 'night'}-${H > W ? 'tall' : 'wide'}`;
-  return { get age() { return age; }, spent, chosen, next, open, load, need, have: names => names.every(n => pictures.get(n)?.im.naturalWidth), sheetsIn, paint: { ...paint, figure, cloth, card, plate, title, room, scenery, sceneryFiles, outside, hung, behind }, css, day, hex };
+  return { get age() { return age; }, spent, chosen, next, open, load, need, have: names => names.every(n => pictures.get(n)?.im.naturalWidth), sheetsIn, paint: { ...paint, figure, cloth, thread, card, plate, title, room, scenery, sceneryFiles, outside, hung, behind }, css, day, hex };
 })();
 window.Knit = Knit;

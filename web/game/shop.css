@@ -1,21 +1,4 @@
-/* The shop, wool buttons, parties open in the house, and the reactions. */
-/* The shop: wool buttons earned with words buy companions, accessories, spools and threads */
-.shop{display:flex;flex-direction:column;max-width:940px;margin:0 auto;width:100%;align-self:start;margin-block:0 auto}
-.shop h1{white-space:nowrap}
-.purse{position:sticky;top:max(6px,env(safe-area-inset-top));z-index:4;align-self:flex-end;margin:-50px 0 12px;display:flex;align-items:center;gap:8px;background:url(felt.webp) 0 0/256px var(--cream);background-blend-mode:multiply;color:var(--ink);border-radius:30px;padding:4px 18px 4px 5px;box-shadow:inset 0 0 0 2.5px var(--rim),0 5px 0 var(--lip),0 10px 16px #3a2a5530;font:400 26px/1 var(--round);white-space:nowrap}.purse .woolbutton{width:40px;height:40px}
-.shop>.panel{padding:18px 16px 20px}.shop h2{font-size:22px}.shop h2:first-of-type{margin-top:0}.shop .away{margin:0 2px 12px;font-size:15px}
-.wares{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px}.wares.three{grid-template-columns:repeat(3,minmax(0,1fr))}
-.wares button{display:grid;grid-template:auto auto 1fr/minmax(0,1fr) auto;align-items:center;gap:4px 5px;padding:8px 9px 9px;border-radius:20px;background:var(--tint);box-shadow:0 4px 0 var(--tintlip);color:var(--ink);text-align:left;line-height:1.1;cursor:pointer}.wares button>:is(:first-child,.low){grid-column:1/-1}.wares :disabled{cursor:default}
-.wares button>:first-child{justify-self:center;width:100%;height:92px}.wares button>.spoolicon{width:auto}.wares button>.threadicon{height:auto;margin:6px 0 4px}.wares .ground{opacity:.16}.wares .low{align-self:start;display:grid;justify-items:center;gap:3px;text-align:center}
-.wares b{font:400 16.5px/1.08 var(--round)}.wares small{font-size:13px}.wares .low i{display:block;width:100%;height:8px;border-radius:9px;background:linear-gradient(var(--hot),var(--hot)) 0/calc(var(--p)*100%) 100% no-repeat,#fffaf0;box-shadow:inset 0 0 0 1px #0002}
-.price{display:inline-flex;align-items:center;gap:4px;font:400 17px/1 var(--round);white-space:nowrap;border-radius:15px;padding:3px 10px 3px 4px;color:var(--paperink)}.price .woolbutton{width:20px;height:20px}.can .price{background:#ffd46a;box-shadow:0 3px 0 #dfa53a}.short .price{background:#fffaf0}.wares .mine .price{background:#226e76;color:#fffaf0;padding:5px 11px}
-.wares.long button{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}
-.wares.three button{grid-template:auto 1fr auto auto/minmax(0,1fr);justify-items:center;text-align:center;padding-inline:6px}.wares.three button>:first-child{height:50px}.wares.three b{font-size:15px;text-wrap:balance}.wares.three .low{width:100%}.wares.three small{font-size:12px}
-.wares [aria-pressed=true]{--ink:var(--paperink);background:#ffe9a8;box-shadow:0 0 0 3px var(--out),0 5px 0 3px var(--out)}
-.earns{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:8px 12px;margin-top:22px;padding:12px 14px;border-radius:20px;background:var(--tint);box-shadow:0 4px 0 var(--tintlip)}.earns .woolbutton{width:40px;height:40px}.earns p{line-height:1.25}.earns b{display:block;font:400 18px/1.2 var(--round)}.earns table{grid-column:1/-1;width:100%;border-collapse:collapse;text-align:center;font:400 17px/1.2 var(--round);table-layout:fixed}.earns th{font:800 13px/1.2 Nunito,sans-serif;text-align:left;width:62px}.earns td{padding:4px 0}.earns table :is(th,td){border:0}.earns table tr+tr>*{border-top:2px dashed var(--tintlip)}
-@media(min-width:700px){.wares{grid-template-columns:repeat(4,minmax(0,1fr))}.wares.three{grid-template-columns:repeat(6,minmax(0,1fr))}.earns{grid-template-columns:auto 1fr minmax(0,440px)}.earns table{grid-column:auto}}
-@media(max-width:480px){.wares b{font-size:15px}.price{font-size:15.5px;padding-right:8px;gap:3px}}
-@media(max-width:380px){.shop>.panel{padding-inline:12px}.wares{gap:11px 8px}.wares button{padding-inline:7px;column-gap:3px}.wares.three b{font-size:14px}}
+/* What the shop offers, parties open in the house, and the reactions. */
 #tabs .dot{position:relative}#tabs .dot::after{content:'';position:absolute;top:4px;left:calc(50% + 11px);width:12px;height:12px;border-radius:50%;background:#e2593f;box-shadow:0 0 0 2.5px var(--cream)}
 @media(max-width:640px){#tabs{gap:2px;padding-inline:5px}#tabs button{font-size:12px;padding-inline:0;letter-spacing:-.01em}}
 /* What is offered, and the buttons a round earned */
@@ -45,7 +28,6 @@ body.prizing #earned{display:none}
 /* Two teams at the end stand on two wide spools, as in the count. */
 @media(max-width:350px){.say:empty,.say::before{font-size:13px!important;text-align:center}}
 @media(max-width:380px){.duels li>span>b:nth-child(2){grid-row:2;grid-column:1/-1;text-align:center}.duels li>span>b:not(:nth-child(2)){font-size:.88em;overflow-wrap:anywhere;hyphens:none}.duels li>span>b:nth-child(1){grid-area:1/1/2/3}.duels li>span>b:nth-child(3){grid-area:3/1/4/-1;text-align:right}.duels li>span>i{grid-row:4;grid-column:1/-1}.duels li>span>b:nth-child(1){grid-column:1/-1}.panel.table table{font-size:12.5px}.panel.table th{font-size:11.5px;letter-spacing:-.02em}.panel.table :is(th,td){padding-inline:0 4px}#tabs button{font-size:11px}}
-@media(max-width:430px){.wares:not(.three):not(.long) button{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}}
 .knot .crownicon{height:1.1em;width:auto;vertical-align:-.12em}.knot:disabled .crownicon{filter:grayscale(1);opacity:.75}
 /* The rewards of the shop.
    Spools: .sp1 striped and .sp2 dotted lie over the thread in the player's colour (--c); .sp3 rainbow and .sp4 gold have a colour of their own. */
@@ -91,15 +73,13 @@ body.prizing #earned{display:none}
 /* Choosing five reactions, in the wardrobe */
 .myfive{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:12px}.myfive button,.allrx button{border:0;border-radius:18px;background:var(--tint);color:var(--ink);padding:7px 4px 8px;box-shadow:0 4px 0 var(--tintlip);display:grid;justify-items:center;align-content:center;min-width:0;cursor:pointer}.myfive button[aria-pressed=true]{--ink:var(--paperink);background:#ffe9a8;box-shadow:0 0 0 3px var(--out),0 5px 0 3px var(--out)}
 .allrx{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 8px}.allrx b{font:400 14.5px/1.1 var(--round);margin-top:3px;text-align:center}.allrx .rxslot{font:800 12px/1.2 Nunito,sans-serif;color:var(--soft)}#closet :is(.myfive,.allrx) .cat{height:auto}.allrx .headonly{width:70%}.myfive .headonly{width:92%}#closet .rxhint{margin:0 0 8px;text-align:left}
-.wares .rxicon{height:auto!important;aspect-ratio:1.25}#prize .shown .rxd{width:min(48vw,26vh);margin:auto}
+#prize .shown .rxd{width:min(48vw,26vh);margin:auto}
 :is(.offer .try,#prize .shown) .e-rocket{margin-top:0;padding-bottom:52%;width:78%;margin-inline:auto}
 /* The skins of the board: two by two on their shelves. On the dark one and on the cookies the golden letter has its own gold, to stand out. */
 .gridicon{display:block;width:100%;height:auto;aspect-ratio:1}.sk-night .tile .ring{fill:#b06c10f0}.sk-biscuit .tile .ring{fill:#fff27ad9;stroke:#ff9d00}
-.wares.wares.boards{grid-template-columns:repeat(2,minmax(0,1fr))}.wares.wares.wares.wares.boards .ware{height:146px}.wares.wares.wares.boards button::before{top:145px}
-.wares.boards .ware .gridicon{width:auto;height:140px;max-width:100%;filter:drop-shadow(0 5px 4px #3a2a5533)}
 .racks .wearables.boards{grid-template-columns:repeat(2,minmax(0,1fr))}.racks .boards .onshelf{height:146px}.racks .boards .onshelf .gridicon{width:122px;margin-bottom:2px}
 .racktabs .gridicon{width:36px;height:36px}
 /* Six tabs on a phone: smaller words, and only the pictures where the words have no room. */
 @media(max-width:480px){.racktabs:has(>:nth-child(6)){gap:5px}.racktabs:has(>:nth-child(6)) button{font-size:10.5px;padding-inline:0}.racktabs:has(>:nth-child(6)) button>:first-child{max-width:100%}}
 @media(max-width:350px){.racktabs button{font-size:10.5px}.racktabs:has(>:nth-child(6)) button{padding-bottom:7px}.racktabs:has(>:nth-child(6)) span:not([class]){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
-@media(min-width:700px){.wares.wares.boards{grid-template-columns:repeat(6,minmax(0,1fr))}.wares.wares.wares.wares.boards .ware{height:116px}.wares.wares.wares.boards button::before{top:115px}.wares.boards .ware .gridicon{height:112px}.racks .wearables.boards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:700px){.racks .wearables.boards{grid-template-columns:repeat(3,minmax(0,1fr))}}

@@ -151,6 +151,6 @@ const Porch = (() => {
     return { cat, demo, hits, page, feel(mood, ms, hop = true) { cat.feel(mood, ms); if (hop) mood === 'angry' || mood === 'shock' ? cat.jolt() : mood === 'sad' ? cat.sink() : cat.hop(at.cat.w * .13); } };
   }
   Hall.add(['door', 'join', 'seek', 'seat'], { files, layout, build });
-  return { layout, kit, tall, two, trayAt, trayHigh, rxFiles, COIN };
+  return { layout, kit, tall, two, trayAt, trayHigh, reaction, rxFiles, COIN };
 })();
 window.Porch = Porch;
