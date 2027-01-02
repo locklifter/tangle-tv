@@ -30,7 +30,6 @@ EN/FR in the header switches the screens and the words. In a party the TV's choi
 - `join.js`: the files below are sent as one `app.js` and one `style.css`, so that a phone asks for fewer files
 - `state.js`: what every screen shares: small helpers, the word lists, the language, and who plays
 - `room.js`: the place behind the game, its light and curtain, the settings of the sound, and the companions' moods
-- `board.js`: draws a board and the yarn on its letters
 - `home.js`: the front page, and the pages before a round played alone
 - `round.js`: a round on this device: touching letters, words, the clock, and the powers of a wool fight
 - `results.js`: after a round played alone: the count, the results, and what a word means
@@ -60,7 +59,7 @@ EN/FR in the header switches the screens and the words. In a party the TV's choi
 - `tv.css`: the household, the statistics and the trophies on the TV
 - `daily.css`: the daily puzzle, and the end of a journey board
 - `spools.css`: the spools of the count and of the podium
-- `climb.css`: the final climb, the meaning of a word, small messages, the settings on the TV, special rounds
+- `climb.css`: the final climb, small messages, the settings on the TV, special rounds
 - `words.txt`: accepted words (from the MIT-licensed `word-list` package)
 - `common.txt`: everyday words, for "left behind" lists (frequencies from FrequencyWords by Hermit Dave, CC BY-SA 4.0)
 - `lang.js`: the French text for every screen

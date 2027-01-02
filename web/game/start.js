@@ -6,10 +6,28 @@ const busyNow = () => !!round && !round.over || ['late', 'over'].includes(view) 
 let onYes = null;
 function ask(yes) {
   onYes = yes; const [title, text] = party?.h ? [T('End the party?'), T('It ends for everyone.')] : party ? [T('Leave the party?'), T('The others carry on without you.')] : round?.day ? [T('Leave today’s puzzle?'), T('It is one try a day: this will count as your result.')] : [T('Leave this round?'), round?.words?.length > 1 ? T('Your {0} will be lost.', plural(round.words.length, 'word')) : T('Its words will be lost.')];
-  $('#ask').innerHTML = `<div class="panel stack center leaving">${Net.tv ? '' : `<div class="bigask">${Art.cat(party && !party.h ? myCat() : me.cat, 'sad', 0, me.look)}</div>`}<h2 id="asked">${title}</h2><p>${text}</p><div class="row"><button class="btn hot" data-act="stay">${T('Keep playing')}</button><button class="btn line" data-act="quityes">${T('Leave')}</button></div></div>`;
-  $('#ask').hidden = false; $('#ask [data-act=stay]').focus();
+  const stay = T('Keep playing'), go = T('Leave');
+  $('#ask').innerHTML = `<div class="winpage panel stack center leaving"><h2 id="asked">${title}</h2><p>${text}</p><div class="row"><button class="btn hot" data-act="stay" data-at="yes">${stay}</button><button class="btn line" data-act="quityes" data-at="no">${go}</button></div></div>`;
+  $('#ask').hidden = false; showPane($('#ask'), { kind: 'leave', sad: !Net.tv, cat: party && !party.h ? myCat() : me.cat, look: me.look, title, text, stay, go }); $('#ask [data-act=stay]').focus();
 }
-const closeAsk = () => { const id = $('#ask .offer')?.dataset.id; $('#ask').hidden = true; $('#ask').innerHTML = ''; onYes = null; if (id) { behind(false); toItem(id); } };
+const closeAsk = () => { const id = $('#ask .offer')?.dataset.id; $('#ask').hidden = true; shutPane($('#ask')); $('#ask').innerHTML = ''; onYes = null; if (id) { behind(false); toItem(id); } };
+// The windows are drawn by windows.js on a small stage of their own, which goes a little after the last one is closed. Their real buttons are here at once, plain until the drawing is.
+const pane = { d: null, turn: 0, rest: 0, keep: 20000 };
+const topPane = () => [$('#ask'), $('#prize'), $('#meaning')].find(b => b.m && !b.hidden); // one stage: it draws the window that is over the others
+function showPane(box, m) { clearTimeout(pane.rest); box.m = m; box.classList.remove('painted', 'bare'); box.classList.add('getting'); drawPane(); }
+async function drawPane(tries = 0) {
+  const box = topPane(); if (!box) return; const m = box.m, mine = ++pane.turn, still = () => mine === pane.turn && topPane() === box && box.m === m;
+  try {
+    await part('knit.js'); if (m.thing) await part('troupe.js').then(() => part('hall.js')).then(() => part('porch.js')).then(() => part('stall.js')); await part('windows.js');
+    const d = await Windows.open(box, m, { had: pane.d, still, lost: () => { pane.d?.end(); pane.d = null; drawPane(); } }); if (!d) return;
+    pane.d = d; d.page(box); box.classList.remove('getting', 'bare'); box.classList.add('painted');
+  } catch (e) { console.warn('windows', e); if (!still()) return; if (tries < 3) return setTimeout(() => still() && drawPane(tries + 1), 400); pane.d?.holder.remove(); box.classList.remove('getting', 'painted'); box.classList.add('bare'); } // the buttons of the page, as they are
+}
+function shutPane(box) { // once the box is hidden
+  if (!box.m) return; box.m = null; pane.turn++; box.classList.remove('getting', 'painted', 'bare'); if (topPane()) return drawPane();
+  pane.d?.holder.remove(); clearTimeout(pane.rest); pane.rest = setTimeout(() => { pane.d?.end(); pane.d = null; }, pane.keep);
+}
+addEventListener('resize', () => { clearTimeout(pane.sized); pane.sized = setTimeout(() => drawPane(), 120); });
 let tabsKey = '';
 const stall = Art.icon('shop');
 $('#sound').innerHTML = Art.icon('gear'); $('.brand').innerHTML = Art.icon('back');
@@ -69,7 +87,7 @@ const acts = {
   whose: b => { closeMeaning(); whoseWords = b.dataset.v; boardPage(rereading.of, true, rereading.mark); },
   brag: () => openBrag(), metoo: b => { $('#dare').hidden = true; showOff(b.dataset.kind, true); }, mywords: () => partyWords(), 'from-words': () => { if (!party) return; party.seen = ''; phoneView(); }, bragdone: () => { $('#brag').hidden = true; }, 'co-stop': () => { if (party?.h?.coop) { party.h.lives = 0; if (party.h.passed) party.h.level++; hostNext(); } },
   journey: () => journey(), 'quest-go': b => questGo(b.dataset.id), 'use-place': b => { setPlace(b.dataset.id === place ? '' : b.dataset.id); journey(world); },
-  meaningdone: () => closeMeaning(), wordbefore: () => nextWord(-1), wordafter: () => nextWord(1),
+  meaningdone: () => closeMeaning(), meaningmore: b => moreMeaning(b), wordbefore: () => nextWord(-1), wordafter: () => nextWord(1),
   closet: () => openCloset(), closetdone: () => closeCloset(), prizeon: () => nextPrize(true), prizenext: () => nextPrize(), 'shop-buy': b => { buyIt(b); },
   install: () => Install.go(), find: () => findMe(),
   'app-update': () => Remote.update(), direct: () => Remote.direct(),
@@ -139,9 +157,6 @@ addEventListener('click', e => {
   if (b.dataset.word) {
     openMeaning(b); app.querySelectorAll('[data-word]').forEach(x => x.setAttribute('aria-pressed', x === b));
     if (hall?.m.kind === 'words') { const { letters, size } = hall.m.board; return hall.own.trace(Core.pathFor(letters, size, b.dataset.word) || [], b); }
-    const box = $('[data-reveal]'); if (!$('.board', box)) return; const { letters, size } = JSON.parse(box.dataset.reveal);
-    trace($('.board', box), Core.pathFor(letters, size, b.dataset.word) || [], size);
-    if (box.getBoundingClientRect().bottom < innerHeight * .3) box.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }
 });
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#ask').hidden) return closeAsk(); if (e.key === 'Escape' && !$('#meaning').hidden) closeMeaning(); });

@@ -109,13 +109,14 @@ let prizes = [];
 const wearing = x => [0, 1, 2, 3, 4, 5].map(i => i === x.slot ? x.n : me.look?.[i] || 0);
 function showPrizes(list) { prizes = list; $('#closet').hidden || closeCloset(); prizeNow(); }
 function prizeNow() {
-  const x = prizes[0], tier = x?.price ? x.price < 6000 ? 1 : 2 : x?.tier, box = $('#prize'); if (!x) { box.hidden = true; box.innerHTML = ''; document.body.classList.remove('prizing'); return; }
-  box.innerHTML = `<div class="rays" aria-hidden="true"></div><p class="kick">${T(x.price ? 'Bought!' : 'A surprise!')}</p><div class="hidden-thing"><div class="shown">${tryOn(x)}</div>${x.price ? `<span class="lock">${Art.button()}</span>` : Art.lock(x.tier)}</div>
-    <div class="told"><h2>${T(x.name)}</h2>${x.tier ? `<em class="tag${x.tier}">${T(['', 'Rare', 'Legendary'][x.tier])}</em>` : ''}<p>✓ ${T(x.price ? 'From the shop' : x.how)}</p><div class="row"><button class="btn" data-act="prizeon">${T(!x.price ? 'Wear it' : x.slot < 3 ? 'Wear it now' : 'Use it now')}</button><button class="btn line" data-act="prizenext">${T(prizes.length > 1 ? 'Next one' : 'Later')}</button></div></div>`;
-  box.className = 'tier' + tier; box.hidden = false; document.body.classList.add('prizing'); Sound.play(x.price ? 'buy' : 'unlock'); navigator.vibrate?.([30, 250, 30, 250, 30]); clearTimeout(box.timer);
+  const x = prizes[0], tier = x?.price ? x.price < 6000 ? 1 : 2 : x?.tier, box = $('#prize'); if (!x) { box.hidden = true; shutPane(box); box.innerHTML = ''; document.body.classList.remove('prizing'); return; }
+  const m = { kind: 'prize', ...pictureOf(x), tier, bought: !!x.price, kick: T(x.price ? 'Bought!' : 'A surprise!'), name: T(x.name), tag: x.tier ? T(['', 'Rare', 'Legendary'][x.tier]) : '', how: T(x.price ? 'From the shop' : x.how), yes: T(!x.price ? 'Wear it' : x.slot < 3 ? 'Wear it now' : 'Use it now'), no: T(prizes.length > 1 ? 'Next one' : 'Later'), open: false, since: performance.now() };
+  box.innerHTML = `<div class="winpage"><p class="kick">${m.kick}</p><i class="hidden-thing" data-at="thing" aria-hidden="true"></i><div class="told"><h2>${m.name}</h2>${m.tag ? `<em class="tag${x.tier}">${m.tag}</em>` : ''}<p>✓ ${m.how}</p><div class="row"><button class="btn" data-act="prizeon" data-at="yes">${m.yes}</button><button class="btn line" data-act="prizenext" data-at="no">${m.no}</button></div></div></div>`;
+  box.className = 'tier' + tier; box.hidden = false; document.body.classList.add('prizing'); showPane(box, m); Sound.play(x.price ? 'buy' : 'unlock'); navigator.vibrate?.([30, 250, 30, 250, 30]); clearTimeout(box.timer);
   box.timer = setTimeout(() => {
-    if (box.hidden || prizes[0] !== x) return; box.classList.add('open'); const [a, b] = Fx.mid($('.hidden-thing', box)); navigator.vibrate?.(80);
-    Fx.burst(a, b, 30, ['#ffdf5e', '#fff6c4', '#ff8fc0', '#7ff0e2'], ['star', 'pom'], 1.2); if (tier) { Fx.cannon(-1, 20 * tier); Fx.cannon(1, 20 * tier); } setTimeout(() => { if (prizes[0] === x) { Sound.play('love', me.cat); $('[data-act=prizeon]', box)?.focus({ preventScroll: true }); } }, 700);
+    if (box.hidden || prizes[0] !== x) return; box.classList.add('open'); m.open = true; const drawn = box.classList.contains('painted') && pane.d; if (drawn) drawn.reveal(); navigator.vibrate?.(80);
+    const ink = drawn ? drawn.S : Fx, [a, b] = drawn ? [drawn.at.thing.x, drawn.at.thing.y] : [innerWidth / 2, innerHeight * .42]; // the fireworks go on the window's own stage, over its dark
+    ink.burst(a, b, 30, ['#ffdf5e', '#fff6c4', '#ff8fc0', '#7ff0e2'], ['star', 'pom'], 1.2); if (tier) { ink.cannon(-1, 20 * tier); ink.cannon(1, 20 * tier); } setTimeout(() => { if (prizes[0] === x) { Sound.play('love', me.cat); $('[data-act=prizeon]', box)?.focus({ preventScroll: true }); } }, 700);
   }, Fx.still.matches ? 0 : 1350);
 }
 function nextPrize(wear) { const x = prizes.shift(); if (wear && x) { if (x.price) use(x, true); else { setLook(wearing(x)); Store.sync?.(); } if (view === 'home' && !prizes.length) home(); } prizeNow(); if (x?.price && view === 'shop') { shop(true); toItem(x.id); } }
@@ -127,8 +128,8 @@ const owned = id => Object.hasOwn(Store.balance().bought, id), much = amount;
 const myRx = () => Emote.five(me.rx, id => Shop.items.some(x => x.rx === id && owned(x.id)));
 const inUse = x => x.rx ? myRx().includes(x.rx) : x.cat === undefined ? me.look?.[x.slot] === x.n : me.cat === x.cat;
 const coins = n => n ? `<div class="coins">${Art.button()}<b>+${plural(n, 'button')}</b></div>` : '';
-// What it looks like on this player's own companion.
-const tryOn = x => x.rx ? Emote.pose(x.rx, me.cat, me.look) : x.cat !== undefined ? Art.cat(x.cat, 'love', 0, me.look) : x.slot === 3 ? `<div class="onspool">${Art.cat(me.cat, 'love', 0, me.look)}${Art.spoolIcon(x.n, Art.at(me.cat).scarf)}</div>` : x.slot === 4 ? Art.threadIcon(x.n) : x.slot === 5 ? Art.gridIcon(x.n) : Art.cat(me.cat, 'love', 0, wearing(x));
+// What a window shows of a thing, on this player's own companion (windows.js draws it).
+const pictureOf = x => ({ thing: { id: x.id, rx: x.rx, cat: x.cat, slot: x.slot, n: x.n }, cat: me.cat, look: me.look, worn: x.slot < 3 ? wearing(x) : me.look });
 function use(x, on = !inUse(x)) {
   if (x.rx) { if (on && !inUse(x)) { me.rx = [...myRx().slice(1), x.rx]; Local.set('me', me); } return Emote.fly(x.rx, innerWidth / 2, innerHeight * .62, me.cat, me.look, true), Sound.play(Emote.all[x.rx].sound || x.rx, me.cat); }
   if (x.cat === undefined) setLook(wearing(on ? x : { ...x, n: 0 }));
@@ -161,15 +162,17 @@ function shopOf(b) {
 }
 function pickItem(id) {
   const x = Shop.item(id); if (owned(id)) { use(x); shop(true); return toItem(id); }
-  $('#ask').innerHTML = `<div class="panel stack center offer" data-id="${id}"><div class="try t${x.rx ? 'rx' : x.slot ?? 'c'}">${tryOn(x)}</div><h2 id="asked">${T(x.name)}</h2><p class="deal">${T('Buy it for {0}?', `<b>${Art.button()}${much(x.price)}</b>`)}</p><p class="oops" role="status" hidden></p><div class="row"><button class="btn hot" data-act="shop-buy" data-id="${id}">${T('Buy')}</button><button class="btn line" data-act="stay">${T('Not now')}</button></div></div>`;
-  $('#ask').hidden = false; behind(true); $('#ask [data-act=shop-buy]').focus();
+  const [before, after = ''] = T('Buy it for {0}?', '\u0001').split('\u0001'), m = { kind: 'offer', ...pictureOf(x), name: T(x.name), before: before.trim(), price: much(x.price), after: after.trim(), oops: '', buy: T('Buy'), no: T('Not now') };
+  $('#ask').innerHTML = `<div class="winpage panel stack center offer" data-id="${id}"><h2 id="asked">${m.name}</h2><p class="deal">${T('Buy it for {0}?', `<b>${Art.button()}${m.price}</b>`)}</p><p class="oops" role="status" hidden></p><div class="row"><button class="btn hot" data-act="shop-buy" data-id="${id}" data-at="yes">${m.buy}</button><button class="btn line" data-act="stay" data-at="no">${m.no}</button></div></div>`;
+  $('#ask').hidden = false; behind(true); showPane($('#ask'), m); $('#ask [data-act=shop-buy]').focus();
 }
 async function buyIt(b) {
-  const id = b.dataset.id, x = Shop.item(id); b.disabled = true;
+  const id = b.dataset.id, x = Shop.item(id); b.disabled = true; pane.d?.busy(true);
   const why = await Store.buy(id), box = $(`.offer[data-id="${id}"]`);
   if (!why) { closeAsk(); if (view === 'shop') { shop(true); showPrizes([x]); } return; }
   if (!box || $('#ask').hidden) return;
-  $('.oops', box).textContent = T(why === 'away' ? 'The shop needs the home server. Try again on the home Wi-Fi.' : why === 'poor' ? 'You don’t have enough buttons yet.' : 'The shop has changed. Close the game and open it again.'); $('.oops', box).hidden = false; b.disabled = false; b.textContent = T('Try again'); b.focus();
+  const oops = T(why === 'away' ? 'The shop needs the home server. Try again on the home Wi-Fi.' : why === 'poor' ? 'You don’t have enough buttons yet.' : 'The shop has changed. Close the game and open it again.'), again = T('Try again');
+  $('.oops', box).textContent = oops; $('.oops', box).hidden = false; b.disabled = false; b.textContent = again; Object.assign($('#ask').m || {}, { oops, buy: again }); drawPane(); b.focus();
 }
 // While something is offered, the page behind it can't be reached with the keyboard.
 const behind = on => [app, $('#tabs'), $('header')].forEach(e => { e.inert = on; });

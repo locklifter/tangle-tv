@@ -9,13 +9,15 @@ const Remote = (() => {
   // During a party the header's page links are left out, because they would end it.
   const mixer = document.getElementById('mixer');
   const drawn = () => document.querySelector('.drawnpage'); // a screen drawn by knit.js, over the page
-  const all = () => [...(drawn() ? drawn().querySelectorAll('button') : !mixer.hidden ? mixer.querySelectorAll('button') : document.querySelectorAll(Playing().party ? 'header nav button, #app button, #app input' : 'header button, #app button, #app input'))].filter(b => !b.disabled && b.offsetParent && getComputedStyle(b).visibility !== 'hidden');
+  const window1 = () => document.querySelector('#ask:not([hidden]),#prize:not([hidden])'); // what is asked or shown over everything
+  const all = () => [...(window1() ? window1().querySelectorAll('button') : drawn() ? drawn().querySelectorAll('button') : !mixer.hidden ? mixer.querySelectorAll('button') : document.querySelectorAll(Playing().party ? 'header nav button, #app button, #app input' : 'header button, #app button, #app input'))].filter(b => !b.disabled && b.offsetParent && getComputedStyle(b).visibility !== 'hidden');
   // Screens are drawn again while people join, so a button is remembered by what it does.
   const name = b => { const seg = b.closest('[data-seg]')?.dataset.seg || ''; if (b.dataset.turn) return seg + b.dataset.turn; return seg + '|' + ['act', 'go', 'v', 'word', 'mean', 'cat', 'kind', 'light', 'place', 'page', 'num'].map(k => b.dataset[k] ?? '').join('|') + '|' + b.id; };
   const chosen = () => { const b = document.activeElement; return b && b !== document.body && b.offsetParent && !b.disabled ? b : null; };
   function choose(b) { if (!b) return; b.focus({ preventScroll: true }); last = name(b); b.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
   let rules = false;
   function settle() {
+    if (window1()) { if (!window1().contains(chosen())) choose(all()[0]); return; }
     if (drawn()) { if (!drawn().contains(chosen())) choose(all()[0]); return; }
     if (!mixer.hidden) { if (!mixer.contains(chosen())) choose(all()[1]); return; }
     // The statistics are one screen, whichever tab is open; a round looked at from there comes back to the button that opened it.
@@ -71,6 +73,7 @@ const Remote = (() => {
     how = by; asked = Date.now(); sure.textContent = text; sure.hidden = false; clearTimeout(sure.timer); sure.timer = setTimeout(() => { sure.hidden = true; }, 3500); return true;
   }
   function back() {
+    if (window1()) { if (window1().id === 'ask') closeAsk(); else nextPrize(); return 'closed'; }
     if (drawn()) { drawn().querySelector('[data-out]').click(); return 'closed'; }
     if (!mixer.hidden) { mixer.querySelector('[data-act=mixed]').click(); return 'closed'; }
     if (!document.getElementById('meaning').hidden) { document.querySelector('#meaning [data-act=meaningdone]').click(); return 'closed'; }

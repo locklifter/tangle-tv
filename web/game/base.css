@@ -58,11 +58,6 @@ main .panel p,main .panel h1,main .panel h2,main h1.logo{text-shadow:none}
 .play .board{touch-action:none}html:has(.play){overscroll-behavior:none}button,a{touch-action:manipulation}
 .drop{fill:#3a2050;opacity:.3}.board :is(svg,image){pointer-events:none}.tile rect{pointer-events:all}
 .tile .lit{opacity:0}.tile.on .lit{opacity:1}.tile .plain,.tile .lit,.glyph>svg{transition:transform .09s}.tile.on .plain,.tile.on .lit,.glyph.on>svg{transform:translateY(.03px)}
-.strand{pointer-events:none}.strand polyline{fill:none;stroke-linecap:round;stroke-linejoin:round}
-.yshade{stroke:#3a1a40;stroke-opacity:.3;stroke-width:.17;transform:translate(.02px,.06px)}.yarn{stroke:none;stroke-width:.17}
-.ghost.good .wool,.ghost .yshade{display:none}
-.ghost.good .yarn{stroke:#fff6d0;stroke-dasharray:1 1;animation:reel .42s ease-in forwards}@keyframes reel{35%{stroke-dashoffset:0;stroke-width:.26}to{stroke-dashoffset:-1;stroke-width:.1}}
-.ghost.bad{animation:tilefall .45s ease-in forwards}.ghost.bad .wool{opacity:.75}@keyframes tilefall{25%{transform:translateY(-.06px)}to{transform:translateY(.9px) rotate(3deg);opacity:0}}
 /* A round */
 .play{display:grid;grid-template-columns:minmax(0,1.350fr) minmax(0,1fr);gap:clamp(16px,4vw,56px);align-items:center}
 .buddy{width:92px;margin-bottom:-4px}.score{justify-self:end;font-size:52px;text-align:right;color:#fff;line-height:.9}.score span{display:inline-block}.score small{display:block;font-size:18px}
@@ -73,9 +68,7 @@ main .panel p,main .panel h1,main .panel h2,main h1.logo{text-shadow:none}
 @keyframes hop{from{transform:scale(.3) translateY(12px)}}@keyframes cheer{40%{transform:translateY(-12px) rotate(-6deg)}}
 .say .bad{padding:9px 16px;border-radius:14px;background:color-mix(in srgb,var(--ink) 85%,transparent);color:var(--cream)}
 .say .dupe{padding:9px 16px;border-radius:14px;background:#ffb347;color:#4a2412;font-weight:800;animation:hop .3s cubic-bezier(.3,1.7,.5,1)}
-.ghost.dupe .wool{display:none}.ghost.dupe .yarn{stroke:#ff9a2e;stroke-width:.2;animation:flash .32s 3 both}@keyframes flash{50%{opacity:.15}}
 .say .dupe.late{background:#e8476f;color:#fff}
-.board.late .yarn{stroke:#e8476f;stroke-width:.2}.board.late .strand .wool{display:none}
 @keyframes stamp{0%{transform:scale(1.700) rotate(-10deg);opacity:0}14%{transform:scale(.94) rotate(-5deg);opacity:1}22%,82%{transform:scale(1) rotate(-5deg);opacity:1}to{transform:scale(.9) rotate(-5deg);opacity:0}}
 .found .words li.dupe{background:#ffb347;color:#4a2412;box-shadow:0 0 0 4px #fff3dc,0 6px 0 4px #c9711d;animation:jump .5s 3 both;z-index:1;position:relative}@keyframes jump{40%{transform:translateY(-7px) scale(1.120) rotate(-3deg)}}
 .say:empty::before{content:attr(data-hint);font-weight:700;opacity:.85}

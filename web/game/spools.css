@@ -1,7 +1,6 @@
 /* The spools of the count and of the podium. */
 /* ---------- Spools of turned wood (pictures: tangle-tests/design/bobines/make.py) ----------
    The thread is grey and takes the player's colour (--c), rounded by a shade over it. The foot is a rim with a hole, in front of the thread, and the label is linen. */
-.onspool{--seam1:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 250' preserveAspectRatio='none'%3E%3Cpath d='M13 15Q200 40 387 15V219Q200 244 13 219Z' fill='none' stroke='%23000' stroke-width='4' stroke-dasharray='12 7' stroke-linecap='round'/%3E%3C/svg%3E") 0 0/100% 100%;--round1:linear-gradient(90deg,#1a0a3e99,#1a0a3e33 11%,#fff0 24%,#fff4 33%,#fff0 45%,#1a0a3e22 66%,#1a0a3e88 91%,#ffd9a044 98%)}
 /* the count: .well hides what is under the foot, along the foot's own curve. It ends in the middle of the wood: the picture's wood stops at 90% of its height,
    and a clip drawn at 100% let the thread show under it */
 .well{width:100%;clip-path:polygon(-900% -900%,1000% -900%,1000% 100%,100% calc(100% - 0.800*var(--foot)),95% calc(100% - 0.538*var(--foot)),90% calc(100% - 0.440*var(--foot)),85% calc(100% - 0.372*var(--foot)),80% calc(100% - 0.320*var(--foot)),75% calc(100% - 0.280*var(--foot)),70% calc(100% - 0.250*var(--foot)),65% calc(100% - 0.228*var(--foot)),60% calc(100% - 0.212*var(--foot)),55% calc(100% - 0.203*var(--foot)),50% calc(100% - 0.200*var(--foot)),45% calc(100% - 0.203*var(--foot)),40% calc(100% - 0.212*var(--foot)),35% calc(100% - 0.228*var(--foot)),30% calc(100% - 0.250*var(--foot)),25% calc(100% - 0.280*var(--foot)),20% calc(100% - 0.320*var(--foot)),15% calc(100% - 0.372*var(--foot)),10% calc(100% - 0.440*var(--foot)),5% calc(100% - 0.538*var(--foot)),0% calc(100% - 0.800*var(--foot)),-900% 100%)}
@@ -18,7 +17,6 @@
 .tpod .sp::after{background:var(--round1),url(spool-bronze.webp) 50% 0/100% auto;background-blend-mode:normal}.tpod .p1 .sp::after{background-image:var(--round1),url(spool-gold.webp)}.tpod .p2 .sp::after{background-image:var(--round1),url(spool-silver.webp)}
 .tpod .sp::before{background:url(rim.webp) 0 0/100% calc(27*var(--u)) no-repeat,url(foot.webp) 0 100%/100% calc(29*var(--u)) no-repeat}
 
-.spoolicon:after{background-image:url(foot.webp)}.spoolicon.sp4:after{background-image:url(foot-gold.webp)}
 /* under the word there is one short line, and the points land on the spool's rim, clear of the face */
 .got{display:flex;justify-content:center;align-items:center}.got>span{grid-area:auto;justify-self:auto;max-width:none;white-space:nowrap;text-align:center;font:400 1.35em/1 var(--round)!important;display:flex;align-items:center;gap:.4em}
 .got>span>b{grid-area:auto;font:400 1em/1 var(--round);background:#c22a63;color:#fff!important;text-shadow:none!important;border-radius:.6em;padding:.2em .45em .26em;box-shadow:0 .12em 0 #7d1540}

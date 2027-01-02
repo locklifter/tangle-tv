@@ -233,6 +233,7 @@ const Knit = (() => {
       leave: day() ? { c: '#fffaf0d9', ink: '#234c56', rim: ['#7f9ea3', 2.5], f: 900 } : { c: '#2b2058cc', ink: '#e6dcff', rim: ['#a392e0', 2.5], f: 900 },
       label: { c: '#fff4df', felt: 160, ink: '#23465a', r: 10, lip: 4, e: '#cdb48f', sh: ['#3a2a5540', 6, 7], seam: ['#f0705a', 2, 3], f: 800 },
       tool: day() ? { pill: 'pad-cream', ink: '#1d434d', f: 800 } : { pill: 'pad-plum', ink: '#fff6e6', f: 800 },
+      turn: { c: '#d9cdf5', felt: 140, r: 15, lip: 4, e: '#a893d6' }, shut: { c: '#f8c3b4', felt: 140, lip: 4, e: '#cf8570' }, more: { c: '#ffe0c2', felt: 160, ink: '#a81f50', r: 12, lip: 3, e: '#dcb18a', f: 800 }, // on the card of a meaning
       gold: { pill: 'pill-gold', ink: '#24414d' },
     })[kind];
     function button(at, { x, y, w, h, text = '', icon, kind = 'line', size = 18, act, name = text, data = {}, el = null, flip = false }) { // el: a button that is already on the page; see also `takes`. flip: its icon after the words

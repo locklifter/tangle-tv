@@ -13,21 +13,28 @@ const meaningOf = (() => {
   return async (w, l) => { const url = `def-${l}-${w[0]}.json`; return await read(w, url) || plain(w, url); };
 })();
 const tellable = () => [...app.querySelectorAll('[data-word],[data-mean]')], wordOf = b => b.dataset.word || b.dataset.mean;
+let reading = 0; // which word was asked for last: the answer of an earlier one comes too late
 async function openMeaning(b) {
-  const w = wordOf(b), l = Core.lang(), box = $('#meaning'), list = tellable(), i = list.indexOf(b), arrow = (d, name, path) => `<button class="icon" data-act="${d}" aria-label="${T(name)}" title="${T(name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}" fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
-  // On a phone the panel covers the board, so the word's path is drawn on a small one beside its meaning.
-  const from = b.dataset.word && !Net.tv && innerWidth <= 760 && $('[data-reveal]'), { letters, size } = from ? JSON.parse(from.dataset.reveal) : {}, path = from ? Core.pathFor(letters, size, w) || [] : [], mini = path.length ? `<div class="miniboard">${board(letters, size)}</div>` : '';
-  const shown = [...Core.show(w, l)], turn = list.length > 1 ? `<div class="turnword">${arrow('wordbefore', 'Previous word', 'M15 5l-7 7 7 7')}${arrow('wordafter', 'Next word', 'M9 5l7 7-7 7')}</div>` : '';
-  const paint = html => { box.innerHTML = `<h2 class="felted ${tone(shown)}" style="--n:${shown.length}">${shown.map(c => `<u>${esc(c)}</u>`).join('')}</h2>${arrow('meaningdone', 'Close', 'M6 6l12 12M18 6L6 18')}<div class="inside">${mini || turn ? `<div class="wordside">${mini}${turn}</div>` : ''}<div class="senses">${html}</div></div>`; if (mini) trace($('.board', box), path, size); };
-  box.dataset.at = i; paint(`<p class="soft">${T('Looking it up…')}</p>`); box.hidden = false; document.body.classList.add('reading');
-  let html; const site = `https://${l}.wiktionary.org/wiki/${encodeURIComponent(Core.show(w, l))}`, link = Net.tv ? '' : `<p><a href="${site}" target="_blank" rel="noopener noreferrer">${T('Look it up in Wiktionary')}</a></p>`;
+  const w = wordOf(b), l = Core.lang(), box = $('#meaning'), list = tellable(), i = list.indexOf(b), mine = ++reading, still = () => mine === reading && tellable().length, name = Core.show(w, l); box.dataset.at = i;
+  // On a phone the window covers the board, so the way of the word is drawn on a small one beside its meaning.
+  const from = b.dataset.word && !Net.tv && innerWidth <= 760 && $('[data-reveal]'), o = from && JSON.parse(from.dataset.reveal), path = o && Core.pathFor(o.letters, o.size, w) || [], m = { kind: 'meaning', tv: Net.tv, name, word: [...name], board: path.length ? { letters: o.letters, size: o.size, path } : null, turn: list.length > 1, moreSay: T('More') };
+  const site = Net.tv ? {} : { site: `https://${l}.wiktionary.org/wiki/${encodeURIComponent(name)}`, siteSay: T('Look it up in Wiktionary') }, slow = setTimeout(() => still() && showMeaning({ ...m, say: T('Looking it up…'), soft: true }), 180); let more; // most answers are there before one could read that
   try {
     const found = await meaningOf(w, l);
-    html = found.length ? found.map(([name, kind, ...senses]) => `<h3>${esc(name)} <small>${esc(kind)}</small></h3><ol class="${senses.length > 1 ? '' : 'one'}">${senses.slice(0, 2).map(s => `<li>${esc(s)}</li>`).join('')}</ol>${senses.length > 2 ? `<details><summary>${T('More')}</summary><ol start="3">${senses.slice(2).map(s => `<li>${esc(s)}</li>`).join('')}</ol></details>` : ''}`).join('') + `<p class="soft source">${l === 'fr' ? T('Meanings from French Wiktionary, CC BY-SA 4.0, shortened') : T('Meanings from WordNet and Webster’s 1913, shortened')}</p>` : `<p>${T('This word counts, but its meaning is not in our dictionary.')}</p>${link}`;
-  } catch { html = `<p>${T('The meaning didn’t load. Check your connection.')}</p>${link}`; }
-  if (!box.hidden && +box.dataset.at === i && $('h2', box).textContent === Core.show(w, l)) paint(html);
+    more = found.length ? { entries: found.map(([name, kind, ...senses]) => ({ name, kind, senses })), source: l === 'fr' ? T('Meanings from French Wiktionary, CC BY-SA 4.0, shortened') : T('Meanings from WordNet and Webster’s 1913, shortened') } : { say: T('This word counts, but its meaning is not in our dictionary.'), ...site };
+  } catch { more = { say: T('The meaning didn’t load. Check your connection.'), ...site }; }
+  clearTimeout(slow); if (still()) showMeaning({ ...m, ...more });
 }
-function closeMeaning() { $('#meaning').hidden = true; $('#meaning').innerHTML = ''; document.body.classList.remove('reading'); }
+// What is read aloud, and the real buttons; windows.js draws it all.
+function showMeaning(m) {
+  const box = $('#meaning'), had = box.contains(document.activeElement) && document.activeElement.dataset.at, button = (act, at, name) => `<button data-act="${act}" data-at="${at}" aria-label="${T(name)}" title="${T(name)}"></button>`; m.fresh = box.hidden;
+  const says = m.say ? `<p>${esc(m.say)}</p>${m.site ? `<a data-at="site" href="${m.site}" target="_blank" rel="noopener noreferrer">${m.siteSay}</a>` : ''}` : m.entries.map((e, i) => `<h3>${esc(e.name)} <small>${esc(e.kind)}</small></h3><ol>${e.senses.slice(0, e.open ? undefined : 2).map(s => `<li>${esc(s)}</li>`).join('')}</ol>${e.senses.length > 2 && !e.open && !m.tv ? `<button data-act="meaningmore" data-at="more${i}">${m.moreSay}</button>` : ''}`).join('') + `<p>${m.source}</p>`;
+  const page = $('.winpage', box) || box.appendChild(Object.assign(document.createElement('div'), { className: 'winpage' }));
+  page.innerHTML = `<h2>${esc(m.name)}</h2>${m.tv ? '<button data-act="meaningdone" hidden></button>' : button('meaningdone', 'shut', 'Close') + (m.turn ? button('wordbefore', 'before', 'Previous word') + button('wordafter', 'after', 'Next word') : '')}<div><div class="senses">${says}</div></div>`;
+  box.hidden = false; document.body.classList.add('reading'); showPane(box, m); if (had) (page.querySelector(`[data-at=${had}]`) || $('[data-at=shut]', page))?.focus({ preventScroll: true });
+}
+function moreMeaning(b) { const box = $('#meaning'), m = box.m; m.entries[b.dataset.at.slice(4)].open = true; m.top = b.closest('.scroller')?.scrollTop || 0; showMeaning(m); }
+function closeMeaning() { reading++; const box = $('#meaning'); if (box.hidden) return; box.hidden = true; shutPane(box); box.innerHTML = ''; document.body.classList.remove('reading'); }
 function nextWord(by) { const list = tellable(); if (list.length) list[(+$('#meaning').dataset.at + by + list.length) % list.length].click(); }
 new MutationObserver(() => { if (!$('#meaning').hidden && !tellable().length) closeMeaning(); }).observe(app, { childList: true });
 

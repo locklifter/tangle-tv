@@ -20,8 +20,6 @@
 #ways{display:none}.athome #ways{display:contents}#ways [data-act=family]{margin-right:4px}#ways [hidden]{display:none}
 /* The end of a party: the winner fills the screen */
 /* The phone at the end of a game: your own podium */
-.onspool{position:relative;display:grid;justify-items:center}.onspool .bigcat{width:min(54vw,27vh);position:relative;z-index:2;margin-bottom:-22px}
-@media(max-width:760px) and (max-height:640px){.onspool .bigcat{width:min(46vw,23vh)}}
 /* Buttons for the daily puzzle */
 .dayprize{background:var(--cream);color:var(--ink);border-radius:22px;padding:11px 14px 14px;box-shadow:0 5px 0 var(--lip),0 12px 24px #0002;width:min(100%,380px);margin-inline:auto}.dayprize p{margin:0 0 9px;font:800 15px/1.2 Nunito,sans-serif}
 .dayprize ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:7px}.dayprize li{display:grid;justify-items:center;gap:2px;border-radius:15px;padding:7px 2px 8px;background:var(--tint)}.dayprize .p1{background:#ffd75e;color:#4a3510}.dayprize .p2{background:#d5dbe4;color:#2d3947}.dayprize .p3{background:#e9b285;color:#4a2a12}
@@ -51,3 +49,13 @@ main:has(>.hall.porch){padding-bottom:0;min-height:10px}.porch.porch [hidden]{di
 #mixer:not(.bare) :is(h2,p){position:absolute;width:2px;height:2px;margin:0;overflow:hidden;opacity:0;white-space:nowrap}#mixer:not(.bare) :is(button,input){position:absolute;margin:0;padding:0;min-width:0;min-height:0;border:0;opacity:0!important;overflow:hidden;animation:none;box-sizing:border-box;cursor:pointer}#mixer button:disabled{cursor:default}
 #mixer.sheet{border-radius:32px 32px 0 0}#mixer.sheet:not(.getting){box-shadow:0 0 0 200vmax #1d3b4466;animation:mixsheet .28s cubic-bezier(.2,.9,.3,1)}@keyframes mixsheet{from{transform:translateY(60%)}}@media(prefers-reduced-motion:reduce){#mixer.sheet.sheet{animation:none}}
 #mixer.bare{right:8px;top:58px;width:min(360px,96vw);max-height:80vh;overflow:auto;padding:14px;display:grid;gap:8px;background:var(--cream);border-radius:20px}#mixer input::-webkit-slider-thumb{width:42px;height:42px}#mixer input::-moz-range-thumb{width:42px;height:42px}
+/* The windows over a page (leave?, an offer, a prize) are drawn on a stage of their own (windows.js): the page keeps the real buttons and what a screen reader tells. */
+.winstage{position:absolute;inset:0 auto auto 0;pointer-events:none}.getting>.winpage{animation:winwait 0s .25s backwards}@keyframes winwait{from{opacity:0}}
+.painted .winpage,.painted .winpage :is(.row,.told){display:contents}.painted .winpage::before{content:none}
+.painted .winpage :is(h2,p,em){position:absolute;width:2px;height:2px;margin:0;padding:0;overflow:hidden;opacity:0;white-space:nowrap}
+.painted.painted .winpage :is(button,a){position:absolute;margin:0;padding:0;min-width:0;min-height:0;max-width:none;opacity:0!important;overflow:hidden;animation:none;box-sizing:border-box}
+/* The meaning of a word has no dark behind it: the words under it can be chosen all along */
+#meaning{position:fixed;z-index:23;inset:0;pointer-events:none}#meaning[hidden]{display:none}#meaning :is(button,a,.scroller){pointer-events:auto;cursor:pointer}#meaning [hidden]{display:none}
+#meaning .scroller{position:absolute;overflow:hidden auto;scrollbar-width:none;overscroll-behavior:contain;cursor:auto}#meaning.painted .senses{overflow:hidden;-webkit-user-select:none;user-select:none}#meaning.painted .senses>*{opacity:0}
+#meaning:not(.painted) .winpage{position:absolute;inset:auto 8px 8px;max-height:50vh;overflow:auto;padding:14px 18px;border-radius:24px;background:#fff4dc;color:#3b2c70;pointer-events:auto}
+.reading:not(.tv) .hall .scroller>:first-child{margin-bottom:56vh}
