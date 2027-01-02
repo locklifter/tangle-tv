@@ -40,7 +40,8 @@ EN/FR in the header switches the screens and the words. In a party the TV's choi
 - `bigscreen.js`: what the big screen of a party shows
 - `phone.js`: a phone in a party: finding one, joining, and its pages
 - `closet.js`: showing off, the wardrobe and the page of the shop (its prices are in shop.js)
-- `ledger.js`: draws the statistics (stats.js says what there is to show)
+- `ledger.js`: draws the statistics (stats.js says what there is to show) and the board of a round with its words (`boardOf` in results.js)
+- `trail.js`: draws the map of the journey and the end of one of its boards (pages.js says what there is to show)
 - `pages.js`: results on the home server, statistics, the household and the journey: the pages around stats.js, family.js and quest.js
 - `start.js`: loaded last: clicks and keys, the way back, the start of the game, and new versions
 - `base.css`: colours, light, buttons, forms, companions, the board and a round. The styles are loaded in the order of index.html: a later file wins over an earlier one

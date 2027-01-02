@@ -1,6 +1,6 @@
 // The household, from the results kept on the home server: this week's ranking, the records, who beats whom, and today's
 // puzzle compared between those who have played it.
-const Family = ({ app, words, byValue, tables, today, crowns }) => {
+const Family = ({ app, byValue, tables, today, crowns }) => {
   const key = s => String(s || '').trim().toLowerCase(), safe = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
   const face = (p, m = 'happy') => Art.head(Math.min(Art.cats.length - 1, Math.max(0, p.cat | 0)), m, (p.look || []).map(x => x | 0));
   // The week starts on Monday, by this device's clock.
@@ -92,7 +92,7 @@ const Family = ({ app, words, byValue, tables, today, crowns }) => {
   }
 
   // Under the results of today's puzzle: the others' scores, and the words they saw that this player missed.
-  // Gives back { rows, others }: the standing, and what the others found on the same board (a piece of page), or null. still: whether anyone waits for it.
+  // Gives back { rows, others }: the standing, and what the others found on the same board ({ title, say, list: a title, words }), or null. still: whether anyone waits for it.
   async function todayOf(r, still) {
     let d = null;
     for (let i = 0; i < 3 && !d?.open; i++) { try { await Store.sync(); d = await Store.family(monday(), r.day, r.lang === 'fr' ? 'fr' : 'en'); } catch {} if (!d?.open) await new Promise(f => setTimeout(f, 900)); if (!still()) return null; }
@@ -103,7 +103,7 @@ const Family = ({ app, words, byValue, tables, today, crowns }) => {
     const played = new Set(d.daily.map(p => key(p.name))), wait = household(d).filter(p => !played.has(key(p.name)) && key(p.name) !== me).slice(0, 8);
     const row = p => ({ name: String(p.name), cat: Math.min(Art.cats.length - 1, Math.max(0, p.cat | 0)), look: (p.look || []).map(x => x | 0) });
     return { rows: others.length || wait.length ? [...d.daily.map(p => { const place = d.daily.findIndex(x => x.score === p.score) + 1; return { ...row(p), place, score: p.score, win: Shop.forPlace(place, d.daily.length), me: key(p.name) === me }; }), ...wait.map(row)] : [],
-      others: others.length ? `<div class="panel stack"><h3>${T('The household on the same board')}</h3><p>${T('{0} that only you found.', plural(only.length, 'word'))}</p>${list.length ? `<h3>${T('Words the others saw')}</h3><div class="words">${words(list, null, false, false)}</div>` : ''}</div>` : '' };
+      others: others.length ? { title: T('The household on the same board'), say: T('{0} that only you found.', plural(only.length, 'word')), list: T('Words the others saw'), words: list } : null };
   }
   // Those seen most lately first.
   const household = d => d.players.filter(p => key(p.name)).sort((a, b) => (b.at || 0) - (a.at || 0));

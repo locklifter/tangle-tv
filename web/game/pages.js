@@ -1,12 +1,16 @@
 // Results on the home server, statistics, the household and the journey: the pages around stats.js, family.js and quest.js.
 /* ---------- Results kept by the home server ---------- */
 const savedLine = () => !Store.saves ? null : { text: Store.state === 'saved' ? T('Saved on your home server too.') : T('Waiting for the home server. Nothing is lost: it will be sent later.'), link: T('Find my results') };
+// A page of one card, drawn by ledger.js like the statistics. page: what stays in writing, with the real buttons.
+const cardPage = (title, cards, page) => hallPage(() => { app.innerHTML = `<div class="hall porch find drawnlong"><div class="scroller"><div>${title ? `<h1>${title}</h1>` : ''}${page}</div></div></div>`; paintTabs(); }, () => ({ kind: 'find', tv: Net.tv, title, faces: [], tabs: [], cards }));
+const gathering = () => cardPage('', [{ type: 'none', pic: { cat: 17, mood: 'happy' }, title: T('Gathering everyone’s results…') }], `<p>${T('Gathering everyone’s results…')}</p>`);
 async function findMe() {
-  view = 'find'; scene('day', 'lobby'); app.innerHTML = `<div class="stack panel" style="max-width:560px;margin:auto"><h1>${T('Who are you?')}</h1><p>${T('Choose your name to bring your results and crowns to this device.')}</p><div class="people"><p class="soft">${T('Looking…')}</p></div><button class="btn line" data-go="stats">${T('Back')}</button></div>`;
-  let list = null; try { list = await Store.players(); } catch {}
+  view = 'find'; scene('day', 'lobby'); const say = T('Choose your name to bring your results and crowns to this device.'), back = T('Back');
+  const show = (none, list = []) => cardPage(T('Who are you?'), [{ type: 'people', say, none, list: list.map((p, i) => ({ at: 'who' + i, cat: p.cat, look: p.look, name: p.name, text: p.text })), back }], `<p>${say}</p>${none ? `<p>${none}</p>` : ''}<div class="people">${list.map((p, i) => `<button data-at="who${i}" data-pid="${esc(p.pid)}" data-name="${esc(p.name)}" data-look="${esc(JSON.stringify(p.look))}" data-kitty="${p.cat}">${esc(p.name)}, ${p.text}</button>`).join('')}</div><button data-at="back" data-go="stats">${back}</button>`);
+  show(T('Looking…')); let list = null; try { list = await Store.players(); } catch {}
   if (view !== 'find') return;
-  list = list?.filter(p => p.pid !== me.pid);
-  $('.people').innerHTML = !list ? `<p>${T('The home server does not answer. Try again on your Wi-Fi.')}</p>` : !list.length ? `<p>${T('Nobody else has results here yet.')}</p>` : list.map(p => `<button data-pid="${esc(p.pid)}" data-name="${esc(p.name)}" data-look="${esc(JSON.stringify(lookOf(p.look)))}" data-kitty="${num(p.cat, 0, Art.cats.length - 1, 0)}">${Art.head(num(p.cat, 0, Art.cats.length - 1, 0), 'idle', lookOf(p.look))}<span><b>${esc(p.name)}</b>${plural(num(p.rounds, 0, 1e6, 0), 'round')}, ${dateOf(num(p.at, 0, 9e15, 0))}</span></button>`).join('');
+  list = list?.filter(p => p.pid !== me.pid).map(p => ({ pid: p.pid, name: clean(p.name) || T('Player'), cat: num(p.cat, 0, Art.cats.length - 1, 0), look: lookOf(p.look), text: `${plural(num(p.rounds, 0, 1e6, 0), 'round')}, ${dateOf(num(p.at, 0, 9e15, 0))}` }));
+  show(!list ? T('The home server does not answer. Try again on your Wi-Fi.') : list.length ? '' : T('Nobody else has results here yet.'), list || []);
 }
 async function becomeMe(b) {
   me = { ...me, pid: b.dataset.pid, name: clean(b.dataset.name), cat: Art.awake(+b.dataset.kitty), look: lookOf(JSON.parse(b.dataset.look)) }; Local.set('me', me); dyed();
@@ -14,15 +18,15 @@ async function becomeMe(b) {
 }
 
 /* ---------- Statistics ---------- */
-const numbers = Numbers({ app, boardAndWords, byValue, records: () => records(), fix, tables: () => tables(), me: () => me, saved: () => savedLine(), kinds, dateOf, langOf, need, today: () => today(), here: () => view === 'stats', opened: () => paintTabs() });
+const numbers = Numbers({ app, boardPage, gathering, byValue, records: () => records(), fix, tables: () => tables(), me: () => me, saved: () => savedLine(), kinds, dateOf, langOf, need, today: () => today(), here: () => view === 'stats', opened: () => paintTabs() });
 function stats(fresh) { view = 'stats'; scene('day', 'lobby'); numbers.show(fresh); }
 
 /* ---------- The household ---------- */
-const house = Family({ app, words: wordButtons, byValue, tables: () => tables(), today, crowns: name => Core.winsInARow(tables(), name) });
+const house = Family({ app, byValue, tables: () => tables(), today, crowns: name => Core.winsInARow(tables(), name) });
 async function family() {
   shutCloset();
   view = 'family'; scene('party', 'lobby'); Core.use(lang);
-  app.innerHTML = `<div class="stack center"><div class="bigcat">${Art.cat(17, 'happy')}</div><p>${T('Gathering everyone’s results…')}</p></div>`;
+  paintTabs(); setTimeout(() => { if (view === 'family' && !$('.hall.house', app)) gathering(); }, 350); // an answer that comes at once needs no page to wait on
   await house.show(() => view === 'family');
 }
 
@@ -40,39 +44,39 @@ function questGo(id) {
   Core.use(lang); const l = Quest.level(id); goTo(Quest.worlds[+id[0]].id);
   startRound({ kind: 'solo', quest: id, letters: [...l.letters], size: l.size, secs: l.secs, ...(l.gold >= 0 ? { gold: l.gold } : {}) });
 }
+// The map of a world, as trail.js draws it. picked: the board that was touched.
+function mapOf(picked) {
+  const got = Quest.known(), ids = Quest.ids(world), here = Quest.worlds[world], opened = Quest.open(ids[0], got), won = Quest.won(got).includes(here.id), first = ids.find(k => !got[k]), id = picked || first || ids[0], at = ids.indexOf(id), l = opened && Quest.level(id);
+  return { kind: 'map', id, title: T(here.name), sum: `${ids.reduce((s, k) => s + (got[k] || 0), 0)} / 24`, cat: me.cat, look: me.look, before: world > 0, after: world < Quest.worlds.length - 1, stops: ids.map((k, i) => ({ id: k, n: i + 1, stars: got[k] || 0, shut: !Quest.open(k, got) })), at: opened ? at : -1,
+    next: l ? { title: T('Board {0}', at + 1), lines: [T('{0} in {1}', Quest.goal(l), mmss(l.secs)), l.type === 'cover' ? T('Two stars with a quarter of the time left, three with half.') : T('★★ at {0}, ★★★ at {1}', l.goals[1], l.goals[2]), ...(at === 7 && !won ? [T('Finish board 8 and this place becomes yours as a background.')] : [])], go: got[id] ? T('Play it again') : T('Play') } : { title: '', lines: [T('Finish {0} to open this world.', placeName(Quest.worlds[world - 1].id).toLowerCase())], go: '' },
+    mine: won ? place === here.id ? T('Go back to the living room') : T('Use this place everywhere') : '' };
+}
 function journey(w, picked) {
-  Core.use(lang); view = 'journey'; scene('day', 'lobby');
-  const got = Quest.known(), first = Quest.worlds.flatMap((_, k) => Quest.ids(k)).find(id => !got[id]) || '3-7';
-  world = w ?? +first[0]; const ids = Quest.ids(world), here = Quest.worlds[world], opened = Quest.open(ids[0], got), id = picked || (first[0] === String(world) ? first : ids[0]), won = Quest.won(got).includes(here.id);
-  goTo(here.id);
-  const l = opened && Quest.level(id), tall = [[14, 91], [44, 78], [84, 65], [60, 47], [18, 41], [16, 22], [52, 11], [87, 9]], wide = [[6, 76], [17, 40], [30, 68], [43, 32], [57, 64], [69, 28], [81, 60], [94, 32]];
-  // The path goes up on a phone held upright and across on a wide screen: same stops, two drawings.
-  const path = (at, cls) => { const d = at.map(([x, y], i) => { if (!i) return `M${x} ${y}`; const [a, b] = at[i - 1], turn = Math.abs(a - x) < 30 && Math.abs(b - y) > 12 && cls === 'up'; return turn ? `C${a + (i === 3 ? 14 : -14)} ${b - (b - y) * .4} ${x + (i === 3 ? 30 : -12)} ${y + (b - y) * .2} ${x} ${y}` : `C${(a + x) / 2} ${b} ${(a + x) / 2} ${y} ${x} ${y}`; }).join(''); return `<svg class="${cls}" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="under" d="${d}"/><path d="${d}"/></svg>`; };
-  const sum = ids.reduce((s, k) => s + (got[k] || 0), 0), at = ids.indexOf(id);
-  app.innerHTML = `<div class="journey stack"><div class="bar"><button class="btn line" data-world="${world - 1}" ${world ? '' : 'disabled'} aria-label="${T('Previous world')}">‹</button><div class="stack center"><h1>${T(here.name)}</h1><p class="sum"><b><i>★</i> ${sum} / 24</b></p></div><button class="btn line" data-world="${world + 1}" ${world < Quest.worlds.length - 1 ? '' : 'disabled'} aria-label="${T('Next world')}">›</button></div>
-    <div class="trailmap">${path(tall, 'up')}${path(wide, 'across')}${ids.map((k, i) => { const on = Quest.open(k, got), n = got[k] || 0; return `<button class="knot ${n ? 'done' : ''} ${i === 7 ? 'last' : ''}" style="--x:${tall[i][0]}%;--y:${tall[i][1]}%;--x2:${wide[i][0]}%;--y2:${wide[i][1]}%" data-knot="${k}" aria-pressed="${k === id && opened}" ${on ? '' : 'disabled'} aria-label="${T('Board {0}', i + 1)}, ${n} ★"><b>${i === 7 ? Art.crownIcon(3) : i + 1}</b>${on ? '' : `<i class="shut">${Art.lock(0)}</i>`}${n ? `<span>${[1, 2, 3].map(s => star(s <= n)).join('')}</span>` : ''}</button>`; }).join('')}${opened ? `<div class="walker ${tall[at][0] > 70 ? 'left' : ''}" style="--x:${tall[at][0]}%;--y:${tall[at][1]}%;--x2:${wide[at][0]}%;--y2:${wide[at][1]}%">${Art.cat(me.cat, 'happy', 0, me.look)}</div>` : ''}</div>
-    <div class="panel next">${l ? `<div><h2>${T('Board {0}', at + 1)}</h2><p>${T('{0} in {1}', Quest.goal(l), mmss(l.secs))}</p><p>${l.type === 'cover' ? T('Two stars with a quarter of the time left, three with half.') : T('★★ at {0}, ★★★ at {1}', l.goals[1], l.goals[2])}</p>${at === 7 && !won ? `<p>${T('Finish board 8 and this place becomes yours as a background.')}</p>` : ''}</div><button class="btn hot" data-act="quest-go" data-id="${id}">${got[id] ? T('Play it again') : T('Play')}</button>` : `<p>${T('Finish {0} to open this world.', placeName(Quest.worlds[world - 1].id).toLowerCase())}</p>`}</div>
-    ${won ? `<button class="btn line mine" data-act="use-place" data-id="${here.id}">${place === here.id ? T('Go back to the living room') : T('Use this place everywhere')}</button>` : ''}</div>`;
+  Core.use(lang); const was = view === 'journey' && document.activeElement?.dataset?.at; view = 'journey'; scene('day', 'lobby');
+  const got = Quest.known(); world = w ?? +(Quest.worlds.flatMap((_, k) => Quest.ids(k)).find(id => !got[id]) || '3-7')[0]; const here = Quest.worlds[world]; goTo(here.id); const model = () => mapOf(picked), m = model(), way = (at, n, on, name) => `<button data-at="${at}" data-world="${world + n}" ${on ? '' : 'disabled'} aria-label="${name}"></button>`;
+  hallPage(() => {
+    app.innerHTML = `<div class="hall porch map"><h1>${m.title}</h1><p>${m.sum} ★</p>${way('before', -1, m.before, T('Previous world'))}${way('after', 1, m.after, T('Next world'))}
+      ${m.stops.map((s, i) => `<button class="knot" data-at="knot${i}" data-knot="${s.id}" aria-pressed="${i === m.at}" ${s.shut ? 'disabled' : ''} aria-label="${T('Board {0}', s.n)}, ${s.stars} ★"></button>`).join('')}
+      <h2>${m.next.title}</h2>${m.next.lines.map(x => `<p>${x}</p>`).join('')}${m.next.go ? `<button data-at="go" data-act="quest-go" data-id="${m.id}">${m.next.go}</button>` : ''}${m.mine ? `<button data-at="mine" data-act="use-place" data-id="${here.id}">${m.mine}</button>` : ''}</div>`;
+    paintTabs(); if (was) $(`.map [data-at="${was}"]:not(:disabled)`)?.focus();
+  }, model);
 }
-// The bit of the path around the board just played: this stop, the way to the next one, and the one after it.
-function questPath(r, next) {
-  const no = id => +id[2] + 1, after = next && Quest.next(next), far = after && after[0] === next[0] ? after : '';
-  const stop = (id, cls, stars, say) => `<div class="stop ${cls}"><b>${no(id)}</b>${stars ? `<span>${[1, 2, 3].map(i => star(i <= stars)).join('')}</span>` : ''}${say ? `<small>${say}</small>` : ''}</div>`;
-  const face = `<div class="walks">${Art.head(me.cat, r.stars ? 'love' : 'sad', me.look)}</div>`;
-  if (!next) return `<div class="panel steps1 ${r.stars ? '' : 'missed'}">${face}${stop(r.quest, r.stars ? 'did' : 'now', r.stars, r.stars ? T('The whole journey is done!') : T('Still to win'))}</div>`;
-  return `<div class="panel steps2">${stop(r.quest, 'did', r.stars, T('Board won'))}<div class="between2"><svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">${['edge', 'wool', 'ply'].map(c => `<path class="${c}" d="M-12 14C22 44 72 40 112 8"/>`).join('')}</svg>${face}</div>${stop(next, 'now', 0, next[0] === r.quest[0] ? T('Next stop') : placeName(Quest.worlds[+next[0]].id))}<div class="dots"></div>${far ? stop(far, 'far', 0, '') : ''}</div>`;
+// How an adventure board went, as trail.js draws it: the bit of the path around it is this stop, the way to the next one, and the one after it.
+let newWear = null; // what the wardrobe got with it (closet.js)
+function endOf(r, prize) {
+  const l = Quest.level(r.quest), no = id => +id[2] + 1, next = r.stars && Quest.next(r.quest) || '', after = next && Quest.next(next), far = after && after[0] === next[0] ? { far: no(after) } : {}, here = Quest.worlds[+r.quest[0]], won = Shop.of(r, me.pid), [, n, unit] = plural(r.reached, l.type === 'cover' ? 'letter' : l.type === 'points' ? 'point' : 'word').match(/^(\S+)\s+(.*)$/), play = (at, text, id, hot) => ({ at, text, act: 'quest-go', id, hot });
+  return { pic: { cat: me.cat, look: me.look, mood: r.stars ? 'love' : 'sad' }, title: r.stars ? T(['', 'Goal reached!', 'Superb!', 'Purrfection!'][r.stars]) : T('Almost! Try again.'), stars: r.stars, reached: [n, T('{0} out of {1}', unit, l.goals[0])], coins: won ? '+' + plural(won, 'button') : '', goal: r.stars && ['points', 'words'].includes(l.type) ? '' : Quest.goal(l),
+    path: next ? { did: no(r.quest), stars: r.stars, say: T('Board won'), next: no(next), now: next[0] === r.quest[0] ? T('Next stop') : placeName(Quest.worlds[+next[0]].id), ...far } : { did: no(r.quest), stars: r.stars, lost: !r.stars, say: r.stars ? T('The whole journey is done!') : T('Still to win') },
+    prize: prize ? { title: T('You win {0}!', placeName(here.id).toLowerCase()), say: T('It is now a background you can choose in the settings.'), go: { at: 'prize', text: T('Use this place everywhere'), act: 'use-place', id: here.id } } : null,
+    buttons: [...(next ? [play('next', T('Next board'), next, true)] : []), play('again', T('Play it again'), r.quest, !next), { at: 'map', text: T('Map'), act: 'journey', id: '' }], wear: newWear && { icons: newWear.slice(0, 3), text: T('{0} new accessories', newWear.length) } };
 }
+// The same in writing, with the real buttons.
+const endPage = e => { const button = b => `<button data-act="${b.act}" data-id="${b.id}" data-at="${b.at}">${b.text}</button>`; return `<p class="stars" role="img" aria-label="${T('{0} of 3 stars', e.stars)}"></p><p>${e.reached.join(' ')}${e.coins ? `, <b class="coin">${e.coins}</b>` : ''}</p>${e.goal ? `<p>${e.goal}</p>` : ''}<p>${e.path.did}: ${e.path.say}${e.path.now ? `. ${e.path.next}: ${e.path.now}` : ''}</p>${e.prize ? `<h2>${e.prize.title}</h2><p>${e.prize.say}</p>${button(e.prize.go)}` : ''}${e.buttons.map(button).join('')}${e.wear ? `<button data-act="closet" data-at="wear">${e.wear.text}</button>` : ''}`; };
 function questEnd(r, played) {
   if (veiled('party', 'quest-end', () => questEnd(r, played))) return;
-  const l = Quest.level(r.quest), n = r.reached, w = +r.quest[0], last = r.quest.endsWith('-7'), next = r.stars && Quest.next(r.quest);
-  const before = Store.all().some(x => x.id !== r.id && x.quest === r.quest && x.stars), prize = last && r.stars && !before;
-  view = 'quest-end'; shown = r; scene('party', 'results');
-  app.innerHTML = `<div class="stack"><div class="stack center questend"><div class="bigcat">${Art.cat(me.cat, r.stars ? 'love' : 'sad', 0, me.look)}</div><h1 class="slam">${r.stars ? T(['', 'Goal reached!', 'Superb!', 'Purrfection!'][r.stars]) : T('Almost! Try again.')}</h1><div class="stars big3" role="img" aria-label="${T('{0} of 3 stars', r.stars)}">${[1, 2, 3].map(i => star(i <= r.stars)).join('')}</div>
-    <div class="reached"><p>${T('{0} out of {1}', plural(n, l.type === 'cover' ? 'letter' : l.type === 'points' ? 'point' : 'word').replace(/^\d+/, '<b>$&</b>'), l.goals[0])}</p>${coins(Shop.of(r, me.pid))}</div>${r.stars && ['points', 'words'].includes(l.type) ? '' : `<p class="aimed">${Quest.goal(l)}</p>`}${questPath(r, next)}${prize ? `<div class="panel prize"><h2>${T('You win {0}!', placeName(Quest.worlds[w].id).toLowerCase())}</h2><p>${T('It is now a background you can choose in the settings.')}</p><button class="btn" data-act="use-place" data-id="${Quest.worlds[w].id}">${T('Use this place everywhere')}</button></div>` : ''}
-    <div class="onward">${next ? `<button class="btn hot" data-act="quest-go" data-id="${next}">${T('Next board')}</button>` : ''}<button class="btn ${next ? 'line' : 'hot'}" data-act="quest-go" data-id="${r.quest}">${T('Play it again')}</button><button class="btn line" data-act="journey">${T('Map')}</button></div><div id="newwear"></div></div>
-    <div class="two top">${boardAndWords(r.letters, r.size, r.w.map(x => x[0]), null, false, false, { quest: r.quest })}</div></div>`;
-  if (prize) { Sound.play('fanfare'); Fx.confetti(150); Fx.cannon(-1, 50); Fx.cannon(1, 50); } else if (r.stars) { Sound.play(r.stars > 1 ? 'fanfare' : 'go'); Fx.confetti(r.stars * 30); } else Sound.play('sad', me.cat);
-  app.querySelectorAll('.big3 .star.on').forEach((s, i) => Fx.anim(s, [{ transform: 'scale(0) rotate(-90deg)' }, { transform: 'scale(1.4)' }, { transform: 'none' }], { duration: 520, delay: 250 + i * 280, fill: 'backwards' }));
+  const prize = r.quest.endsWith('-7') && !!r.stars && !Store.all().some(x => x.id !== r.id && x.quest === r.quest && x.stars);
+  view = 'quest-end'; shown = r; newWear = null; scene('party', 'results'); if (r.stars) Sound.play(prize || r.stars > 1 ? 'fanfare' : 'go'); else Sound.play('sad', me.cat);
+  boardPage(() => { const end = endOf(r, prize); return { title: end.title, end, letters: r.letters, size: r.size, mine: r.w.map(x => x[0]), rule: { quest: r.quest } }; }, false, 'questend', () => { hall?.begin({}); if (prize) { Fx.confetti(150); Fx.cannon(-1, 50); Fx.cannon(1, 50); } else if (r.stars) Fx.confetti(r.stars * 30); });
   if (Store.saves) askHome(true); setTimeout(() => { if (view === 'quest-end') earned(); }, 3500);
 }
 // Places won by anyone in the house can be used on every device, the TV included.

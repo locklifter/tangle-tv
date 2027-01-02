@@ -34,14 +34,6 @@ const Solo = (() => {
   }
 
   /* ---------- What is painted ---------- */
-  // A knitted star, or the stitched place of one that is missing, `size` wide, around its middle.
-  let shape1 = null; const STAR = () => shape1 ||= new Path2D('M0-10.200C1.400-10.200 2.700-5.400 3.900-4.500S10.300-3.900 10.700-2.600 6.800 1.300 6.300 2.700 7.700 8.600 6.600 9.400 1.500 6.700 0 6.700-5.500 10.200-6.600 9.400-5.800 4.100-6.300 2.700-11.100-1.300-10.700-2.600-5.100-3.600-3.900-4.500-1.400-10.200 0-10.200z');
-  function star(g, size, on) {
-    const s = STAR(), line = (c, w, dash = []) => { g.strokeStyle = c; g.lineWidth = w; g.setLineDash(dash); g.stroke(s); }; g.save(); g.scale(size / 25, size / 25); g.lineJoin = g.lineCap = 'round';
-    if (!on) { const [a, b, c] = Knit.day() ? ['#d5c8e6', '#efe8f8', '#a08bd0'] : ['#3d2f78', '#5a4a9e', '#ffe08a']; g.fillStyle = b; line(a, 2.6); g.fill(s); line(c, 1.15, [2.1, 1.5]); return g.restore(); }
-    g.save(); g.translate(0, 1.5); g.fillStyle = '#a5620c'; line('#a5620c', 2.4); g.fill(s); g.restore(); const G = g.createRadialGradient(-2, -4, 0, -2, -4, 16); G.addColorStop(0, '#ffe98f'); G.addColorStop(.55, '#ffc93f'); G.addColorStop(1, '#e99a1c'); line('#f2ab2b', 2.2); g.fillStyle = G; g.fill(s);
-    g.save(); g.clip(s); g.strokeStyle = '#a9640440'; g.lineWidth = .5; for (let y = -11; y < 11; y += 2.2) { g.beginPath(); for (let x = -13; x < 12; x += 2.6) { g.moveTo(x, y); g.lineTo(x + 1.3, y + 1.2); g.lineTo(x + 2.6, y); } g.stroke(); } g.restore(); g.scale(.84, .84); line('#fff6d8', .95, [1.9, 1.3]); g.restore();
-  }
   // A word in tiles of felt, `size` its letters, around its middle. plain: a word nobody found, in white.
   const tileWide = (n, size) => n * 1.35 * size;
   function tiles(g, text, size, plain) {
@@ -57,7 +49,7 @@ const Solo = (() => {
     const { W, H } = S, { k, f, spots } = at, K = Porch.kit(S, m, at, P().behind(stageOf(m), W, H)), { crowd, desk, ui, id, day } = K, air = S.group(S.root.box);
     const base = { hits: K.hits, page: K.page, ink: K.ink };
     const feelOf = cat => (mood, ms, hop = true) => { cat.feel(mood, ms); if (hop) mood === 'shock' ? cat.jolt() : mood === 'sad' ? cat.sink() : cat.hop(at.cat.w * .13); };
-    const starOf = on => size => S.piece(id('star', on, size), [-size / 2 - 3, -size / 2 - 3, size + 6, size + 10], g => star(g, size, on)), lit = starOf(true), dim = starOf(false);
+    const starOf = on => size => S.piece(id('star', on, size), [-size / 2 - 3, -size / 2 - 3, size + 6, size + 10], g => Porch.star(g, size, on)), lit = starOf(true), dim = starOf(false);
 
     if (m.kind === 'sum') {
       const now = m.now(), cat = K.pet(crowd, at.cat), b = at.board, board = S.board(desk, b.x, b.y, b.w, { n: m.size, letters: m.letters, gold: m.gold }), q = at.sum, sum = S.group(ui, q.x, q.y), line = [out(), .16 * q.size], num = S.type(sum, 0, 0, F(q.size), '#ffdf5e', { align: 'center', line }), unit = S.type(ui, q.x, q.y + q.dy, F(q.unit), '#fff', { align: 'center', line: [out(), .24 * q.unit] }); num.ready('0123456789'); unit.ready(m.unit(1) + m.unit(2));

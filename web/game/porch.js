@@ -72,13 +72,21 @@ const Porch = (() => {
   }
 
   /* ---------- What is painted ---------- */
+  // A knitted star, or the stitched place of one that is missing, `size` wide, around its middle.
+  let shape1 = null; // the shape is in results.js
+  function star(g, size, on) {
+    const s = shape1 ||= new Path2D(STAR), line = (c, w, dash = []) => { g.strokeStyle = c; g.lineWidth = w; g.setLineDash(dash); g.stroke(s); }; g.save(); g.scale(size / 25, size / 25); g.lineJoin = g.lineCap = 'round';
+    if (!on) { const [a, b, c] = Knit.day() ? ['#d5c8e6', '#efe8f8', '#a08bd0'] : ['#3d2f78', '#5a4a9e', '#ffe08a']; g.fillStyle = b; line(a, 2.6); g.fill(s); line(c, 1.15, [2.1, 1.5]); return g.restore(); }
+    g.save(); g.translate(0, 1.5); g.fillStyle = '#a5620c'; line('#a5620c', 2.4); g.fill(s); g.restore(); const G = g.createRadialGradient(-2, -4, 0, -2, -4, 16); G.addColorStop(0, '#ffe98f'); G.addColorStop(.55, '#ffc93f'); G.addColorStop(1, '#e99a1c'); line('#f2ab2b', 2.2); g.fillStyle = G; g.fill(s);
+    g.save(); g.clip(s); g.strokeStyle = '#a9640440'; g.lineWidth = .5; for (let y = -11; y < 11; y += 2.2) { g.beginPath(); for (let x = -13; x < 12; x += 2.6) { g.moveTo(x, y); g.lineTo(x + 1.3, y + 1.2); g.lineTo(x + 2.6, y); } g.stroke(); } g.restore(); g.scale(.84, .84); line('#fff6d8', .95, [1.9, 1.3]); g.restore();
+  }
   // What the pages of a phone are made of, on their room: solo.js is made with it too. place: another light than that of the page.
   function kit(S, m, at, place) {
     const { W, H } = S, { k, f, spots } = at, root = S.root.box, { hung, key, paint } = place || P().behind(document.body.dataset.stage, W, H), day = Knit.day(), by = Knit.next('back');
     S.back(paint, '', by, key); S.garland(root, hung).light(1);
     const low = S.group(root), desk = S.group(root), crowd = S.group(root), ui = S.group(root), hits = new Map(), id = (...a) => a.map(v => typeof v === 'number' ? v.toFixed(1) : v).join('|') + '|' + day;
     // Something to press: `o` gives way under the finger. far: by how much.
-    const hit = (name, o, far = 4) => { const r = spots[name], y = o.y; let el = null, ring = null; const press = v => { if (o.destroyed) return; o.y = y + (v && !el.disabled ? far : 0); S.draw(); }, seen = v => { if (o.destroyed) return; if (v && !ring) ring = S.pic(o, S.piece(id('ring', r.w, r.h), [-r.w / 2 - 6, -r.h / 2 - 6, r.w + 12, r.h + 12], g => { P().shape(g, -r.w / 2 - 3, -r.h / 2 - 3, r.w + 6, r.h + 6, Math.min(r.h / 2, 24 * k)); g.strokeStyle = '#ffd45c'; g.lineWidth = 4; g.stroke(); })); if (ring) ring.visible = v; S.draw(); };
+    const hit = (name, o, far = 4) => { const r = spots[name], y = o.y; let el = null, ring = null; const press = v => { if (o.destroyed) return; o.y = y + (v && !el.disabled ? far : 0); S.draw(); }, seen = v => { if (o.destroyed) return; if (v && !ring) ring = S.pic(o, S.piece(id('ring', r.w, r.h), [-r.w / 2 - 6, -r.h / 2 - 6, r.w + 12, r.h + 12], g => { P().shape(g, -r.w / 2 - 3, -r.h / 2 - 3, r.w + 6, r.h + 6, r.round ? r.h / 2 + 3 : Math.min(r.h / 2, 24 * k)); g.strokeStyle = '#ffd45c'; g.lineWidth = 4; g.stroke(); })); if (ring) ring.visible = v; S.draw(); };
       hits.set(name, { takes(e) { if (el === e) return; el = e; e.addEventListener('pointerdown', () => press(true)); for (const t of ['pointerup', 'pointercancel', 'pointerleave']) e.addEventListener(t, () => press(false)); e.addEventListener('focus', () => seen(e.matches(':focus-visible'))); e.addEventListener('blur', () => seen(false)); }, off(v) { o.alpha = v ? .55 : 1; } }); return o; };
     // A piece of cloth in its place, with what is on it, painted around its middle.
     const slab = (name, tag, look, inside, at1 = ui) => { const r = spots[name]; if (!r) return null; const m1 = look.pill ? Math.ceil(look.pill.startsWith('pad') ? 14 * k : .16 * r.h + 4) : 16, o = S.group(at1, S.snap(r.x + r.w / 2), S.snap(r.y + r.h / 2)); S.pic(o, S.piece(id('slab', name.replace(/\d+$/, ''), tag, look.pill || look.c, r.w, r.h), [-r.w / 2 - m1, -r.h / 2 - m1, r.w + 2 * m1, r.h + 2 * m1 + 8], g => { if (look.pill) P().cushion(g, look.pill, -r.w / 2, -r.h / 2, r.w, r.h, 3, k); else P().cloth(g, { w: r.w, h: r.h, lip: 5 * k, drop: '#3a2a5530', felt: 220, ...look }); inside?.(g, r.w, r.h); })); return hit(name, o, 4 * k); };
@@ -151,6 +159,6 @@ const Porch = (() => {
     return { cat, demo, hits, page, feel(mood, ms, hop = true) { cat.feel(mood, ms); if (hop) mood === 'angry' || mood === 'shock' ? cat.jolt() : mood === 'sad' ? cat.sink() : cat.hop(at.cat.w * .13); } };
   }
   Hall.add(['door', 'join', 'seek', 'seat'], { files, layout, build });
-  return { layout, kit, tall, two, trayAt, trayHigh, reaction, rxFiles, COIN };
+  return { layout, kit, star, tall, two, trayAt, trayHigh, reaction, rxFiles, COIN };
 })();
 window.Porch = Porch;

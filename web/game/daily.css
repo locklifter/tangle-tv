@@ -1,9 +1,9 @@
-/* The daily puzzle, and the end of a journey board. */
+/* The daily puzzle. */
 /* Batch 6: day */
-:is(.dayin,.questend) .panel:not(.prize){width:100%;box-sizing:border-box;margin:0;border-radius:22px;padding:13px 14px 15px}
-:is(.dayin,.questend) .panel:not(.prize)::before{display:none}
-:is(body[data-scene=night],body[data-scene=party]) :is(.dayin,.questend) .panel:not(.prize){--ink:#fff6e6;--soft:#d9cdf7;color:#fff6e6;background-color:#35276a;box-shadow:inset 0 0 0 2px #8f7be0,0 5px 0 #1b1240}
-.dayin,.questend{--good:#1d7a55;--warm:#8a5a08;--mine:#ffe08a}:is(body[data-scene=night],body[data-scene=party]) :is(.dayin,.questend){--good:#8ff0c4;--warm:#ffd97a;--mine:#fff4dc}
+.dayin .panel{width:100%;box-sizing:border-box;margin:0;border-radius:22px;padding:13px 14px 15px}
+.dayin .panel::before{display:none}
+:is(body[data-scene=night],body[data-scene=party]) .dayin .panel{--ink:#fff6e6;--soft:#d9cdf7;color:#fff6e6;background-color:#35276a;box-shadow:inset 0 0 0 2px #8f7be0,0 5px 0 #1b1240}
+.dayin{--good:#1d7a55;--warm:#8a5a08;--mine:#ffe08a}:is(body[data-scene=night],body[data-scene=party]) .dayin{--good:#8ff0c4;--warm:#ffd97a;--mine:#fff4dc}
 .dayin h3{margin:0 0 9px;font:400 18px/1.1 var(--round);text-align:center;text-shadow:none;color:var(--ink)}
 .dayin.dayin{display:grid;grid-template-columns:minmax(0,1fr);gap:13px;justify-items:center;max-width:380px;margin:auto}
 .dayin.dayin>h1:not(.logo):not(.huge1):not([class*=sp-]){font-size:31px!important;margin:22px auto 2px!important}
@@ -17,17 +17,4 @@
 .dayin .daywho[hidden]{display:none!important}.daywho ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:8px 6px}.daywho li{display:grid;justify-items:center;align-content:start;gap:1px;text-align:center;min-width:0}.daywho li>span{position:relative;width:min(62px,100%)}.daywho .headonly{display:block;width:100%;height:58px}.daywho .wait .headonly{opacity:.55}.daywho b{max-width:100%;font:400 16px/1.1 var(--round);overflow-wrap:anywhere}.daywho small{font:700 13px/1.1 Nunito,sans-serif;color:var(--soft)}.daywho .ok small{color:var(--good)}.daywho .tick{position:absolute;right:-5px;bottom:-1px;width:24px;height:24px}.daywho li.long b{font-size:13px}
 .daygo{width:100%;text-align:center;z-index:3}@media(orientation:portrait){.tabbed .daygo{position:sticky;bottom:calc(54px + env(safe-area-inset-bottom))}}.daygo .btn{width:100%}.dayin .daygo p{margin:10px 0 0;font:700 14px/1.25 Nunito,sans-serif}
 @media(max-width:374px){.daywho ul:has(li:nth-child(7)) b{font-size:13px}.daywho ul:has(li:nth-child(7)) .long b{font-size:11.5px}.daycal strong{font-size:66px}.daycal b{font-size:18px;padding:16px 2px 9px}.daycal em{font-size:17px}.daypal .bigcat{width:100px}.dayin.dayin{gap:11px}.dayin .dayprize b{font-size:20px}.dayin .dayprize .woolbutton{width:23px;height:23px}}
-
-/* The end of a journey board */
-.questend.questend{gap:11px;max-width:380px;margin:0 auto;width:100%}.questend>.bigcat{width:112px;margin-bottom:-12px}.questend h1:not(.logo):not(.huge1):not([class*=sp-]){font-size:32px!important;margin-top:14px!important}.questend.questend .stars.big3{margin:0}
-.reached{display:flex;flex-wrap:wrap;gap:6px 11px;align-items:center;justify-content:center}.questend .reached p{margin:0;font-weight:800;font-size:17px;white-space:nowrap;background:none;padding:0}.reached p b{font:400 28px/1 var(--round)}.reached .coins{margin:0}.questend .aimed{margin:-4px 0 0;font:700 15px/1.2 Nunito,sans-serif}
-.stop{position:relative;display:grid;justify-items:center;--d:54px;--k:#2fa577;--e:#14694a}.stop>b{width:var(--d);height:var(--d);display:grid;place-items:center;border-radius:50%;background:var(--k);color:#fff;font:400 calc(var(--d)*.48)/1 var(--round);box-shadow:0 5px 0 var(--e);outline:2px dashed #ffffffbf;outline-offset:-7px}.stop>small{position:absolute;top:calc(100% + 9px);width:max-content;max-width:130px;text-align:center;font:800 14px/1.1 Nunito,sans-serif;color:var(--ink)}
-.stop.did>small{color:var(--good)}.stop>span{position:absolute;top:calc(100% - 1px);display:flex}.stop>span .star{width:19px;height:19px}.stop>span .star:nth-child(2){translate:0 4px}.stop:has(>span)>small{top:calc(100% + 23px)}.stop.now{--d:68px;--k:#ff4583;--e:#9b1750}.stop.now::before{content:"";position:absolute;z-index:-1;inset:-28px;border-radius:50%;background:radial-gradient(#ffd76a99,#ffd76a00 68%)}.stop.far{--d:40px;--k:#6a58a8;--e:#40317a}.stop.far>b{color:#e4dafc}
-.questend .panel.steps2:not(.prize){display:grid;grid-template-columns:54px minmax(50px,1fr) 68px 34px 40px;align-items:center;padding:28px 26px 54px 28px;isolation:isolate}
-.between2{position:relative;align-self:stretch;z-index:-1}.between2>svg{position:absolute;left:0;top:30%;width:100%;height:40px;overflow:visible}.between2>svg path{fill:none;stroke-linecap:round;vector-effect:non-scaling-stroke}.between2 .edge{stroke:#7a4a12;stroke-width:13px}.between2 .wool{stroke:#ffc24a;stroke-width:9px}.between2 .ply{stroke:#fff2c4;stroke-width:2.5px;stroke-dasharray:7 6}.walks{width:60px}.walks .headonly{display:block;width:100%;height:52px}.between2 .walks{position:absolute;left:calc(50% - 30px);top:-6px}
-.steps2 .dots{height:8px;margin:0 4px;background:radial-gradient(circle at 4px 4px,#8674c4 4px,#0000 4.5px) 0 0/13px 8px}
-.questend .panel.steps1:not(.prize){display:flex;justify-content:center;align-items:center;gap:16px;padding:16px 20px;isolation:isolate}.steps1 .stop{display:flex;align-items:center;gap:14px}.steps1 .stop>:is(small,span){position:static}.steps1 .stop.now{--d:58px}.steps1 .stop.now::before{inset:-22px auto -22px -22px;width:102px}
-.onward{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:11px 10px;width:100%}.onward .btn{width:100%;margin:0;padding-inline:8px}.onward .btn.hot{grid-column:1/-1}.onward .btn.hot~.btn:last-child:nth-child(2){grid-column:1/-1}
-#newwear,#newwear .newwear{width:100%}#newwear:empty{display:none}.questend #newwear .newwear.panel{display:flex;align-items:center;justify-content:center;gap:10px;border:0;padding:7px 14px;border-radius:18px;font:800 15px/1.2 Nunito,sans-serif;cursor:pointer}.newwear .wearicon{width:38px;height:36px;flex:none}
-@media(max-width:374px){.questend .panel.steps2:not(.prize){grid-template-columns:54px minmax(46px,1fr) 68px 20px 34px;padding-inline:16px}.stop.far{--d:34px}.walks{width:50px}.between2 .walks{left:calc(50% - 25px);top:0}.questend.questend{gap:9px}}
 .sent>span{gap:0}.sent em{line-height:1.3}

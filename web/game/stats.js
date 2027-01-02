@@ -1,6 +1,6 @@
 // The numbers of one person: where they stand, their trophies, their words and their parties. On the TV anyone in the
 // house can be chosen; on a phone it is the phone's own player.
-const Numbers = ({ app, boardAndWords, byValue, records, fix, tables, me, saved, kinds, dateOf, langOf, need, today, here, opened }) => {
+const Numbers = ({ app, boardPage, gathering, byValue, records, fix, tables, me, saved, kinds, dateOf, langOf, need, today, here, opened }) => {
   const TV = !!Net.tv, key = s => String(s || '').trim().toLowerCase(), safe = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
   const st = { tab: 'me', who: '', vs: '', kind: 'all', lang: '', letter: '' };
   let people = [], looked = 0, back = 0, open = null; const kept = new Map();
@@ -161,8 +161,8 @@ const Numbers = ({ app, boardAndWords, byValue, records, fix, tables, me, saved,
     const p = person(), r = roundsOf(p).find(x => x.id === id); if (!r || !has(r)) return;
     if (!ready(langOf(r))) return;
     Core.use(langOf(r)); if (!open) back = app.querySelector('.hall.stats .scroller')?.scrollTop || 0; open = id;
-    app.innerHTML = `<div class="stack again"><div class="bar topline"><button class="btn line quiet" data-num="back">${T('Back')}</button><div class="grow"><h2>${plural(r.score, 'point')}</h2><p>${dateOf(r.t)}, ${T(kinds[r.kind] || 'Solo')}, ${plural(r.w.length, 'word')}</p></div></div><div class="two top">${boardAndWords(r.letters, r.size, r.w.map(x => x[0]), null, false, false, r)}</div></div>`;
-    opened(); scrollTo(0, 0); if (w) [...app.querySelectorAll('[data-word]')].find(b => b.dataset.word === w)?.click();
+    boardPage(() => ({ title: plural(r.score, 'point'), say: `${dateOf(r.t)}, ${T(kinds[r.kind] || 'Solo')}, ${plural(r.w.length, 'word')}`, back: 'data-num="back"', letters: r.letters, size: r.size, mine: r.w.map(x => x[0]), rule: r.quest ? { quest: r.quest } : null }), false, 'again');
+    opened(); if (w) [...app.querySelectorAll('[data-word]')].find(b => b.dataset.word === w)?.click();
   }
 
   const person = () => TV ? someone(st.who) || people.find(p => p.mine) || people[0] || own() : own();
@@ -197,7 +197,7 @@ const Numbers = ({ app, boardAndWords, byValue, records, fix, tables, me, saved,
     if (fresh) { st.tab = TV ? 'me' : st.tab; st.vs = st.letter = st.more = ''; looked = 0; kept.clear(); open = null; }
     if (open) return;
     const now = ++turn, first = TV && Store.saves && !people.length;
-    if (first) app.innerHTML = `<div class="stack center stats"><p>${T('Gathering everyone’s results…')}</p></div>`; else paint();
+    if (first) gathering(); else paint();
     if (!Store.saves) return;
     try {
       const had = people.length, p0 = kept.size; await findPeople(); if (now !== turn || !here() || open) return;

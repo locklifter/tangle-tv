@@ -170,7 +170,7 @@ function afterPage(asked) {
 // The words of the round just played, with their board: a page of its own to scroll.
 function partyWords() {
   const g = party?.g, r = party?.last; if (!g || !r) return; const final = g.phase === 'final', counted = g.coop || g.rounds > 1 && g.seats.length > 1, mine = r.w.map(w => w[0]);
-  app.innerHTML = `<div class="stack soloboard"><button class="btn line" data-act="from-words">${T('Back')}</button><h2 class="boardsum">${T(final ? 'Your last round' : counted && g.seats.length > 1 ? 'Words of the round' : 'Your round')}</h2><div class="two top">${boardAndWords(r.letters, r.size, mine, final && !g.coop && g.seats.length > 1 ? new Set(g.dup) : null, final && g.strike, !final && !g.coop, r, counted || final ? othersOf(g) : [])}</div></div>`; scrollTo(0, 0);
+  const others = counted || final ? othersOf(g) : []; boardPage(() => ({ title: T(final ? 'Your last round' : counted && g.seats.length > 1 ? 'Words of the round' : 'Your round'), say: plural(mine.length, 'word'), back: 'data-act="from-words"', letters: r.letters, size: r.size, mine, shared: final && !g.coop && g.seats.length > 1 ? new Set(g.dup) : null, strike: final && g.strike, hide: !final && !g.coop, rule: r, others }));
 }
 // The announcement of a round, then its count-down: the TV's own drawing (hall.js), with this phone's companion alone.
 function countPage(g) {

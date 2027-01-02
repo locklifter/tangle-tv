@@ -65,7 +65,6 @@ main .panel p,main .panel h1,main .panel h2,main h1.logo{text-shadow:none}
 .ghost.bad{animation:tilefall .45s ease-in forwards}.ghost.bad .wool{opacity:.75}@keyframes tilefall{25%{transform:translateY(-.06px)}to{transform:translateY(.9px) rotate(3deg);opacity:0}}
 /* A round */
 .play{display:grid;grid-template-columns:minmax(0,1.350fr) minmax(0,1fr);gap:clamp(16px,4vw,56px);align-items:center}
-
 .buddy{width:92px;margin-bottom:-4px}.score{justify-self:end;font-size:52px;text-align:right;color:#fff;line-height:.9}.score span{display:inline-block}.score small{display:block;font-size:18px}
 .say{height:62px;display:grid;place-items:center;margin:4px 0 8px}
 .chip{display:inline-flex;gap:3px;max-width:100%}.chip b{font:400 27px/1 var(--round);background:var(--gold);color:var(--ink);padding:7px 0 9px;min-width:1.250em;text-align:center;border-radius:10px;box-shadow:0 4px 0 var(--gold2);animation:hop .22s cubic-bezier(.3,1.7,.5,1) both}
@@ -75,26 +74,21 @@ main .panel p,main .panel h1,main .panel h2,main h1.logo{text-shadow:none}
 .say .bad{padding:9px 16px;border-radius:14px;background:color-mix(in srgb,var(--ink) 85%,transparent);color:var(--cream)}
 .say .dupe{padding:9px 16px;border-radius:14px;background:#ffb347;color:#4a2412;font-weight:800;animation:hop .3s cubic-bezier(.3,1.7,.5,1)}
 .ghost.dupe .wool{display:none}.ghost.dupe .yarn{stroke:#ff9a2e;stroke-width:.2;animation:flash .32s 3 both}@keyframes flash{50%{opacity:.15}}
-
 .say .dupe.late{background:#e8476f;color:#fff}
 .board.late .yarn{stroke:#e8476f;stroke-width:.2}.board.late .strand .wool{display:none}
 @keyframes stamp{0%{transform:scale(1.700) rotate(-10deg);opacity:0}14%{transform:scale(.94) rotate(-5deg);opacity:1}22%,82%{transform:scale(1) rotate(-5deg);opacity:1}to{transform:scale(.9) rotate(-5deg);opacity:0}}
 .found .words li.dupe{background:#ffb347;color:#4a2412;box-shadow:0 0 0 4px #fff3dc,0 6px 0 4px #c9711d;animation:jump .5s 3 both;z-index:1;position:relative}@keyframes jump{40%{transform:translateY(-7px) scale(1.120) rotate(-3deg)}}
 .say:empty::before{content:attr(data-hint);font-weight:700;opacity:.85}
 .words{display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:0;list-style:none;position:relative}
-.words li,.words button{color:var(--ink);background:var(--tint);border-radius:12px;padding:4px 12px;font-weight:800;font-size:17px;min-height:0;box-shadow:0 3px 0 var(--tintlip)}
+.words li{color:var(--ink);background:var(--tint);border-radius:12px;padding:4px 12px;font-weight:800;font-size:17px;min-height:0;box-shadow:0 3px 0 var(--tintlip)}
 .found .words li{background:var(--cream);box-shadow:0 3px 0 #3a2a5555}.found .words .new{animation:hop .35s cubic-bezier(.3,1.7,.5,1)}
-.words button{min-height:38px}.words i{font-style:normal;font-weight:700;margin-left:6px;opacity:.75}
-.words .dead{text-decoration:line-through;text-decoration-thickness:3px;text-decoration-color:var(--hot);background:#efdcc6;color:#7a626b;box-shadow:none}
-.words [aria-pressed=true]{background:var(--ink);color:var(--cream);box-shadow:none}.words.best li{box-shadow:0 4px 0 var(--c);background:#fff}
-.revealbox{max-width:min(460px,60vh);margin:0 auto;width:100%;display:block}.revealbox+p{margin-top:4px;color:var(--fg)}
+.words.best li{box-shadow:0 4px 0 var(--c);background:#fff}
 /* Forms */
 .field{display:grid;gap:6px;font-weight:800;border:0}
 input[type=text]{height:56px;border-radius:16px;border:3px solid var(--ink);background:#fff;color:var(--ink);padding:0 14px;font-size:20px;width:100%}
 .code{font:400 34px var(--round)!important;text-transform:uppercase;letter-spacing:.2em}
 .seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{color:var(--ink);background:var(--tint);box-shadow:0 4px 0 var(--tintlip);border-radius:13px;min-width:48px}.seg [aria-pressed=true]{background:var(--ink);color:var(--cream);box-shadow:0 4px 0 var(--inkedge)}
 /* Reactions */
-
 @keyframes rise{0%{transform:scale(.3)}18%{transform:translateY(-14px) scale(1.250)}30%{transform:translateY(-20px)}75%{opacity:1}to{transform:translateY(-90px);opacity:0}}
 @keyframes praise{0%{transform:scale(.2) rotate(-16deg);opacity:0}22%{transform:scale(1.150) rotate(-7deg);opacity:1}32%,70%{transform:scale(1) rotate(-6deg);opacity:1}to{transform:scale(1.100) translateY(-50px) rotate(-4deg);opacity:0}}
 @keyframes drift{0%{transform:scale(.2)}18%{transform:translateY(-30px) scale(1.200) rotate(-8deg)}50%{transform:translate(10px,-90px) rotate(8deg);opacity:1}to{transform:translate(-8px,-190px) rotate(-8deg);opacity:0}}

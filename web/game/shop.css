@@ -28,7 +28,6 @@ body.prizing #earned{display:none}
 /* Two teams at the end stand on two wide spools, as in the count. */
 @media(max-width:350px){.say:empty,.say::before{font-size:13px!important;text-align:center}}
 @media(max-width:380px){.panel.table table{font-size:12.5px}.panel.table th{font-size:11.5px;letter-spacing:-.02em}.panel.table :is(th,td){padding-inline:0 4px}#tabs button{font-size:11px}}
-.knot .crownicon{height:1.1em;width:auto;vertical-align:-.12em}.knot:disabled .crownicon{filter:grayscale(1);opacity:.75}
 /* The rewards of the shop.
    Spools: .sp1 striped and .sp2 dotted lie over the thread in the player's colour (--c); .sp3 rainbow and .sp4 gold have a colour of their own. */
 .spoolicon.sp1 i{background-image:url(spool-stripe.webp),url(spool.webp);background-position:50% 0;background-size:100% auto;background-repeat:repeat;background-blend-mode:normal,multiply}

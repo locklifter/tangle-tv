@@ -32,31 +32,26 @@ function nextWord(by) { const list = tellable(); if (list.length) list[(+$('#mea
 new MutationObserver(() => { if (!$('#meaning').hidden && !tellable().length) closeMeaning(); }).observe(app, { childList: true });
 
 /* ---------- Results of one round ---------- */
-function wordButtons(list, shared = null, strike = false, hide = false, rule = null) {
-  return list.map(w => { const star = rule?.special && Core.boosted(rule, w) || !!rule?.au?.includes(w), base = Core.points(w), p = Core.worth(w, shared, strike, star ? 1 : 0), twice = shared && !shared.has(w); return `<button data-word="${esc(w)}" aria-pressed="false" class="${!hide && !p ? 'dead' : tone(w) + (twice && !hide ? ' twice' : '')}">${word(w)}${hide ? '' : `<i>${star && p ? '<em>★</em> ' : ''}${p > base ? `<em>${base} × ${p / base} =</em> ` : ''}${p}</i>`}</button>`; }).join('');
-}
 const byValue = (a, b) => b.length - a.length || (a < b ? -1 : 1);
-// shared: words found by more than one player, or null when one person played.
-// hide: leave out the points.
-// others: the words of everyone else in the party, once the round has been counted. One list at a time, chosen by a head.
-let lists = null;
-const listOf = who => { const { mine, others, shared, strike, hide, rule } = lists, x = others.find(o => o.pid === who), got = x ? x.words : mine, own = new Set(mine);
-  return `<h3>${x ? got.length ? T('Words of {0}', esc(x.name)) : T('{0} found no words this time', esc(x.name)) : got.length ? T('You found') : T('You found no words this time')}</h3><div class="words ${x ? 'theirs' : ''}">${wordButtons([...got].sort(byValue), shared, strike, hide, x ? { ...rule, au: x.au } : rule).replace(/<button data-word="([a-z]+)"/g, (b, w) => x && own.has(w) ? b + ' data-also' : b)}</div>${x && got.some(w => own.has(w)) ? `<p class="soft">${T('A check marks the words you found too.')}</p>` : ''}`; };
 function othersOf(g) {
   const key = `${g.t0}:${g.round}`; if (party.heard?.key !== key) party.heard = { key, by: {} };
   for (const [pid, p] of players()) if (pid !== me.pid && p.r === g.round && typeof p.words === 'string') party.heard.by[pid] = { pid, name: clean(p.name) || T('Player'), words: [...new Set(p.words.slice(0, 2000).split(','))].filter(w => /^[a-z]{3,25}$/.test(w)), au: String(p.au || '').slice(0, 600).split(',') };
   return g.seats.map((pid, i) => party.heard.by[pid] && { ...party.heard.by[pid], cat: Math.round(num(g.cats[i], 0, Art.cats.length - 1, 0)) }).filter(Boolean);
 }
-function boardAndWords(letters, size, mine, shared, strike, hide, rule = null, others = []) {
-  lists = { mine, others, shared, strike, hide, rule };
-  const tab = (pid, cat, name, n) => `<button data-act="whose" data-v="${esc(pid)}" aria-pressed="${!pid}">${Art.head(cat, 'happy')}<span>${name}</span><b>${n}</b></button>`;
-  const twice = !hide && shared && mine.some(w => !shared.has(w)), dead = !hide && shared && strike && mine.some(w => shared.has(w));
-  const got = new Set([...mine, ...others.flatMap(o => o.words)]), missed = Core.suggest(letters, size).filter(w => !got.has(w)).sort(byValue);
-  return `<div class="stack"><div class="revealbox" data-reveal='${esc(JSON.stringify({ letters, size }))}'>${board(letters, size, [], '', rule?.gold)}</div><p class="soft" style="text-align:center;color:inherit">${T('Tap a word to see its path and what it means.')}</p></div>
-    <div class="panel stack">${others.length ? `<div class="whose" role="group" aria-label="${T('Words of the round')}">${tab('', myCat(), T('You'), mine.length)}${others.map(o => tab(o.pid, o.cat, esc(o.name), o.words.length)).join('')}</div>` : ''}<div class="wholist stack">${listOf('')}</div>
-    ${twice ? `<p class="soft">${T('Words that only you found count double.')}</p>` : ''}
-    ${dead ? `<p class="soft">${T('Crossed-out words were found by someone else too, so they score nothing.')}</p>` : ''}
-    ${rule?.quest ? '' : `<h3>${T('{0} left behind', plural(missed.length, 'everyday word'))}</h3><div class="words">${wordButtons(missed.slice(0, 40), null, false, hide)}</div>`}</div>`; // an adventure board can be played again, so what was missed stays a secret
+// The board of a round with its words, a page drawn by ledger.js. shared: words found by more than one player, or null when one person played. hide: leave out the points.
+// others: the words of everyone else in the party, one list at a time, chosen by a head. of: what it shows, asked again when something of it changes:
+//   { title, say, back: what the way back is, as attributes, or end: how an adventure board went (trail.js), letters, size, mine, rule, shared, strike, hide, others, more: cards before the words }
+let rereading = null, whoseWords = '';
+function boardOf({ title, say, letters, size, mine, shared = null, strike, hide, rule = null, others = [], more = [], end }) {
+  const own = new Set(mine), x = others.find(o => o.pid === whoseWords), got = x ? x.words : mine, all = new Set([...mine, ...others.flatMap(o => o.words)]), missed = Core.suggest(letters, size).filter(w => !all.has(w)).sort(byValue); let n = 0;
+  const tag = (w, { shared, strike, hide, rule, also } = {}) => { const star = rule?.special && Core.boosted(rule, w) || !!rule?.au?.includes(w), base = Core.points(w), p = Core.worth(w, shared, strike, star ? 1 : 0); return { w: Core.show(w), key: w, at: 'word' + n++, n: Math.min(7, w.length), also, ...(hide ? {} : { points: p, star: star && !!p, sum: p > base ? `${base} × ${p / base} =` : '', dead: !p, twice: !!shared && !shared.has(w) }) }; }, head = (pid, cat, name, words) => ({ num: 'whose:' + pid, pid, cat, name, n: words.length, mood: 'happy', on: pid === (x?.pid || '') });
+  const notes = [x && got.some(w => own.has(w)) && T('A check marks the words you found too.'), !hide && shared && mine.some(w => !shared.has(w)) && T('Words that only you found count double.'), !hide && shared && strike && mine.some(w => shared.has(w)) && T('Crossed-out words were found by someone else too, so they score nothing.')].filter(Boolean);
+  return { kind: 'words', tv: Net.tv, title, say, back: end ? '' : T('Back'), ...(end ? { end } : {}), board: { letters, size, gold: rule?.gold, hint: T('Tap a word to see its path and what it means.') }, cards: [...more.map(c => ({ type: 'found', parts: [{ title: c.title, say: c.say, words: [] }, ...(c.words.length ? [{ title: c.list, words: c.words.map(w => tag(w)) }] : [])] })),
+    { type: 'found', whose: others.length ? [head('', myCat(), T('You'), mine), ...others.map(o => head(o.pid, o.cat, o.name, o.words))] : [], parts: [{ title: x ? T(got.length ? 'Words of {0}' : '{0} found no words this time', x.name) : T(got.length ? 'You found' : 'You found no words this time'), words: [...got].sort(byValue).map(w => tag(w, { shared, strike, hide, rule: x ? { ...rule, au: x.au } : rule, also: !!x && own.has(w) })), notes }, ...(rule?.quest ? [] : [{ title: T('{0} left behind', plural(missed.length, 'everyday word')), words: missed.slice(0, 40).map(w => tag(w, { hide })) }])] }] }; // an adventure board can be played again, so what was missed stays a secret
+}
+function boardPage(of, same, mark = '', then) {
+  rereading = { of, mark }; if (!same) whoseWords = ''; const at = same && $('.hall.soloboard .scroller'), top = at ? at.scrollTop : 0, size = at ? at.style.cssText : '', high = at ? at.firstElementChild.style.height : '', o = of(), model = () => boardOf(of()), m = boardOf(o);
+  hallPage(() => { app.innerHTML = `<div class="hall porch soloboard drawnlong ${mark}"><i hidden data-reveal='${esc(JSON.stringify({ letters: o.letters, size: o.size }))}'></i><div class="scroller" style="${size}"><div style="height:${high}"><h1>${esc(m.title)}</h1>${m.end ? endPage(m.end) : `<button ${o.back} data-at="back">${m.back}</button>`}<p>${esc(m.say || '')}</p><p class="letters" role="img" aria-label="${T('Letters: {0}', o.letters.join(' '))}"></p>${m.cards.map(c => `${c.whose?.length ? `<div role="group" aria-label="${T('Words of the round')}">${c.whose.map(f => `<button data-act="whose" data-v="${esc(f.pid)}" data-at="${esc(f.num)}" aria-pressed="${f.on}">${esc(f.name)} ${f.n}</button>`).join('')}</div>` : ''}${c.parts.map(p => `<h2>${esc(p.title)}</h2>${p.say ? `<p>${esc(p.say)}</p>` : ''}<div class="words">${p.words.map(w => `<button data-word="${esc(w.key)}" data-at="${w.at}" aria-pressed="false">${esc(w.w)} ${w.points ?? ''}</button>`).join('')}</div>${(p.notes || []).map(x => `<p>${esc(x)}</p>`).join('')}`).join('')}`).join('')}</div></div></div>`; $('.hall.soloboard .scroller').scrollTop = top; if (hall?.m.kind === 'words') Ledger.ready($('.hall.soloboard'), m); paintTabs(); }, model, () => { const box = $('.hall.soloboard .scroller'); if (box && top && Math.abs(box.scrollTop - top) > 2) box.scrollTop = top; then?.(); });
 }
 let shown = null, standing1 = null; // standing1: today's standing, once it is known: { id, rows, others }
 // What solo.js shows of a game played alone.
@@ -89,8 +84,7 @@ function results(r, again) {
 function tellStanding() { const p = $('#daystand'); if (p) p.textContent = (standing1?.rows || []).map(x => x.place ? `${x.place}. ${x.name}, ${plural(x.score, 'point')}` : `${x.name}, ${T('hasn’t played yet')}`).join('. '); }
 // The board of that game, with every word of it. It is as long as the words are many, so it is a page to scroll, apart.
 function soloWords(r, same) {
-  const mine = r.w.map(w => w[0]); app.innerHTML = `<div class="stack soloboard"><button class="btn line" data-act="from-board">${T('Back')}</button><p class="boardsum">${T('{0}, including {1} of {2} everyday words on the board.', plural(mine.length, 'word'), r.common[0], r.common[1])}</p>
-    ${standing1?.id === r.id ? standing1.others : ''}<div class="two top">${boardAndWords(r.letters, r.size, mine, null)}</div></div>`; if (!same) scrollTo(0, 0);
+  boardPage(() => ({ title: plural(r.score, 'point'), say: T('{0}, including {1} of {2} everyday words on the board.', plural(r.w.length, 'word'), r.common[0], r.common[1]), back: 'data-act="from-board"', letters: r.letters, size: r.size, mine: r.w.map(w => w[0]), more: standing1?.id === r.id && standing1.others ? [standing1.others] : [] }), same);
 }
 
 /* ---------- The end of a round for one player ----------
@@ -98,8 +92,6 @@ function soloWords(r, same) {
    score so far. The finest word is kept for last, then comes the verdict. */
 // A padded, knitted star; one that is missing leaves a stitched empty place.
 const STAR = 'M0-10.200C1.400-10.200 2.700-5.400 3.900-4.500S10.300-3.900 10.700-2.600 6.800 1.300 6.300 2.700 7.700 8.600 6.600 9.400 1.500 6.700 0 6.700-5.500 10.200-6.600 9.400-5.800 4.100-6.300 2.700-11.100-1.300-10.700-2.600-5.100-3.600-3.900-4.500-1.400-10.200 0-10.200z';
-document.body.insertAdjacentHTML('beforeend', '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="plg" cx=".4" cy=".3" r=".75"><stop offset="0" stop-color="#ffe98f"/><stop offset=".55" stop-color="#ffc93f"/><stop offset="1" stop-color="#e99a1c"/></radialGradient><pattern id="plk" width="2.600" height="2.200" patternUnits="userSpaceOnUse"><path d="M0 .3L1.300 1.500L2.600 .3" fill="none" stroke="#a96404" stroke-width=".5" opacity=".42"/></pattern></defs></svg>');
-const star = on => `<svg class="star ${on ? 'on' : ''}" viewBox="-14 -14 28 28" aria-hidden="true"><g class="off" transform="scale(1.120)"><path d="${STAR}" class="o1"/><path d="${STAR}" class="o2"/></g><g class="lit" transform="scale(1.120)"><path d="${STAR}" transform="translate(0 1.500)" fill="#a5620c" stroke="#a5620c" stroke-width="2.400"/><path d="${STAR}" fill="url(#plg)" stroke="#f2ab2b" stroke-width="2.200"/><path d="${STAR}" fill="url(#plk)"/><path d="${STAR}" transform="scale(.84)" fill="none" stroke="#fff6d8" stroke-width=".95" stroke-dasharray="1.900 1.300" stroke-linecap="round"/><path d="M-1.800-6.300C-2.400-4.500-3-3.500-4.800-3.100" stroke="#fff" stroke-width="1.300" fill="none" stroke-linecap="round" opacity=".75"/></g></svg>`;
 const starsOf = r => Core.goals(r.letters, r.size, r.secs).filter(g => r.score >= g).length;
 const verdicts = ['Just warming up', 'Nicely done!', 'Superb!', 'Purrfection!'];
 function finale(r) {

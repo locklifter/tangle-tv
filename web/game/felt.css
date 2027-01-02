@@ -11,28 +11,14 @@ header nav :is(#sound,#ways button).icon svg.feltic{width:28px!important;height:
 header #sound svg.feltic,#ways svg.feltic{translate:0 -.5px}#ways [data-go=stats] svg.feltic{translate:-.25px -1px}
 header nav .langs.langs{height:42px;min-height:0;min-width:42px;box-sizing:border-box}
 /* stops become fluffy felt pads (disc.webp gives fibre and frayed edge), stitched ring, dyed colour */
-.trailmap .knot.knot b{position:relative;isolation:isolate;background:none!important;box-shadow:none!important;width:66px;height:66px;font-size:27px;color:#fff!important;text-shadow:0 2px 0 #0006,0 0 5px #0006;filter:drop-shadow(0 5px 0 var(--e,#6f63a8)) drop-shadow(0 6px 5px #1c103855)}
-.trailmap .knot.knot b::before{content:'';position:absolute;inset:0;z-index:-1;background:url(disc.webp) center/100% 100% var(--c,#a79bd6);background-blend-mode:multiply;-webkit-mask:url(disc.webp) center/100% 100%;mask:url(disc.webp) center/100% 100%}
-.trailmap .knot.knot b::after{content:'';position:absolute;inset:8px;z-index:-1;border-radius:50%;border:2.5px dashed #fffc}
-.trailmap .knot:nth-of-type(6n+1){--c:#f0705a;--e:#a83c2b}.trailmap .knot:nth-of-type(6n+2){--c:#f5a93c;--e:#a9680f}.trailmap .knot:nth-of-type(6n+3){--c:#4fbd98;--e:#23775b}.trailmap .knot:nth-of-type(6n+4){--c:#5fb0ea;--e:#2b6da3}.trailmap .knot:nth-of-type(6n+5){--c:#a58bee;--e:#6348b0}.trailmap .knot:nth-of-type(6n){--c:#ff8fb2;--e:#b94a72}
 /* not reached yet: same dye, washed out */
-.trailmap .knot:disabled:not(.last) b::before{background-color:color-mix(in oklab,var(--c),#c3b8d6 40%)}
-.trailmap .knot:disabled:not(.last) b{}
-.trailmap .knot.knot[aria-pressed=true] b{width:84px;height:84px;font-size:36px}
-.trailmap .knot.knot[aria-pressed=true] b::before{box-shadow:none}
-.trailmap .knot.knot[aria-pressed=true] b::after{inset:11px;border-color:#ffe27a;border-width:3.5px}
-.trailmap .knot.knot.last b{width:88px;height:88px;border-radius:50%}.trailmap .knot.knot.last{--c:#8b74e6;--e:#4b3799}.trailmap .knot.last b::after{border-color:#ffd75e!important}
 /* the road: twisted woollen cord */
-.trailmap>svg .under{stroke:#a84468!important;stroke-width:19}
-.trailmap>svg path:not(.under){stroke:#ff9db4;stroke-width:14;stroke-dasharray:7 2.5}
-.knot .shut{position:absolute;right:-4px;bottom:-4px;width:25px;height:27px;z-index:2}.knot .shut svg{width:100%;height:100%;display:block}
 /* ---------- Batch 3: titles on hanging cloth labels, three ranks of buttons, the TV between rounds ---------- */
 /* every screen title = one cream cloth label, sewn, hung by two threads. Rainbow letters stay reserved for the winner */
 main h1:not(.logo):not(.huge1):not([class*=sp-]){position:relative;z-index:4;width:fit-content!important;max-width:92%;background:url(felt.webp) 0 0/220px #fff4dc!important;background-blend-mode:multiply!important;color:#46308f!important;text-shadow:none!important;-webkit-text-stroke:0;border-radius:.42em!important;padding:.3em .85em .4em!important;line-height:1.05!important;outline:2.5px dashed #e0527f;outline-offset:-7px;box-shadow:0 .14em 0 #c9a876,0 .3em .4em #1b0f4466!important;rotate:-1.2deg}
 body[data-scene=day] main h1:not(.logo):not(.huge1):not([class*=sp-]){color:#1d434d!important}
 main h1:not(.logo):not(.huge1):not([class*=sp-])::before,main h1:not(.logo):not(.huge1):not([class*=sp-])::after{content:"";position:absolute;bottom:calc(100% - .16em);width:3px;height:1.1em;border-radius:3px;background:repeating-linear-gradient(#fff3dc 0 4px,#d9b98a 4px 6px)}
 main h1:not(.logo):not(.huge1):not([class*=sp-])::before{left:16%}main h1:not(.logo):not(.huge1):not([class*=sp-])::after{right:16%}
-
 @media(max-width:760px){main .stack>h1:not(.logo):not(.huge1):not([class*=sp-]){font-size:36px!important}}
 /* The cushions themselves are in cushion.css. Leave: outline only. */
 .btn.line::before{display:none!important}
@@ -42,11 +28,10 @@ main h1:not(.logo):not(.huge1):not([class*=sp-])::before{left:16%}main h1:not(.l
 body[data-scene=day] .btn[data-act=leave][data-act=leave]{background:#fffaf0d9;color:#234c56;box-shadow:inset 0 0 0 2.5px #7f9ea3}
 .tvbox .tv .btn.hot.huge.huge,.tvbox .home .btn.hot.huge.huge{font-size:27px!important;padding:11px 38px 15px!important;min-height:0}
 .tvbox .btn.line.line{font-size:16.5px;padding:9px 20px 11px}
-@media(max-width:760px){.btn.hot.hot{font-size:27px!important;padding-block:17px 20px!important}.journey .btn.hot.hot{font-size:21px!important;padding:12px 20px 15px!important}}
+@media(max-width:760px){.btn.hot.hot{font-size:27px!important;padding-block:17px 20px!important}}
 /* Long names stay on one line; the label is smaller where the page is small */
 main h1:not(.logo):not(.huge1):not([class*=sp-]){margin-inline:auto!important}
-.journey .bar h1:not(.logo):not(.huge1):not([class*=sp-]){font-size:29px!important;white-space:nowrap;padding-inline:.7em!important}
-@media(max-width:359px){main .stack>h1:not(.logo):not(.huge1):not([class*=sp-]){font-size:29px!important}.journey .bar h1:not(.logo):not(.huge1):not([class*=sp-]){font-size:24px!important}}
+@media(max-width:359px){main .stack>h1:not(.logo):not(.huge1):not([class*=sp-]){font-size:29px!important}}
 /* ---------- Batch 4: the round, the winner's lamp, evening in the other places ---------- */
 /* The clock: a ring of wool around a cloth disc. In the last ten seconds, one big yellow number */
 /* The round on the phone: the word in big felt letters, a calm shelf below, whole-cloth buttons */

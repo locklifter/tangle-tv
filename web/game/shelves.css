@@ -20,15 +20,8 @@
 .solox>.panel{gap:10px!important}
 @media(max-width:350px){.seg.pics[data-seg=size] button{gap:7px;font-size:17px!important}}
 /* Titles inside a panel or beside buttons stay their own size */
-
 .topline.panel h1:not(.logo):not(.huge1):not([class*=sp-]){margin:0 auto 6px 0!important;font-size:25px!important}.topline.panel h1:not(.logo):not(.huge1):not([class*=sp-])::before,.topline.panel h1:not(.logo):not(.huge1):not([class*=sp-])::after{display:none}
 /* Everyone's words after a round */
-.whose{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:-4px -6px 0;padding:4px 6px 6px}
-.whose button{flex:1 0 76px;max-width:120px;display:grid;justify-items:center;gap:1px;position:relative;padding:6px 6px 7px;border-radius:16px;background:#ffffff14;color:inherit;font-weight:800;font-size:14px;box-shadow:none}
-.whose svg{width:46px;height:46px}.whose span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.whose b{position:absolute;right:5px;top:5px;min-width:24px;padding:1px 6px;border-radius:12px;background:var(--gold,#ffd45c);color:#35205e;font:400 14px/1.5 var(--round)}
-.whose button[aria-pressed=true]{background:#fff3dc!important;color:#35205e!important}
-.theirs [data-also]::before{content:'\2713';margin-right:5px;font-weight:900}
 /* A new version */
 #fresh{position:fixed;z-index:26;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100vw - 28px);text-align:left;background:#fff3dc!important;color:#35205e!important;border-radius:20px;padding:9px 18px 9px 12px;box-shadow:0 5px 0 #b79a78,0 12px 24px #0006;opacity:1;font-weight:700;font-size:15px}
 #fresh[hidden]{display:none}#fresh svg{width:38px;height:38px;flex:none}#fresh b{display:block;font:400 18px/1.2 var(--round)}

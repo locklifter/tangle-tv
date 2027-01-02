@@ -98,8 +98,7 @@ function earned() {
   const got = things().filter(x => x.got), seen = Local.get('wearSeen', []), fresh = got.filter(x => !seen.includes(x.id)); if (!fresh.length) return;
   Local.set('wearSeen', got.map(x => x.id)); const box = $('#earned'); box.dataset.act = 'closet'; box.classList.remove('paid');
   if (fresh.length < 4) return showPrizes(fresh); // more than that is an older player's results on a new device
-  const strip = view === 'quest-end' && $('#newwear'); // after a journey board there is a place for it in the page, under the buttons
-  if (strip) { strip.innerHTML = `<button class="panel newwear" data-act="closet">${fresh.slice(0, 3).map(x => Art.wearIcon(x.id)).join('')}<span>${T('{0} new accessories', fresh.length)}</span></button>`; Sound.play('love', me.cat); return; }
+  if (view === 'quest-end' && $('.soloboard')) { newWear = fresh.map(x => x.id); boardPage(rereading.of, true, rereading.mark); Sound.play('love', me.cat); return; } // after an adventure board there is a place for it in the page, under the buttons
   box.innerHTML = `${fresh.slice(0, 3).map(x => `<span class="unlock">${Art.wearIcon(x.id)}${Art.lock(x.tier)}</span>`).join('')}<span class="what"><b>${fresh.length > 1 ? T('{0} new accessories!', fresh.length) : T('New: {0}!', T(fresh[0].name))}</b>${T('Touch to dress up')}</span>`;
   box.hidden = false; Sound.play('tap', me.cat); clearTimeout(box.timer);
   setTimeout(() => { if (box.hidden) return; Sound.play('love', me.cat); box.querySelectorAll('.unlock').forEach(u => { const r = u.getBoundingClientRect(); Fx.burst(r.left + r.width / 2, r.top + r.height / 2, 12, ['#ffdf5e', '#fff6c4', '#ff8fc0'], ['star', 'pom'], .7); }); }, Fx.still.matches ? 0 : 900); box.timer = setTimeout(() => { box.hidden = true; }, 8000);

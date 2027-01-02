@@ -66,7 +66,7 @@ const acts = {
   'solo-go': soloGo, 'to-board': () => soloWords(shown), 'from-board': () => results(shown, true), 'cat-next': b => nextMe(+b.dataset.d),
   spend: () => { $('#earned').hidden = true; $('#tabs [data-go=shop]')?.click(); },
   'daily-go': () => { Core.use(lang); startRound({ kind: 'daily', day: today(), letters: Core.board(4, Core.random('tangle-' + today() + (lang === 'fr' ? '-fr' : ''))), size: 4, secs: 180 }); },
-  whose: b => { closeMeaning(); app.querySelector('.wholist').innerHTML = listOf(b.dataset.v); b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); },
+  whose: b => { closeMeaning(); whoseWords = b.dataset.v; boardPage(rereading.of, true, rereading.mark); },
   brag: () => openBrag(), metoo: b => { $('#dare').hidden = true; showOff(b.dataset.kind, true); }, mywords: () => partyWords(), 'from-words': () => { if (!party) return; party.seen = ''; phoneView(); }, bragdone: () => { $('#brag').hidden = true; }, 'co-stop': () => { if (party?.h?.coop) { party.h.lives = 0; if (party.h.passed) party.h.level++; hostNext(); } },
   journey: () => journey(), 'quest-go': b => questGo(b.dataset.id), 'use-place': b => { setPlace(b.dataset.id === place ? '' : b.dataset.id); journey(world); },
   meaningdone: () => closeMeaning(), wordbefore: () => nextWord(-1), wordafter: () => nextWord(1),
@@ -137,9 +137,9 @@ addEventListener('click', e => {
   if (b.closest('[data-seg]')) return choose(b.closest('[data-seg]').dataset.seg, b.dataset.v);
   if (b.dataset.mean) return openMeaning(b);
   if (b.dataset.word) {
-    openMeaning(b);
+    openMeaning(b); app.querySelectorAll('[data-word]').forEach(x => x.setAttribute('aria-pressed', x === b));
+    if (hall?.m.kind === 'words') { const { letters, size } = hall.m.board; return hall.own.trace(Core.pathFor(letters, size, b.dataset.word) || [], b); }
     const box = $('[data-reveal]'); if (!$('.board', box)) return; const { letters, size } = JSON.parse(box.dataset.reveal);
-    app.querySelectorAll('[data-word]').forEach(x => x.setAttribute('aria-pressed', x === b));
     trace($('.board', box), Core.pathFor(letters, size, b.dataset.word) || [], size);
     if (box.getBoundingClientRect().bottom < innerHeight * .3) box.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }
