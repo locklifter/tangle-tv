@@ -1,5 +1,5 @@
 // The players' companions on a screen drawn by knit.js, and all they get up to: they sit on their cushions, change their faces, throw wool, and take off
-// when their player sends a reaction. What happens and when is told elsewhere (live.js, bigscreen.js); here is how it is shown.
+// when their player sends a reaction. What happens and when is told elsewhere (live.js, bigscreen.js); here is how it is shown. `flights` shows the reactions on the other drawn screens too (count.js, podium.js).
 //   Troupe.open(S, seats, { low, crowd, air, sky })   seats: { pid, name, cat, look, wins, c (colour of the cushion, none without one), ink (of the name's label), x, y, w, tag: [size, room], big }
 // An element of the page that stands for a companion (`bind`) passes on what is asked of it: Fx.anim(el, …) then moves the drawing.
 const Troupe = (() => {
@@ -30,6 +30,32 @@ const Troupe = (() => {
   // Up and away: up, in points, is how far. It shrinks as it leaves.
   const rise = up => [T('scale(.15)'), { ...T(`translateY(${-up * .02}px) scale(1.22,.86)`), offset: .07 }, { ...T(`translateY(${-up * .1}px) scale(.92,1.14)`), offset: .15 }, { ...T(`translateY(${-up * .22}px)`), offset: .24 }, { ...T(`translateY(${-up * .9}px) scale(1.06)`), offset: .9 }, T(`translateY(${-up}px) scale(.05)`)].map(f => ({ ...f, easing: 'cubic-bezier(.3,.1,.45,1)' }));
   const launch = up => [T('scale(.2)'), { ...T('scale(1.1,.9)'), offset: .07 }, ...[.1, .13, .16, .19, .22, .25].map((offset, i) => ({ ...T(i % 2 ? 'translate(3%,2%)' : 'translate(-3%,0)'), offset })), { ...T('translateY(5%) scale(1.12,.86)'), offset: .28, easing: 'cubic-bezier(.5,0,.8,.6)' }, T(`translateY(${-up * 1.9}px) scale(.94,1.12)`)];
+
+  /* ---------- A reaction, on any drawn screen ---------- */
+  // find: the companion of a player (S.cat), all: every companion there. Each one takes off from where it is drawn at that moment, in air.
+  function flights(S, air, find, all) {
+    const { W, H } = S, quick = Fx.still.matches, size = Math.min(230, Math.max(112, .135 * W));
+    const rays = s => S.piece(`rays|${Math.round(s)}`, [-s / 2, -s / 2, s, s], g => { const G = g.createRadialGradient(0, 0, 0, 0, 0, s / 2); G.addColorStop(.3, '#ffe37acc'); G.addColorStop(.72, '#ffe37a00'); g.fillStyle = G; for (let i = 0; i < 12; i++) { g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, s / 2, i * Math.PI / 6, i * Math.PI / 6 + .21); g.closePath(); g.fill(); } });
+    const cell = (n, s) => S.piece(`rx|${n}|${Math.round(s)}`, [-s / 2, -s / 2, s, s], g => { const p = P().im('rx'), z = p.naturalWidth / 8; g.drawImage(p, n * z, 0, z, p.naturalHeight, -s / 2, -s / 2, s, s); }); let flying = [];
+    function emote(id, pid) {
+      const r = Emote.all[id], way = WAYS[id], s = find(pid); if (!r || !way || !s || s.box.destroyed) return; if (flying.length > 5) flying.shift().destroy({ children: true });
+      const tall = size * 7 / 6, at = s.box.getGlobalPosition(), x0 = at.x, y0 = at.y - .6 * s.w, y = y0 - 30 - .1 * tall, x = Math.max(size * .6, Math.min(W - size * .6, x0)), up = Math.max(size * .9, Math.min(y - size * .62, .62 * H)), box = S.group(air, x, y), fly = S.group(box), on = ((way.on ?? .5) - .5) * tall, body = S.group(fly, 0, on), back = S.group(body, 0, -on), mid = S.group(body, 0, -on), front = S.group(body, 0, -on); flying.push(box);
+      // The same drawing as the one that sits there, made bigger: nothing has to be painted while everything moves.
+      const k = way.slim || 1, twin = S.cat(mid, 0, tall * (k < 1 ? .5 * k - .36 : .486), s.w, { i: s.i, look: s.look, wins: s.wins, mood: r.mood, live: false, paws: !!r.paws }); twin.box.scale.set(size * k / s.w); twin.box.children[0].visible = false; if (r.crown) { if (twin.worn) twin.worn.visible = false; twin.crown(r.crown); } if (r.paws) twin.pose(r.paws, 2800);
+      if (way.rays) { const o = S.pic(back, rays(1.9 * size), 0, -.1 * size); S.frames(o, [T('none'), T('rotate(360deg)')], ever(5000, 'linear')); }
+      if (way.prop && Knit.have(['rx'])) { const [n, many, w, left, top, steps, o] = way.prop, z = w * size, to = way.under ? back : front, hold = ((way.hold ?? .5) - .5) * z; for (let i = 0; i < many; i++) { const at = S.group(to, (left[i] + w / 2 - .5) * size, (top[i] ?? top) * tall + z / 2 - tall / 2 + hold), p = S.group(at); S.pic(p, cell(n, z), 0, -hold); if (steps && !quick) { const list = steps(i); if (list[0].opacity === 0) p.alpha = 0; S.frames(p, ...eased([list, { ...o, delay: i * (o.after || 0) }]), [z, z]); } } }
+      const gone = () => { flying = flying.filter(b => b !== box); if (!box.destroyed) box.destroy({ children: true }); }; if (quick) { S.after(1600, gone); return box; }
+      if (way.body) { const go = S.frames(body, ...eased(way.body), [size, tall]); if (way.then) go.onfinish = () => S.frames(body, ...eased(way.then), [size, tall]); } S.frames(fly, id === 'rocket' ? launch(up) : rise(up), { duration: 2800 }, [size, tall]).onfinish = gone;
+      if (r.bits) for (const t of [120, 420, 720, 1020, 1320, 1620, ...(r.heavy ? [270, 570, 870, 1170, 1470, 1920] : [])]) S.after(t, () => { if (!box.destroyed) S.burst(x + fly.x, y + fly.y + .25 * tall, r.heavy ? 6 : 4, r.bits[0], r.bits[1], .42); }); return box;
+    }
+    // What any of them may need is painted now, little by little: painting it as they take off held the picture up (217 ms for one, 2027-01-01).
+    S.after(200, async () => {
+      const here = all(), on = () => here.some(c => !c.box.destroyed), ways = Object.values(WAYS).filter(w => w.prop); await Knit.need('rx').catch(() => {}); if (!on()) return;
+      await S.warm(at => { for (const w of ways) cell(w.prop[0], w.prop[2] * size); rays(1.9 * size); for (const { bits } of Object.values(Emote.all)) if (bits) S.ready({ colors: bits[0], kinds: [...new Set(bits[1])] }); });
+      for (const c of here) if (on()) await S.warm(at => { const t = S.cat(at.box, 0, 0, c.w, { i: c.i, look: c.look, wins: c.wins, live: false, paws: true, moods: [...new Set(Object.values(Emote.all).map(r => r.mood))] }); t.crown(Emote.all.king.crown); });
+    });
+    return emote;
+  }
 
   function open(S, seats, { low, crowd, air, sky }) {
     const { W, H } = S, F = (s, w) => P().font(s, w), quick = Fx.still.matches, all = new Map(), one = pid => all.get(pid), crew = S.group(crowd), names = S.group(crowd), /* a name is never behind a hat */ snap = S.snap, big = Math.max(34, Math.min(90, .046 * W)), voice = F(big), rim = .16 * big;
@@ -64,24 +90,11 @@ const Troupe = (() => {
       S.run(ms, v => { const a = Math.min(1, v / .18); box.y = y - 14 * a - (up - 14) * Math.max(0, (v - .18) / .82); if (up > 90) { box.x = x0 + Math.sin(v * 6) * 9; box.rotation = Math.sin(v * 7) * .13; } box.scale.set(size * (v < .18 ? .25 + a : v < .3 ? 1.25 - (v - .18) * 2.1 : 1) * (v > .88 ? (1 - v) / .12 : 1)); }, { ease: 'line', done: () => box.destroy({ children: true }) });
     }
 
-    /* ---------- A reaction ---------- */
-    const rays = s => S.piece(`rays|${Math.round(s)}`, [-s / 2, -s / 2, s, s], g => { const G = g.createRadialGradient(0, 0, 0, 0, 0, s / 2); G.addColorStop(.3, '#ffe37acc'); G.addColorStop(.72, '#ffe37a00'); g.fillStyle = G; for (let i = 0; i < 12; i++) { g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, s / 2, i * Math.PI / 6, i * Math.PI / 6 + .21); g.closePath(); g.fill(); } });
-    const cell = (n, s) => S.piece(`rx|${n}|${Math.round(s)}`, [-s / 2, -s / 2, s, s], g => { const p = P().im('rx'), z = p.naturalWidth / 8; g.drawImage(p, n * z, 0, z, p.naturalHeight, -s / 2, -s / 2, s, s); }); let flying = [];
-    function emote(id, pid) {
-      const r = Emote.all[id], way = WAYS[id], s = one(pid); if (!r || !way || !s) return; if (flying.length > 5) flying.shift().destroy({ children: true });
-      const size = Math.min(230, Math.max(112, .135 * W)), tall = size * 7 / 6, [x0, y0] = s.at(), y = y0 - 30 - .1 * tall, x = Math.max(size * .6, Math.min(W - size * .6, x0)), up = Math.max(size * .9, Math.min(y - size * .62, .62 * H)), box = S.group(air, x, y), fly = S.group(box), on = ((way.on ?? .5) - .5) * tall, body = S.group(fly, 0, on), back = S.group(body, 0, -on), mid = S.group(body, 0, -on), front = S.group(body, 0, -on); flying.push(box);
-      // The same drawing as the one that sits there, made bigger: nothing has to be painted while everything moves.
-      const k = way.slim || 1, twin = S.cat(mid, 0, tall * (k < 1 ? .5 * k - .36 : .486), s.w, { i: s.kind, look: s.look, wins: r.crown ? 0 : s.wins, mood: r.mood, live: false, paws: !!r.paws }); twin.box.scale.set(size * k / s.w); twin.box.children[0].visible = false; if (r.crown) twin.crown(r.crown); if (r.paws) twin.pose(r.paws, 2800);
-      if (way.rays) { const o = S.pic(back, rays(1.9 * size), 0, -.1 * size); S.frames(o, [T('none'), T('rotate(360deg)')], ever(5000, 'linear')); }
-      if (way.prop) { const [n, many, w, left, top, steps, o] = way.prop, z = w * size, to = way.under ? back : front, hold = ((way.hold ?? .5) - .5) * z; for (let i = 0; i < many; i++) { const at = S.group(to, (left[i] + w / 2 - .5) * size, (top[i] ?? top) * tall + z / 2 - tall / 2 + hold), p = S.group(at); S.pic(p, cell(n, z), 0, -hold); if (steps && !quick) { const list = steps(i); if (list[0].opacity === 0) p.alpha = 0; S.frames(p, ...eased([list, { ...o, delay: i * (o.after || 0) }]), [z, z]); } } }
-      const gone = () => { flying = flying.filter(b => b !== box); if (!box.destroyed) box.destroy({ children: true }); }; if (quick) return S.after(1600, gone);
-      if (way.body) { const go = S.frames(body, ...eased(way.body), [size, tall]); if (way.then) go.onfinish = () => S.frames(body, ...eased(way.then), [size, tall]); } S.frames(fly, id === 'rocket' ? launch(up) : rise(up), { duration: 2800 }, [size, tall]).onfinish = gone;
-      if (r.bits) for (const t of [120, 420, 720, 1020, 1320, 1620, ...(r.heavy ? [270, 570, 870, 1170, 1470, 1920] : [])]) S.after(t, () => { if (!box.destroyed) S.burst(x + fly.x, y + fly.y + .25 * tall, r.heavy ? 6 : 4, r.bits[0], r.bits[1], .42); });
-    }
+    const emote = flights(S, air, pid => one(pid)?.cat, () => [...all.values()].map(s => s.cat));
 
     // What may fly is painted now, and what an element of the page that stands for a companion passes on.
     const scarves = [...new Set(seats.map(s => Art.at(s.cat).scarf))]; S.ready({ kinds: ['pom', 'scrap', 'ball', 'star'], colors: [...Art.wools, ...scarves, '#fffaf0', '#ffdf5e'], works: scarves.map(c => [c, '#fffaf0']) }); S.ready({ kinds: ['heart'], colors: ['#ff3d63', '#ff8fa8'] }); S.ready({ kinds: ['pom', 'scrap'], colors: ['#e8745e', '#ffc9b8'] });
-    for (const c of scarves) { ball(c); S.strand(air, c, c, () => [-99, -99], 1); } for (let i = 0; i < 7; i++) cell(i, [.44, .56, .22, 1.04, 1.18, .64, .36][i] * Math.min(230, Math.max(112, .135 * W)));
+    for (const c of scarves) { ball(c); S.strand(air, c, c, () => [-99, -99], 1); }
     const words = S.type(air, 0, 0, voice, '#fff', { line: [out(), rim] }); words.box.visible = false;
     return {
       all, one, under, away, badges, badgeOf, emote, voice, rim, big, letters: text => words.ready(text),
@@ -98,6 +111,6 @@ const Troupe = (() => {
   }
   // A line over the room, on a strip that lets it be read.
   const strip = (S, to, name, text, x, y, size, w = 800) => { const f = P().font(size, w), l = P().measure(text, f) + 1.6 * size, h = 1.7 * size; return S.pic(to, S.piece(`strip|${name}|${text}|${size.toFixed(1)}|${Knit.day()}`, [-l / 2, -h / 2, l, h], g => { P().shape(g, -l / 2, -h / 2, l, h, .7 * size); g.fillStyle = `color-mix(in srgb, ${Knit.css('--halo')} 84%, transparent)`; g.fill(); P().write(g, text, 0, 0, f, Knit.css('--fg')); }), x, y); };
-  return { open, files, strip, MOODS };
+  return { open, files, strip, flights, MOODS };
 })();
 window.Troupe = Troupe;

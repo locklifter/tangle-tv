@@ -260,6 +260,8 @@ const Count = (() => {
     });
     function dot(tone, c, size) { const w = .5 * size, h = .95 * size; return S.piece('dot|' + tone, [0, -h / 2, w, h], g => { P().shape(g, 0, -h / 2, w, h, .2 * size); if (tone === 'n7') { c = g.createLinearGradient(0, -h / 2, 0, h / 2); ['#ff7d98', '#ffc861', '#5cc78a', '#58aef0', '#a47df0'].forEach((q, i) => c.addColorStop(i / 4, q)); } g.fillStyle = c; g.fill(); }); }
     if (tell?.column) for (const [tone, l] of Object.entries(tell.looks)) dot(tone, l.dot, tell.rows.size);
+    // The companion of a player, on their spool or on their team's, and the reactions of the phones.
+    me.companion = pid => { for (const [i, p] of m.players.entries()) { const j = p.cats ? p.who.findIndex(r => r.pid === pid) : p.pid === pid ? 0 : -1; if (j >= 0) return who(p.pid).cats[j]; } }; const flight = Troupe.flights(S, S.group(box), me.companion, () => [...spools.values()].flatMap(s => s.cats)); me.emote = (id, pid) => { me.companion(pid)?.feel(Emote.all[id].mood, 2200); return flight(id, pid); };
     me.button(); lap('pieces'); me.clock = Object.entries(clock).filter(([k]) => k !== 'at').map(([k, v]) => `${k}-${v}`).join('_'); aside?.leave(); return me; } catch (e) { drop(); throw e; }
   }
   return { open, warm, rehearse };

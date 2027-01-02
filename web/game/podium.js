@@ -115,6 +115,7 @@ const Podium = (() => {
       clap(ms) { [...d.cats.values()].filter(c => !kings.has(c.pid)).forEach((c, i) => S.after(250 + i * 120, () => { c.cat.feel('happy', ms); c.cat.clap(ms); })); },
       cheer() { S.confetti(150); S.after(1000, () => { for (const side of [-1, 1]) S.cannon(side, 60); }); },
       feel(pid, mood, ms = 2200) { const c = one(pid); if (!c) return; c.cat.feel(mood, ms); mood === 'sad' ? c.cat.sink() : mood === 'angry' || mood === 'shock' ? c.cat.jolt() : c.cat.hop(.13 * c.w); },
+      emote: Troupe.flights(S, d.air, pid => one(pid)?.cat, () => [...d.cats.values()].map(c => c.cat)), companion: pid => one(pid)?.cat, // the reactions of the phones
       // Now and then one of them does something.
       play() { const list = [...d.cats.values()], c = list[Math.floor(Math.random() * list.length)], what = Math.floor(Math.random() * 3); if (what === 0) { c.cat.feel('happy', 1600); c.cat.hop(.12 * c.w); } else if (what === 1) { const s = Math.random() < .5 ? -1 : 1; c.cat.gaze(s, 0); S.after(900, () => c.cat.gaze(-s, 0)); S.after(1800, () => c.cat.gaze(0, 0)); } else { c.cat.feel('happy', 1500); c.cat.clap(1500); } },
       // The real things of the page over the drawn ones: the buttons, and a place for each companion, where a message from its phone flies up.

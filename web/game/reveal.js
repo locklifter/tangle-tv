@@ -38,7 +38,7 @@ function endShow() {
 // Parts of the game that only some screens need, each fetched once.
 const parts = {};
 const part = f => parts[f] ||= new Promise((ok, no) => { document.head.append(Object.assign(document.createElement('script'), { src: f, onload: ok, onerror() { this.remove(); delete parts[f]; no(Error(f)); } })); });
-const drawing = (f = 'count.js') => part('knit.js').then(() => part(f));
+const drawing = (f = 'count.js') => part('knit.js').then(() => /count|podium/.test(f) && part('troupe.js')).then(() => part(f)); // troupe.js: the reactions
 const warmUp = () => { drawing().then(() => Count.warm()).catch(() => {}); drawing('podium.js').then(() => Podium.warm()).catch(() => {}); };
 // While a round is played, the big screen rehearses the count that comes after it (see count.js): the same players, and words made of this board's letters.
 function rehearse(players, map, l, title, last) {

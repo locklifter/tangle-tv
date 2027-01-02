@@ -73,14 +73,30 @@ function bragged(pid, bg) {
   if (seen === bg[0] || !feat || party.playing || !['lobby', 'results', 'final'].includes(h.phase)) return;
   Brag.add({ feat, pid, name: esc(h.names[pid]), cat: h.cats[pid], look: h.looks?.[pid], crown: crownsOf(pid), others: h.seats.length > 1, mood, seat: p => app.querySelector(`[data-pid="${p}"] .cat`) });
 }
+// Over a page that is not drawn (the results of a round, the end of a party played together), the reactions fly on a pane of glass: a see-through stage of
+// their own. As pieces of page, each one had the whole page worked out and painted again: 53 images a second became 7 (slowed down 6 times, 2027-01-01).
+// It is kept for the next round, out of sight and at rest while nothing flies.
+let pane = null, paning = 0;
+const paned = () => pane && !pane.S.lost() && pane.size === innerWidth + 'x' + innerHeight && app.querySelector('.wrapup,.coopend,.at-final') ? pane : null;
+const breakGlass = () => { if (!pane) return; const p = pane; pane = null; clearTimeout(p.hide); p.S.end(); p.holder.remove(); };
+async function readyGlass() {
+  if (party.playing || paning) return; const key = JSON.stringify([innerWidth, innerHeight, party.h.seats, party.h.cats, party.h.looks]); if (pane?.key === key && !pane.S.lost()) return; paning = 1; breakGlass(); const at = party, size = innerWidth + 'x' + innerHeight, holder = Object.assign(document.createElement('div'), { id: 'pane' });
+  try {
+    await drawing('troupe.js'); await Knit.load(); document.body.append(holder); const S = await Knit.open(holder, { glass: true, lost: breakGlass }); if (party !== at) { S.end(); holder.remove(); return; }
+    // The companions are on the page: only where each one is, and how it looks, is asked of them.
+    const w = Math.round(.1 * innerWidth), still = pid => { const c = app.querySelector(`[data-pid="${pid}"] .cat`); return c && { i: at.h.cats[pid], look: at.h.looks?.[pid], wins: 0, w, box: { destroyed: false, getGlobalPosition() { const [x, y] = Fx.mid(c); return { x, y: y + .6 * w }; } } }; };
+    await Knit.need(...Troupe.files(at.h.seats.map(p => ({ cat: at.h.cats[p], wins: 0, look: at.h.looks?.[p] }))));
+    const fly = Troupe.flights(S, S.group(S.root.box), still, () => at.h.seats.map(still).filter(Boolean)), me = pane = { S, holder, key, size, hide: 0, emote(id, pid) { clearTimeout(me.hide); holder.style.visibility = ''; me.hide = setTimeout(() => { holder.style.visibility = 'hidden'; }, 5000); return fly(id, pid); } }; holder.style.visibility = 'hidden';
+  } catch (e) { console.warn('pane', e); holder.remove(); } finally { paning = 0; }
+}
 function reacted(pid, rx) {
   if (!Array.isArray(rx) || !Emote.known(rx[0])) return;
   const seen = (party.rx ||= {})[pid]; party.rx[pid] = rx[1];
   if (seen === rx[1] || (seen === undefined && rx[1] > 1)) return;
-  const seat = app.querySelector(`[data-pid="${pid}"]`); if (!seat) return;
-  const cat = party.h.cats[pid], el = $('.cat', seat), [x, y] = Fx.mid(el || seat);
-  const r = Emote.all[rx[0]]; mood(el, r.mood, 2200); if (el && r.paws) cast.pose(el, r.paws, 2200);
-  Sound.play(r.sound || rx[0], cat); if (Fx.ink) Fx.ink.emote(rx[0], pid); else Emote.fly(rx[0], x, y - 30, cat, party.h.looks?.[pid], party.playing);
+  const cat = party.h.cats[pid], r = Emote.all[rx[0]], el = app.querySelector(`[data-pid="${pid}"] .cat`), ink = Fx.ink || show?.draw || paned(); if (!el && !show) return;
+  if (el) { mood(el, r.mood, 2200); if (r.paws) cast.pose(el, r.paws, 2200); } Sound.play(r.sound || rx[0], cat);
+  // A drawn screen knows where its companions are: the page under it does not. While the count or the podium is still opening, there is nowhere to take off from.
+  if (ink) return ink.emote(rx[0], pid); if (show || !el) return; const [x, y] = Fx.mid(el); Emote.fly(rx[0], x, y - 30, cat, party.h.looks?.[pid], party.playing);
 }
 // Someone who won the last party they played wears a crown. It gets finer with each win in a row.
 const tables = () => Store.all().filter(r => r.kind === 'table');
@@ -248,6 +264,7 @@ function hostPaint() {
     }
     if (news && h.phase === 'collect') app.querySelectorAll('.cat').forEach(c => mood(c, 'shock', 1800));
     if (news && h.phase === 'final' && h.coop) { Sound.hold(9); Sound.play('crash'); Fx.confetti(170); setTimeout(() => { Fx.cannon(-1, 60); Fx.cannon(1, 60); }, 1000); }
+    if (h.phase === 'results' || h.phase === 'final' && h.coop) readyGlass();
     if (h.phase === 'results') { const got = new Set(words()); missedShow($('.missedbox'), Core.suggest(h.letters, h.size).filter(w => !got.has(w)).sort(byValue).slice(0, 5), h.letters, h.size); if (news && h.coop) h.seats.forEach((p, i) => setTimeout(() => { if (app.querySelector('.coparts')) { Sound.play('join', h.cats[p]); mood($(`.seat[data-pid="${p}"] .cat`), 'love', 1400); } }, 900 + i * 450)); if (news) h.awards?.forEach((a, i) => setTimeout(() => { if (app.querySelector('.awards')) { Sound.play('join', h.cats[a.pid]); mood($(`.seat[data-pid="${a.pid}"] .cat`), 'love', 1600); } }, 900 + i * 900)); }
     if (news && h.phase === 'count' && h.special) Sound.play('fanfare');
   }
