@@ -23,17 +23,5 @@ body[data-scene=day] #meaning#meaning{color:#1d434d;--ink:#1d434d;--soft:#5b7078
 @media(max-width:350px),(max-height:500px){.say .bad>svg{display:none}.say .bad.bad,.say .bad.long{font-size:14.5px!important;padding:7px 11px 9px!important}}@media(max-width:350px){.wordside .miniboard{width:98px}.turnword{gap:8px}#meaning .inside{gap:12px}}#meaning li{overflow-wrap:break-word;hyphens:auto}
 /* 25. The settings on the TV, as on the phone */
 
-
-
-
-
-
 /* 26. A special round is announced on a felt sign */
 .powers{display:flex;gap:2.5vh;justify-content:center}.powers i{width:10.4vh;height:10.4vh;display:grid;place-items:center;border-radius:32%;background:url(felt.webp) 0 0/140px #8fe0b4;background-blend-mode:multiply;outline:2px dashed #ffffff90;outline-offset:-6px;box-shadow:0 .8vh 0 #4f9c79}.powers .bad{background-color:#ff8a5e;box-shadow:0 .8vh 0 #b2492a}.powers i>.power{width:7.4vh;height:7.4vh}
-/* A record made together shows everyone who made it */
-.frames.frames li:has(.n2,.n3,.n4)::before,.frames.frames li:has(.n2,.n3,.n4)::after{display:none}.frames.frames li span:is(.n2,.n3,.n4)>svg{box-sizing:border-box;border:2px dashed var(--k);border-radius:50%;background:url(felt.webp) 0 0/120px #fffaf2;box-shadow:0 0 0 var(--sp) #fbf5ec,0 5px 5px var(--sp) #1c103877}
-.frames.frames li span.by.n2>svg{width:46px!important;height:46px!important;top:-23px;--sp:4px}.frames.frames li span.by.n2>svg:nth-of-type(1){margin-left:-51px}.frames.frames li span.by.n2>svg:nth-of-type(2){margin-left:5px}
-.frames.frames li span.by.n3>svg{width:37px!important;height:37px!important;top:-18.5px;--sp:3.5px}.frames.frames li span.by.n3>svg:nth-of-type(1){margin-left:-63.5px}.frames.frames li span.by.n3>svg:nth-of-type(2){margin-left:-18.5px}.frames.frames li span.by.n3>svg:nth-of-type(3){margin-left:26.5px}
-.frames.frames li span.by.n4>svg{width:30px!important;height:30px!important;top:-15px;--sp:2.5px}.frames.frames li span.by.n4>svg:nth-of-type(1){margin-left:-69px}.frames.frames li span.by.n4>svg:nth-of-type(2){margin-left:-33px}.frames.frames li span.by.n4>svg:nth-of-type(3){margin-left:3px}.frames.frames li span.by.n4>svg:nth-of-type(4){margin-left:39px}
-.frames.frames>li:last-child:nth-child(odd){grid-column:1/-1}
-.tvbox .tvh .records .pals{flex:none;display:grid;grid-template-columns:auto auto;gap:calc(3*var(--u));justify-items:center}.tvbox .tvh .records .pals svg{width:calc(42*var(--u));height:auto;display:block}.tvbox .tvh .records .pals:is(.n3,.n4) svg{width:calc(27*var(--u))}.tvbox .tvh .records .pals.n3 svg:first-child{grid-column:1/-1}

@@ -1,45 +1,5 @@
-/* The podium of the house, records, real shelves, knitted statistics, and solo in pictures. */
-/* ---------- Batch 5: spools at home, real shelves, knitted statistics, solo in pictures ---------- */
-/* podium of the house: the same thread spools as in the game */
-.steps.steps .pd{position:relative;isolation:isolate;height:112px!important;margin-top:-14px;background:none!important;box-shadow:none!important;border-radius:0;color:#3b2a6b;text-shadow:none!important;display:grid;align-content:start;justify-items:center}
-.steps.steps .p1 .pd{height:148px!important}.steps.steps .p3 .pd{height:98px!important}
-.steps .p1 .pd{--k:#ffb81c!important}.steps .p2 .pd{--k:#8fa2ee!important}.steps .p3 .pd{--k:#ee8350!important}
-.steps .pd::after{content:"";position:absolute;z-index:-2;inset:14px 8% 12px}
-.steps .pd::before{content:"";position:absolute;z-index:-1;inset:0 -1%;filter:drop-shadow(0 4px 3px #1c103866)}
-.steps.steps .pd b{font-size:29px!important;color:#fff;-webkit-text-stroke:5px #3a2562;paint-order:stroke fill;line-height:.95!important}
-.steps.steps .p1 .pd b{font-size:40px!important}
-.steps.steps .pd small{box-sizing:border-box;width:88%;margin:1px 0 0!important;padding:5px 4px 6px;background:url(band.webp) 0 0/100% 100%;color:#3b2a6b;font-size:14px!important;line-height:1!important;z-index:1}
-.steps.steps .p1 .pd small{font-size:16px!important}
-.steps.steps .p1 .pd i{margin-top:2px;color:#fff;font-size:13.5px!important;-webkit-text-stroke:3.5px #3a2562;paint-order:stroke fill;opacity:1}
-/* records: patches of dyed felt, each with its winner sewn on a pompon badge */
-.frames.frames{gap:42px 14px!important;margin:36px 4px 24px!important}
-.frames.frames li{--d:color-mix(in oklab,var(--k),#2a1658 36%);position:relative;align-content:start;padding:31px 10px 15px!important;border-radius:22px;color:#fff;background:url(felt.webp) 0 0/200px var(--d)!important;background-blend-mode:multiply!important;box-shadow:inset 0 2px 0 #ffffff40,0 6px 0 color-mix(in oklab,var(--d),#000 38%),0 12px 12px #1c103866!important;outline:2.5px dashed color-mix(in oklab,var(--k),#fff 45%);outline-offset:-8px;font-size:14px;min-height:122px}
-.frames.frames li::before{content:"";position:absolute;left:50%;top:-31px;width:62px;height:62px;margin-left:-31px;background:url(disc.webp) 0 0/100% 100%;filter:drop-shadow(0 4px 2px #1c103877)}
-.frames.frames li::after{content:"";position:absolute;left:50%;top:-25px;width:50px;height:50px;margin-left:-25px;box-sizing:border-box;border:2.5px dashed var(--k);border-radius:50%}
-.frames.frames li span.by svg{position:absolute;z-index:1;left:50%;top:-22px;width:44px!important;height:44px!important;margin-left:-22px}
-.frames.frames li b{color:#ffe08a;font-size:min(27px,7vw);text-shadow:0 2px 0 #1c103888}
-.frames.frames li:nth-child(n){--k:#e8813a}.frames.frames li:nth-child(6n+2){--k:#35b48c}.frames.frames li:nth-child(6n+3){--k:#f0604c}.frames.frames li:nth-child(6n+4){--k:#6f8cf5}.frames.frames li:nth-child(6n+5){--k:#e8a01e}.frames.frames li:nth-child(6n){--k:#e56aa6}
-body[data-scene=day] .frames.frames li{--d:color-mix(in oklab,var(--k),#2a3a58 28%)}
-:root{--wood:url("data:image/webp;base64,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");--lace:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 17'%3E%3Cg fill='none' stroke='%23b79c86' stroke-width='3.4' transform='translate(0 1)'%3E%3Cpath d='M0 1.5H24M0 2C1 18 23 18 24 2M12 2v7M12 9 5 3M12 9l7-6'/%3E%3C/g%3E%3Cg fill='none' stroke='%23fff5e2' stroke-width='2.5'%3E%3Cpath d='M0 1.5H24M0 2C1 18 23 18 24 2M12 2v7M12 9 5 3M12 9l7-6' /%3E%3C/g%3E%3Ccircle cx='12' cy='9' r='2' fill='%23fff5e2'/%3E%3C/svg%3E")}
-/* the plank: real grain, a lit top and a front, with a crochet border hanging from it */
-.racks .onshelf.onshelf::after{height:35px!important;border-radius:0!important;box-shadow:none!important;background:var(--wood) 0 0/100% 23px repeat-x,var(--lace) 0 21px/20px 14px round no-repeat!important;background-repeat:repeat-x,round no-repeat!important;filter:drop-shadow(0 5px 4px #1c103870)}
-.racks .onshelf.onshelf::after{bottom:-16px!important}
-.racks .onshelf.onshelf{margin-bottom:19px}
-.racks .onshelf>*{position:relative;z-index:1}
-.racks .wearables .won .onshelf>svg{filter:drop-shadow(0 4px 3px #1c103866)}
-/* not won yet: a felt cut-out with a pale sewn edge, its padlock hooked on the plank */
-.racks .wearables.wearables :disabled .onshelf>:not(.lock){opacity:1!important;filter:brightness(0) invert(.42) sepia(1) hue-rotate(212deg) saturate(1.5) drop-shadow(1.3px 0 0 #cdbcff) drop-shadow(-1.3px 0 0 #cdbcff) drop-shadow(0 -1.3px 0 #cdbcff)!important}
-body[data-scene=day] .racks .wearables.wearables :disabled .onshelf>:not(.lock){filter:brightness(0) invert(.72) sepia(.6) hue-rotate(110deg) saturate(.7) drop-shadow(1.3px 0 0 #fffdf4) drop-shadow(-1.3px 0 0 #fffdf4) drop-shadow(0 -1.3px 0 #fffdf4) drop-shadow(0 2px 2px #3a2a5544)!important}
-.racks .onshelf .lock.wearicon.wearicon{width:42px;height:46px;margin-bottom:-24px;z-index:3;filter:drop-shadow(0 3px 2px #1c103880)}
-/* rarity: a little sewn ribbon */
-.racks .wearables.wearables em{border-radius:5px;background:url(felt.webp) 0 0/120px #3f86cc!important;background-blend-mode:multiply!important;outline:1.5px dashed #ffffffb0;outline-offset:-3px;padding:5px 9px 6px;rotate:4deg;box-shadow:0 2px 0 #235a93,0 4px 4px #1c103855}
-.racks .wearables.wearables .tier2 em{background-color:#d9941c!important;box-shadow:0 2px 0 #8d5a08,0 4px 4px #1c103855}
-/* progress: twisted yarn drawn through a groove */
-.racks .wearables.wearables i{height:12px!important;border-radius:9px;background:repeating-linear-gradient(115deg,#ffb3cd 0 2px,#f0508a 3px 6px,#b52a60 7px 8px) 0 50%/calc(var(--p)*100%) 100% no-repeat,#1e1446!important;box-shadow:inset 0 2px 3px #0008,0 0 0 2px #a58bee!important}
-body[data-scene=day] .racks .wearables.wearables i{background:repeating-linear-gradient(115deg,#ffb3cd 0 2px,#f0508a 3px 6px,#b52a60 7px 8px) 0 50%/calc(var(--p)*100%) 100% no-repeat,#cbb794!important;box-shadow:inset 0 2px 3px #6b4a2a66,0 0 0 2px #fffaf0!important}
-.racks .wearables.wearables i{margin:4px 3px 3px;width:calc(100% - 10px)}
-.racks .wearables.wearables{row-gap:10px}.racks .wearables :disabled .lock.wearicon{pointer-events:none}
-.tvh{--knit:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='10' viewBox='0 0 12 10'%3E%3Cg stroke-linecap='round' fill='none'%3E%3Cpath d='M1.300 1 5 8M10.700 1 7 8M1.300 11 5 18M10.700 11 7 18M1.300-9 5-2M10.700-9 7-2' stroke='%23fff' stroke-opacity='.42' stroke-width='3.200'/%3E%3Cpath d='M0 3 6 13 12 3M0-7 6 3 12-7' stroke='%23200a40' stroke-opacity='.34' stroke-width='1.300'/%3E%3C/g%3E%3C/svg%3E") 0 0/12px 10px;}
+/* Real shelves, and solo in pictures. */
+/* ---------- Batch 5: real shelves, solo in pictures ---------- */
 /* 2. Solo: choose with pictures */
 .solox{position:relative}
 .solox .scat{position:absolute;right:22px;top:-18px;width:118px;z-index:3;pointer-events:none;text-align:center}
@@ -60,7 +20,7 @@ body[data-scene=day] .racks .wearables.wearables i{background:repeating-linear-g
 .solox>.panel{gap:10px!important}
 @media(max-width:350px){.seg.pics[data-seg=size] button{gap:7px;font-size:17px!important}}
 /* Titles inside a panel or beside buttons stay their own size */
-.house .bar h1.grow.grow{flex:none;margin:.5em auto 0 0!important}
+
 .topline.panel h1:not(.logo):not(.huge1):not([class*=sp-]){margin:0 auto 6px 0!important;font-size:25px!important}.topline.panel h1:not(.logo):not(.huge1):not([class*=sp-])::before,.topline.panel h1:not(.logo):not(.huge1):not([class*=sp-])::after{display:none}
 /* Everyone's words after a round */
 .whose{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:-4px -6px 0;padding:4px 6px 6px}

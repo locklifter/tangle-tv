@@ -1,11 +1,9 @@
 /* Accessories, seasons, daylight, the journey, the tabs, reading from the sofa, statistics. */
 /* Accessories */
 .tvbox .modes{display:none}
-#closet{position:fixed;z-index:25;inset:max(8px,env(safe-area-inset-top)) 0 8px;margin:0 auto;width:min(620px,calc(100vw - 16px));display:flex;flex-direction:column}#closet[hidden]{display:none}.dressing{overflow:hidden}
-#closet h2{margin:0}#closet h3{margin:14px 0 8px}.racks{overflow:auto;overscroll-behavior:contain;padding:0 5px 10px;margin:0 -5px;min-height:0}.mirror{flex:none;display:grid;place-items:center;background:var(--tint);border-radius:22px;margin-top:10px;padding:34px 0 8px}.mirror .cat{width:min(38vw,170px)}
-.wearables{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.wearables button{display:grid;gap:4px;justify-items:center;align-content:start;padding:10px 6px;border-radius:18px;background:var(--tint);box-shadow:0 4px 0 var(--tintlip);font-size:13px;line-height:1.2;color:var(--ink)}
-.wearables b{font:400 15px/1.1 var(--round)}.wearables [aria-pressed=true]{background:var(--gold);box-shadow:0 0 0 3px var(--out),0 6px 0 3px var(--out)}.wearicon{width:100%;height:56px}.wearables :disabled{opacity:1;background:#0000000a;box-shadow:none}.wearables :disabled .wearicon{filter:grayscale(1) opacity(.4)}
-.wearables i{width:80%;height:7px;border-radius:9px;background:linear-gradient(var(--hot),var(--hot)) 0/calc(var(--p)*100%) 100% no-repeat,var(--tintlip)}
+
+.wearicon{width:100%;height:56px}
+
 #earned{position:fixed;z-index:24;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:var(--cream);color:var(--ink);border-radius:22px;padding:10px 20px 10px 14px;box-shadow:0 6px 0 var(--lip),0 14px 30px #0004;text-align:left;width:max-content;max-width:calc(100vw - 20px)}#earned[hidden]{display:none}#earned .wearicon{width:52px;height:46px;flex:none}#earned b{display:block;font:400 19px/1.1 var(--round)}
 /* Seasons */
 @media(prefers-reduced-motion:no-preference){.fall{animation:fall 13s linear infinite;animation-delay:calc(var(--i)*-1.7s)}.flutter{animation:flutter 17s ease-in-out infinite alternate;animation-delay:calc(var(--i)*-6s)}}
@@ -17,20 +15,19 @@
 
 /* In daylight the texts of the show are dark on a light halo, or keep a thick dark outline. */
 body[data-scene=day] :is(.dots,.crowd){color:var(--ink);text-shadow:0 0 4px var(--halo),0 0 8px var(--halo),0 0 12px var(--halo)}
-.wearables em{font:800 11px/1 Nunito,sans-serif;letter-spacing:.05em;text-transform:uppercase;padding:4px 8px;border-radius:9px;background:#cfe0ff;color:#26407c}.wearables .tier2 em{background:linear-gradient(90deg,#ffd45c,#ffb0d0,#c3b5f2);color:#4a2560}
-.wearables .tier2{box-shadow:inset 0 0 0 3px #ffd46a,0 4px 0 #e0b347}.wearables .tier2:disabled{box-shadow:inset 0 0 0 3px #ffd46a99}
+
 #meaning{position:fixed;z-index:23;left:50%;translate:-50% 0;bottom:max(8px,env(safe-area-inset-bottom));width:min(640px,calc(100vw - 16px));max-height:44vh;display:flex;flex-direction:column;gap:6px;padding:14px 18px;text-shadow:none;animation:sheet .22s ease-out}@keyframes sheet{from{transform:translateY(40px);opacity:0}}
 #meaning .bar{flex-wrap:nowrap;gap:6px}#meaning h2{margin:0;font-size:26px;overflow-wrap:anywhere;min-width:0}#meaning .icon{flex:none}
 .senses{overflow:auto;overscroll-behavior:contain;min-height:0;font-size:16px;line-height:1.4}.senses ol{margin:0;padding-left:1.500em}.senses ol.one{list-style:none;padding-left:0}.senses li{margin:3px 0}.senses p{margin:6px 0}.senses .source{font-size:12.500px;margin-top:10px}.senses a{color:inherit;font-weight:800}
 .tvbox #meaning .icon{display:none}.tv #meaning{width:min(46em,80vw)}.tv .senses{font-size:.85em}
 .missedword .means{position:absolute;top:100%;margin:0;width:max-content;max-width:115%;background:var(--cream);color:var(--ink);text-shadow:none;border-radius:12px;padding:.4em .8em 0;border-bottom:.4em solid var(--cream);font-size:.8em;line-height:1.3;font-weight:800;text-align:center;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 @media(max-width:760px){.missedword{height:auto;min-height:9.500em;align-content:start}.missedword .means{position:static;max-width:100%}}
-.house{display:grid;gap:1em;max-width:1320px;margin:0 auto;width:100%}.house h1{margin:0}.house h3{margin:0 0 .3em}.house .panel p{margin:.3em 0}.house .stack{gap:1em}
-:is(.house,.today) :is(ol,ul){list-style:none;margin:.5em 0 0;padding:0;display:grid;gap:.5em}:is(.house,.today) li{display:flex;align-items:center;gap:.6em;min-width:0}:is(.house,.today) li>svg{width:3em;height:3em;flex:none}
-:is(.house,.today) li>em{font:400 1.300em/1 var(--round);width:1.200em;text-align:center;flex:none}:is(.house,.today) li>span{flex:1;min-width:0;display:grid}:is(.house,.today) li strong{font:400 1.500em/1 var(--round)}:is(.house,.today) li small{opacity:.8;font-weight:700}
-.league li>span>i,.today li>span>i{display:block;height:.6em;border-radius:1em;background:linear-gradient(90deg,var(--c) calc(var(--p)*100%),var(--tint) 0);margin-top:.25em}.league li{padding:0 .6em}.league .first{background:#ffe08a;border-radius:16px;padding:.5em .6em}.today ol li{padding:0 .5em}.today .me{background:var(--tint);border-radius:14px;padding:.3em .5em}
-.records li b{font:400 1.250em/1.100 var(--round);overflow-wrap:anywhere}.records li i{font-style:normal;opacity:.85}.duels li>span{grid-template-columns:1fr auto 1fr;gap:.1em .5em}.duels li>span b:nth-child(3){text-align:right}.duels li>span b{overflow:hidden;text-overflow:ellipsis}.duels li>span b:nth-child(2){font:400 1.200em/1 var(--round)}
-.duels li i{grid-column:1/-1;height:.6em;border-radius:1em;background:linear-gradient(90deg,var(--a) calc(var(--p)*100% - 2px),#fff 0 calc(var(--p)*100% + 2px),var(--b) 0)}.mini li b{flex:1}.mini li>svg{width:2.200em;height:2.200em}
+
+.today :is(ol,ul){list-style:none;margin:.5em 0 0;padding:0;display:grid;gap:.5em}.today li{display:flex;align-items:center;gap:.6em;min-width:0}.today li>svg{width:3em;height:3em;flex:none}
+.today li>em{font:400 1.300em/1 var(--round);width:1.200em;text-align:center;flex:none}.today li>span{flex:1;min-width:0;display:grid}.today li strong{font:400 1.500em/1 var(--round)}.today li small{opacity:.8;font-weight:700}
+.today li>span>i{display:block;height:.6em;border-radius:1em;background:linear-gradient(90deg,var(--c) calc(var(--p)*100%),var(--tint) 0);margin-top:.25em}.today ol li{padding:0 .5em}.today .me{background:var(--tint);border-radius:14px;padding:.3em .5em}
+
+.mini li b{flex:1}.mini li>svg{width:2.200em;height:2.200em}
 /* The journey */
 .journey{max-width:760px;margin:auto;gap:12px}.journey .bar .btn{font-size:30px;min-width:58px;padding:2px 14px}.journey .bar .stack{gap:2px}.journey h1{font-size:clamp(32px,6vw,52px)}
 .trailmap{position:relative;height:clamp(230px,36vh,330px)}.trailmap>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.trailmap>svg path{fill:none;stroke:#ff9db4;vector-effect:non-scaling-stroke}.trailmap .under{stroke:#b34d6e;stroke-width:15;stroke-dasharray:none}
@@ -63,7 +60,6 @@ body[data-scene=day] :is(.dots,.crowd){color:var(--ink);text-shadow:0 0 4px var(
 .tabbed main{padding-bottom:96px}.tabbed #earned{bottom:88px}
 #ask{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:16px;background:#1c123a99}#ask[hidden]{display:none}#ask .panel{max-width:420px;gap:12px}#ask .row{justify-content:center}
 
-
 .inside{display:contents}
 @media(max-width:760px){.together .more{gap:8px}.together .more .btn{font-size:15px;padding:7px 8px 9px}
   .modeicon{width:50px;height:50px}
@@ -75,19 +71,17 @@ body[data-scene=day] :is(.dots,.crowd){color:var(--ink);text-shadow:0 0 4px var(
 /* ---------- Reading from the sofa ---------- */
 .tv :is(.ticket p,.wrapup .stack>p,.missedword>span,.crowd>div>b,.stack.center>h2),.stack>.revealbox+p.soft{background:color-mix(in srgb,var(--halo) 86%,transparent);color:var(--fg)!important;border-radius:.8em;padding:.25em .8em .3em;text-shadow:none!important;opacity:1;justify-self:start}
 .tv :is(.stack.center>h2,.missedword>span,.crowd>div>b),.stack>.revealbox+p.soft{justify-self:center}
-.tvbox .house{font-size:.97em}.tvbox .house li small,.tvbox .house .soft{font-size:.95em;opacity:1}
+
 .tvbox [data-act=skip]:focus{outline:3px solid #fff9;box-shadow:none;scale:1}
 .pts{font:400 1.35em/1.15 var(--round);color:var(--ink)}
-.tvbox .records{grid-template-columns:1fr 1fr;gap:.9em}
+
 /* ---------- Statistics ---------- */
 @media(max-width:760px){.stats{gap:14px}}
 /* On the TV each page fits the screen. */
 .stats{margin-block:0 auto}
 .tvbox .stats{gap:.6em;font-size:16px}
 /* ---------- Light surfaces keep dark writing at night ---------- */
-:is(.chip b,.wearables [aria-pressed=true],.words.best li,.words .twice,.league .first,.knot b,.knot.done b,.aim.done,input[type=text]){--ink:var(--paperink);--soft:var(--papersoft);color:var(--paperink)}
+:is(.chip b,.wearables [aria-pressed=true],.words.best li,.words .twice,.knot b,.knot.done b,.aim.done,input[type=text]){--ink:var(--paperink);--soft:var(--papersoft);color:var(--paperink)}
 body:not([data-scene=day]) .btn.line::before{border-color:#ffffff59}body:not([data-scene=day]) .panel::before{opacity:.75}
-body:not([data-scene=day]) .wearables :disabled .wearicon{filter:grayscale(1) brightness(1.35) opacity(.6)}
-.tabbed #closet{bottom:calc(80px + env(safe-area-inset-bottom))}
-/* Who beats whom on a phone: the names share the first line and the score sits under the bar, as on the TV, so that neither pushes the other. */
-@media(min-width:361px){.duels.duels li>span{grid-template-columns:auto auto;justify-content:space-between}.duels.duels li>span b{grid-row:1}.duels.duels li>span>i{grid-row:2}.duels.duels li>span b:nth-child(2){grid-area:3/1/4/-1;justify-self:center}}
+
+

@@ -3,7 +3,7 @@
 @media(max-width:640px){#tabs{gap:2px;padding-inline:5px}#tabs button{font-size:12px;padding-inline:0;letter-spacing:-.01em}}
 /* What is offered, and the buttons a round earned */
 .offer .try{width:min(46vw,24vh,180px);margin:auto}.offer .try>*{width:100%;height:auto}.offer .try.t4{width:min(70vw,260px)}.offer .deal b{display:inline-flex;align-items:center;gap:.2em;font:400 1.25em/1 var(--round);vertical-align:-.12em;white-space:nowrap}.offer .deal{font-size:18px;display:flex;align-items:center;gap:.35em}.oops{font-weight:800;color:var(--hottext)}
-.onspool>.cat{width:74%!important;position:relative;z-index:1}.onspool>.spoolicon{width:62%;height:auto;margin-top:-8%}#closet .spoolicon{height:62px}#closet .spoolicon i{width:auto;height:auto;border-radius:0}#closet .threadicon{margin:10px 0 8px}#prize .shown>.threadicon{width:100%}#prize .shown .onspool .cat{max-height:26vh}#prize span.lock .woolbutton{width:100%;height:auto;display:block}
+.onspool>.cat{width:74%!important;position:relative;z-index:1}.onspool>.spoolicon{width:62%;height:auto;margin-top:-8%}#prize .shown>.threadicon{width:100%}#prize .shown .onspool .cat{max-height:26vh}#prize span.lock .woolbutton{width:100%;height:auto;display:block}
 .coins{display:inline-flex;width:fit-content;align-items:center;gap:6px;margin-top:8px;padding:3px 13px 3px 4px;border-radius:20px;background:#ffd46a;box-shadow:0 3px 0 #dfa53a;color:#234c56;text-shadow:none;-webkit-text-stroke:0}.coins .woolbutton{width:26px;height:26px}.coins b{font:400 18px/1.1 var(--round)}.center>.coins{margin-top:0}
 @media(prefers-reduced-motion:no-preference){.coins .woolbutton{animation:coin .8s .5s cubic-bezier(.3,1.5,.5,1) backwards}@keyframes coin{0%{transform:scale(0) rotate(-200deg)}}}
 @media(min-width:560px) and (max-height:480px){#ask:has(.offer) .offer{grid-template-columns:auto 1fr;max-width:640px;column-gap:44px;text-align:left}.offer .try{grid-row:1/span 4;width:min(30vw,58vh)}.offer .try.t4{width:min(34vw,240px)}}
@@ -27,7 +27,7 @@ body.prizing #earned{display:none}
 @media(min-width:761px) and (max-width:1100px) and (max-height:620px){.tvbox .tv:is(.at-tally,.at-reveal){margin-top:-1.45em;padding-bottom:.2em}}
 /* Two teams at the end stand on two wide spools, as in the count. */
 @media(max-width:350px){.say:empty,.say::before{font-size:13px!important;text-align:center}}
-@media(max-width:380px){.duels li>span>b:nth-child(2){grid-row:2;grid-column:1/-1;text-align:center}.duels li>span>b:not(:nth-child(2)){font-size:.88em;overflow-wrap:anywhere;hyphens:none}.duels li>span>b:nth-child(1){grid-area:1/1/2/3}.duels li>span>b:nth-child(3){grid-area:3/1/4/-1;text-align:right}.duels li>span>i{grid-row:4;grid-column:1/-1}.duels li>span>b:nth-child(1){grid-column:1/-1}.panel.table table{font-size:12.5px}.panel.table th{font-size:11.5px;letter-spacing:-.02em}.panel.table :is(th,td){padding-inline:0 4px}#tabs button{font-size:11px}}
+@media(max-width:380px){.panel.table table{font-size:12.5px}.panel.table th{font-size:11.5px;letter-spacing:-.02em}.panel.table :is(th,td){padding-inline:0 4px}#tabs button{font-size:11px}}
 .knot .crownicon{height:1.1em;width:auto;vertical-align:-.12em}.knot:disabled .crownicon{filter:grayscale(1);opacity:.75}
 /* The rewards of the shop.
    Spools: .sp1 striped and .sp2 dotted lie over the thread in the player's colour (--c); .sp3 rainbow and .sp4 gold have a colour of their own. */
@@ -71,15 +71,8 @@ body.prizing #earned{display:none}
 .rxicon{display:grid;place-items:center;width:100%;aspect-ratio:1.2;overflow:hidden;border-radius:12px;isolation:isolate}.rxicon .rxd{width:68%}.rxicon :is(.rxd,.rxp,.rxrays,.paw){animation:none!important}.rxicon .e-kiss .rxp{top:48%;transform:scale(.8)}.rxicon .e-hmm .rxp{top:-14%;left:62%}.rxicon .e-rocket{margin-top:-30%;width:52%}.rxicon .e-nap .rxp{left:62%;top:-4%}.rxicon .e-flood .rxp{left:-16%;top:26%;width:40%}.rxicon .e-king .rxrays{opacity:.8}
 @media(prefers-reduced-motion:reduce){.fly,.rxd,.rxp,.rxrays{animation:none!important}}
 /* Choosing five reactions, in the wardrobe */
-.myfive{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:12px}.myfive button,.allrx button{border:0;border-radius:18px;background:var(--tint);color:var(--ink);padding:7px 4px 8px;box-shadow:0 4px 0 var(--tintlip);display:grid;justify-items:center;align-content:center;min-width:0;cursor:pointer}.myfive button[aria-pressed=true]{--ink:var(--paperink);background:#ffe9a8;box-shadow:0 0 0 3px var(--out),0 5px 0 3px var(--out)}
-.allrx{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 8px}.allrx b{font:400 14.5px/1.1 var(--round);margin-top:3px;text-align:center}.allrx .rxslot{font:800 12px/1.2 Nunito,sans-serif;color:var(--soft)}#closet :is(.myfive,.allrx) .cat{height:auto}.allrx .headonly{width:70%}.myfive .headonly{width:92%}#closet .rxhint{margin:0 0 8px;text-align:left}
 #prize .shown .rxd{width:min(48vw,26vh);margin:auto}
 :is(.offer .try,#prize .shown) .e-rocket{margin-top:0;padding-bottom:52%;width:78%;margin-inline:auto}
 /* The skins of the board: two by two on their shelves. On the dark one and on the cookies the golden letter has its own gold, to stand out. */
 .gridicon{display:block;width:100%;height:auto;aspect-ratio:1}.sk-night .tile .ring{fill:#b06c10f0}.sk-biscuit .tile .ring{fill:#fff27ad9;stroke:#ff9d00}
-.racks .wearables.boards{grid-template-columns:repeat(2,minmax(0,1fr))}.racks .boards .onshelf{height:146px}.racks .boards .onshelf .gridicon{width:122px;margin-bottom:2px}
-.racktabs .gridicon{width:36px;height:36px}
 /* Six tabs on a phone: smaller words, and only the pictures where the words have no room. */
-@media(max-width:480px){.racktabs:has(>:nth-child(6)){gap:5px}.racktabs:has(>:nth-child(6)) button{font-size:10.5px;padding-inline:0}.racktabs:has(>:nth-child(6)) button>:first-child{max-width:100%}}
-@media(max-width:350px){.racktabs button{font-size:10.5px}.racktabs:has(>:nth-child(6)) button{padding-bottom:7px}.racktabs:has(>:nth-child(6)) span:not([class]){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
-@media(min-width:700px){.racks .wearables.boards{grid-template-columns:repeat(3,minmax(0,1fr))}}

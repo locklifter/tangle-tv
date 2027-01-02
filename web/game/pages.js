@@ -18,7 +18,7 @@ const numbers = Numbers({ app, boardAndWords, byValue, records: () => records(),
 function stats(fresh) { view = 'stats'; scene('day', 'lobby'); numbers.show(fresh); }
 
 /* ---------- The household ---------- */
-const house = Family({ app, words: wordButtons, word, byValue, tables: () => tables(), today, crowns: name => Core.winsInARow(tables(), name) });
+const house = Family({ app, words: wordButtons, byValue, tables: () => tables(), today, crowns: name => Core.winsInARow(tables(), name) });
 async function family() {
   shutCloset();
   view = 'family'; scene('party', 'lobby'); Core.use(lang);

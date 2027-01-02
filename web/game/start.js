@@ -128,8 +128,8 @@ addEventListener('click', e => {
   if (b.dataset.knot) return journey(world, b.dataset.knot);
   if (b.dataset.place !== undefined) return setPlace(b.dataset.place);
   if (b.dataset.light) return setLight(b.dataset.light);
-  if (b.dataset.rack) { rack = +b.dataset.rack; Sound.play('tap', me.cat); drawCloset(); return $(`[data-rack="${rack}"]`).focus({ preventScroll: true }); }
-  if (b.dataset.rxslot) { rxSlot = +b.dataset.rxslot; return closetAgain(); }
+  if (b.dataset.rack) { rack = +b.dataset.rack; Sound.play('tap', me.cat); return drawCloset(); }
+  if (b.dataset.rxslot) { rxSlot = +b.dataset.rxslot; return drawCloset(true); }
   if (b.dataset.rxpick) return rxPut(b.dataset.rxpick);
   if (b.dataset.wear) return putOn(b.dataset.wear);
   if (b.dataset.item) return pickItem(b.dataset.item);

@@ -64,7 +64,7 @@ function sides(on) {
   let box = $('#sides'); if (on && !box) { box = document.createElement('div'); box.id = 'sides'; box.setAttribute('aria-hidden', 'true'); box.innerHTML = '<i></i><i class="r"></i><u></u>'; app.before(box); }
   if (box && !on && !box.className) { box.className = 'open'; setTimeout(() => box.remove(), 800); if (view === 'host') Sound.play('swish'); }
 }
-function scene(name, song) { if (view !== 'host' || name !== 'night') sides(false); if (drapes?.closing) drapes.end(); if (name !== 'party' && view !== 'finale') lights(''); sceneOf = view; if (name !== 'day' && !$('#closet').hidden) { $('#closet').hidden = true; document.body.classList.remove('dressing'); } document.body.dataset.stage = name; document.body.dataset.scene = lightOf(name); document.body.classList.toggle('hosting', !!party?.h && view === 'host'); if (name !== 'night') cast.stop(); Sound.music(party && !party.h ? null : song); }
+function scene(name, song) { if (view !== 'host' || name !== 'night') sides(false); if (drapes?.closing) drapes.end(); if (name !== 'party' && view !== 'finale') lights(''); sceneOf = view; if (name !== 'day') shutCloset(); document.body.dataset.stage = name; document.body.dataset.scene = lightOf(name); document.body.classList.toggle('hosting', !!party?.h && view === 'host'); if (name !== 'night') cast.stop(); Sound.music(party && !party.h ? null : song); }
 // Give a cat a mood for a moment, with a hop.
 function mood(cat, m, ms = 1500, hop = true) {
   if (!cat) return; if (cat.closest('.perch')) return show?.draw?.feel?.(cat.parentNode.dataset.pid, m, ms); if (cat.closest('.play')) return pen?.feel(m, ms, hop); if (cat.closest('.porch')) return hall?.feel(m, ms, hop); // drawn: play.js, porch.js

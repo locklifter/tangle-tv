@@ -5,9 +5,6 @@
 /* The felt buttons at the top (language, settings, back) keep their cloth with !important: gold must win there too. */
 .tvbox header :is(#sound,.brand,.langs,#ways button).icon.icon:focus,.tvbox header nav .langs.langs.langs:focus{background:url(felt.webp) 0 0/160px #ffd45c!important;background-blend-mode:multiply!important;color:#24414d;outline:4px solid #24414d;outline-offset:-4px;box-shadow:0 4px 0 #b06f08!important}.tvbox header :focus svg{color:#24414d}
 
-
-
-
 /* The count holds still: whatever the word is, plain, golden or long, every part keeps its place */
 @media(min-width:900px) and (min-height:501px){main:has(>.tv:is(.at-tally,.at-reveal)){padding-bottom:0}.tvbox:has(main :is(.at-tally,.at-reveal)){overflow:hidden}}
 /* The crown's ribbon: a band of felt in front, its two ends folded behind it, and air between it and the buttons */
@@ -23,4 +20,4 @@ body[data-place=""]:is([data-scene=night],[data-scene=party]):not(.counting):not
 :is(body[data-scene=night],body[data-scene=party]) #tabs{background:url(felt.webp) 0 0/256px #30225f;background-blend-mode:multiply;box-shadow:inset 0 3px 0 #9b86e6,0 -4px 18px #0d062a66}
 /* The phone while the TV counts, and between rounds: the companion on its spool, as at the end of a party */
 /* On these pages the side buttons stay above the medal, a wide spool stays in the middle, and a hat has its own room under the title */
-@media(max-width:760px),(max-height:500px){:is(body[data-scene=night],body[data-scene=party]).dressing.dressing .drawer{background:url(felt.webp) 0 0/256px #30225f;background-blend-mode:multiply;box-shadow:inset 0 3px 0 #9b86e6,0 -6px 20px #0005}}
+

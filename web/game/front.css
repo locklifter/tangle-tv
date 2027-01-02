@@ -35,8 +35,17 @@
 /* A phone's pages before a round are drawn (porch.js). What one writes in stays a field of the page, over the one that is drawn */
 main:has(>.hall.porch){padding-bottom:0;min-height:10px}.porch.porch [hidden]{display:none!important}.porch:not(.bare) .bigcat{position:absolute;margin:0;cursor:pointer}:is(.porch,.options):not(.bare) input:not([type=hidden]){position:absolute;margin:0;padding:0 8px 3px;box-sizing:border-box;min-width:0;min-height:0;border:0;border-radius:16px;outline-offset:3px;background:none;box-shadow:none;color:#24515c;text-align:center;font-family:var(--round);font-weight:400;line-height:1}.porch:not(.bare) input.code{letter-spacing:.3em;padding-left:.45em;text-transform:uppercase}.porch.bare .bigcat{display:none}
 .options [hidden]{display:none!important}.options:not(.bare) :is(.gamecards,.wheels,.wheel,.bar){position:absolute;inset:0;margin:0;pointer-events:none}.options:not(.bare) :is(button,input){pointer-events:auto}
-/* The shop is longer than the screen: the page scrolls, over its drawing (stall.js) */
-.drawnlong:not(.bare) .scroller{position:absolute;overflow:hidden auto;scrollbar-width:none;overscroll-behavior:contain;z-index:0}.drawnlong .scroller::-webkit-scrollbar{display:none}.drawnlong:not(.bare) .scroller button{cursor:pointer}.drawnlong:not(.bare) .scroller button:disabled{cursor:default}.drawnlong.bare .scroller{overflow:auto;max-height:80vh}
+.drawnlong:not(.bare) .scroller{position:absolute;overflow:hidden auto;scrollbar-width:none;overscroll-behavior:contain;z-index:0}
+.drawnlong .scroller::-webkit-scrollbar{display:none}
+.drawnlong:not(.bare) .scroller button{cursor:pointer}
+.drawnlong:not(.bare) .scroller button:disabled{cursor:default}
+.drawnlong.bare .scroller{overflow:auto;max-height:80vh}
+/* The shop and the household are longer than the screen: the page scrolls, over its drawing (stall.js) */
+/* The wardrobe lies over the page, which waits unseen (fitting.js) */
+#closet{position:fixed;inset:0;z-index:8}
+#closet[hidden]{display:none}
+.dressing main{visibility:hidden}
+.closet:not(.bare) .mirror{position:absolute}
 /* The settings: settings.js draws them in this box; the real buttons lie over the drawing, unseen. A phone darkens what is behind */
 #mixer{position:fixed;z-index:60}#mixer[hidden],#mixer [hidden]{display:none!important}#mixer.getting{opacity:0}.mixdraw{position:absolute;inset:0 auto auto 0}
 #mixer:not(.bare) :is(h2,p){position:absolute;width:2px;height:2px;margin:0;overflow:hidden;opacity:0;white-space:nowrap}#mixer:not(.bare) :is(button,input){position:absolute;margin:0;padding:0;min-width:0;min-height:0;border:0;opacity:0!important;overflow:hidden;animation:none;box-sizing:border-box;cursor:pointer}#mixer button:disabled{cursor:default}

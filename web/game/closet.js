@@ -37,36 +37,43 @@ function setLook(look) { me.look = look; Local.set('me', me); dyed(); }
 // The wardrobe also holds what was bought. The shop's things are not counted with those that are won by playing.
 // With a board from the shop comes the plain one, to go back to it.
 const closetThings = () => { const mine = Shop.items.filter(x => x.slot !== undefined && owned(x.id)).map(x => ({ ...x, tier: 0, got: true, need: 1, how: 'From the shop' })); return [...things(), ...mine, ...(mine.some(x => x.slot === 5) ? [{ id: 'b0', slot: 5, n: 0, name: 'Classic', tier: 0, got: true, need: 1, how: 'The first one' }] : [])].sort((a, b) => a.slot === 5 && b.slot === 5 ? a.n - b.n : 0); };
-const iconOf = x => x.rx ? Emote.icon(x.rx, me.cat, me.look) : x.slot === 3 ? Art.spoolIcon(x.n, Art.at(me.cat).scarf) : x.slot === 4 ? Art.threadIcon(x.n) : x.slot === 5 ? Art.gridIcon(x.n) : Art.wearIcon(x.id);
 // The wardrobe has a tab for each kind of thing. Spools and threads share one.
-let rack = 0;
-const racks = () => [['Hats', [0], () => Art.wearIcon('h1')], ['Glasses', [1], () => Art.wearIcon('g2')], ['Neck', [2], () => Art.wearIcon('n3')], ['Spools', [3, 4], () => Art.spoolIcon(1, Art.at(me.cat).scarf)], ['Reactions', null, () => Art.head(party?.g ? myCat() : me.cat, 'happy')], ['Boards', [5], () => Art.gridIcon(me.look?.[5] || 0)]];
-function drawCloset(m = 'idle') {
-  const all = closetThings(), cat = party?.g ? myCat() : me.cat, tiers = ['', 'Rare', 'Legendary'], tabs = racks().map((r, i) => [...r, i]).filter(r => !r[1] || all.some(x => r[1].includes(x.slot)));
-  if (!tabs.some(r => r[3] === rack)) rack = 0;
-  const thing = (x, slot) => `<button class="tier${x.tier} ${x.got ? 'won' : ''}" data-wear="${x.id}" ${x.got ? `aria-pressed="${(me.look?.[slot] || 0) === x.n}"` : 'disabled'} aria-label="${x.got ? T(x.name) : T('A surprise')}. ${T(x.how)}${!x.got && x.need > 1 ? `, ${x.now}/${x.need}` : ''}"><span class="onshelf">${iconOf(x)}${x.got ? '' : Art.lock(x.tier)}</span>${x.got ? `<b>${T(x.name)}</b>` : ''}${x.tier ? `<em>${T(tiers[x.tier])}</em>` : ''}<small>${T(x.how)}</small>${x.got || x.need < 2 ? '' : `<i style="--p:${(x.now / x.need).toFixed(2)}"></i><small>${x.now}/${x.need}</small>`}</button>`;
-  $('#closet').innerHTML = `<div class="bar"><h2 class="grow">${T('Wardrobe')}</h2><button class="btn line" data-act="closetdone">${T('Done')}</button></div><div class="mirror">${Art.cat(cat, m, 0, me.look)}</div>
-    <div class="drawer"><div class="racktabs" role="group" aria-label="${T('Wardrobe')}">${tabs.map(([name, , pic, i]) => `<button data-rack="${i}" aria-pressed="${i === rack}">${pic()}<span>${T(name)}</span></button>`).join('')}</div>
-    <div class="racks">${rack === 0 && party?.g?.crowns?.[party.g.seats.indexOf(me.pid)] > 0 ? `<p class="soft">${T('Your crown takes the place of the hat for now.')}</p>` : ''}${rack === 4 ? rxRack() : racks()[rack][1].map(slot => all.some(x => x.slot === slot) ? `${slot === 4 ? `<h3>${T('Thread')}</h3>` : ''}<div class="wearables ${slot === 5 ? 'boards' : ''}">${all.filter(x => x.slot === slot).map(x => thing(x, slot)).join('')}</div>` : '').join('')}</div></div>`;
+let rack = 0, rxSlot = 0, glad = 0;
+const racks = () => [['Hats', [0], { id: 'h1', slot: 0, n: 1 }], ['Glasses', [1], { id: 'g2', slot: 1, n: 2 }], ['Neck', [2], { id: 'n3', slot: 2, n: 3 }], ['Spools', [3, 4], { slot: 3, n: 1 }], ['Reactions', null, null], ['Boards', [5], { slot: 5, n: me.look?.[5] || 0 }]];
+// What the wardrobe has to show (fitting.js draws it).
+function closetOf() {
+  const all = closetThings(), cat = party?.g ? myCat() : me.cat, tabs = racks().map(([name, slots, x], i) => ({ i, name: T(name), slots, x })).filter(t => !t.slots || all.some(x => t.slots.includes(x.slot))); if (!tabs.some(t => t.i === rack)) rack = 0;
+  const thing = ({ id, slot, n, rx }) => ({ id, slot, n, rx }), cell = x => ({ id: x.id, x: thing(x), got: !!x.got, on: !!x.got && (me.look?.[x.slot] || 0) === x.n, name: x.got ? T(x.name) : '', how: (x.got ? '✓ ' : '') + T(x.how), tier: x.tier, tag: x.tier ? T(['', 'Rare', 'Legendary'][x.tier]) : '', now: x.now, need: x.need }), mine = Shop.items.filter(x => x.rx && owned(x.id)).map(x => x.rx), five = myRx(), known = [...Emote.free, ...mine];
+  return { kind: 'closet', cat, look: me.look, glad, title: T('Wardrobe'), done: $('#tabs').hidden ? T('Done') : '', note: rack === 0 && party?.g?.crowns?.[party.g.seats.indexOf(me.pid)] > 0 ? T('Your crown takes the place of the hat for now.') : '',
+    things: [...all.map(thing), ...known.map(rx => ({ rx }))], tabs: tabs.map(({ i, name, x }) => ({ i, name, x, on: i === rack })),
+    racks: (racks()[rack][1] || []).map(slot => ({ title: slot === 4 ? T('Thread') : '', kind: ['small', 'small', 'small', 'spools', 'long', 'boards'][slot], cells: all.filter(x => x.slot === slot).map(cell) })).filter(r => r.cells.length),
+    // Which reactions the phone shows: touch one of the five places, then the reaction that goes there.
+    rx: rack !== 4 ? null : { hint: T(known.length > 5 ? 'Your five for the TV. Touch a place, then the reaction you want there.' : 'Your five for the TV. The shop has more.'), five, slot: rxSlot, all: known.map(id => ({ id, name: T(Emote.all[id].name), say: five.includes(id) ? T('Spot {0}', five.indexOf(id) + 1) : '' })) } };
 }
-// Which reactions the phone shows: touch one of the five places, then the reaction that goes there.
-let rxSlot = 0;
-function rxRack() {
-  const five = myRx(), all = [...Emote.free, ...Shop.items.filter(x => x.rx && owned(x.id)).map(x => x.rx)], cat = party?.g ? myCat() : me.cat;
-  return `<p class="soft rxhint">${T(all.length > 5 ? 'Your five for the TV. Touch a place, then the reaction you want there.' : 'Your five for the TV. The shop has more.')}</p><div class="myfive">${five.map((id, i) => `<button data-rxslot="${i}" aria-pressed="${i === rxSlot}" aria-label="${T('Spot {0}', i + 1)}: ${T(Emote.all[id].name)}">${Emote.icon(id, cat, me.look)}</button>`).join('')}</div>
-    <div class="allrx">${all.map(id => `<button data-rxpick="${id}">${Emote.icon(id, cat, me.look)}<b>${T(Emote.all[id].name)}</b><span class="rxslot">${five.includes(id) ? T('Spot {0}', five.indexOf(id) + 1) : '&nbsp;'}</span></button>`).join('')}</div>`;
+// keep: the list stays where it is.
+function drawCloset(keep) {
+  const box = $('#closet'), m = closetOf(), as = JSON.stringify([m, lang]), at = $('.scroller', box); if (at && drawCloset.as === as) return; drawCloset.as = as;
+  const top = keep && at ? at.scrollTop : 0, high = at ? at.firstElementChild.style.height : '', size = at?.style.cssText || '', e = box.contains(document.activeElement) && document.activeElement.dataset.at;
+  const ware = c => `<button data-wear="${c.id}" data-at="w${c.id}" ${c.got ? `aria-pressed="${c.on}"` : 'disabled'} aria-label="${c.name || T('A surprise')}. ${c.how}${!c.got && c.need > 1 ? `, ${c.now}/${c.need}` : ''}">${c.name || c.how}</button>`;
+  showHall(() => {
+    box.innerHTML = `<div class="hall porch closet drawnlong"><h2>${m.title}</h2><i class="mirror" data-at="mirror"></i>${m.done ? `<button data-act="closetdone" data-at="done">${m.done}</button>` : ''}<div class="racktabs" role="group" aria-label="${m.title}">${m.tabs.map(t => `<button data-rack="${t.i}" data-at="rack${t.i}" aria-pressed="${t.on}">${t.name}</button>`).join('')}</div>
+      <div class="scroller" style="${size}"><div style="height:${high}">${m.note ? `<p>${m.note}</p>` : ''}${m.racks.map(r => `${r.title ? `<h2>${r.title}</h2>` : ''}<div class="wearables ${r.kind}">${r.cells.map(ware).join('')}</div>`).join('')}${m.rx ? `<p>${m.rx.hint}</p><div class="myfive">${m.rx.five.map((id, i) => `<button data-rxslot="${i}" data-at="slot${i}" aria-pressed="${i === rxSlot}" aria-label="${T('Spot {0}', i + 1)}: ${T(Emote.all[id].name)}"></button>`).join('')}</div><div class="allrx">${m.rx.all.map((x, i) => `<button data-rxpick="${x.id}" data-at="pick${i}">${x.name} ${x.say}</button>`).join('')}</div>` : ''}</div></div></div>`;
+    $('.scroller', box).scrollTop = top; if (e) $(`[data-at="${e}"]`, box)?.focus({ preventScroll: true });
+  }, closetOf);
 }
-function closetAgain() { const at = $('.racks').scrollTop; drawCloset(); $('.racks').scrollTop = at; }
 function rxPut(id) {
-  const five = myRx(), from = five.indexOf(id); if (from >= 0) five[from] = five[rxSlot]; five[rxSlot] = id; me.rx = five; Local.set('me', me); rxSlot = (rxSlot + 1) % 5; closetAgain();
-  const [x, y] = Fx.mid($('.mirror')); Emote.fly(id, x, y + 40, party?.g ? myCat() : me.cat, me.look, true); Sound.play(Emote.all[id].sound || id, me.cat);
+  const five = myRx(), from = five.indexOf(id); if (from >= 0) five[from] = five[rxSlot]; five[rxSlot] = id; me.rx = five; Local.set('me', me); rxSlot = (rxSlot + 1) % 5; drawCloset(true);
+  const [x, y] = Fx.mid($('.mirror')); Emote.fly(id, x, y, party?.g ? myCat() : me.cat, me.look, true); Sound.play(Emote.all[id].sound || id, me.cat);
 }
-function openCloset() { $('#earned').hidden = true; drawCloset(); $('#closet').hidden = false; document.body.classList.add('dressing'); paintTabs(); }
-const shutCloset = () => { $('#closet').hidden = true; document.body.classList.remove('dressing'); };
-function closeCloset() { shutCloset(); paintTabs(); if (view === 'home') home(); else if (view === 'phone') { party.seen = ''; phoneView(); } }
+function openCloset() {
+  const box = $('#closet'); $('#earned').hidden = true; if (!box.hidden) return; covered = $('.hall', app) ? { model: hallPage.model, then: hallPage.then } : null; box.hidden = false; document.body.classList.add('dressing'); paintTabs(); drawCloset();
+}
+// Puts it away; the page that comes next takes the stage. closeCloset goes back to the one that was there.
+function shutCloset() { const box = $('#closet'); if (box.hidden) return; box.hidden = true; box.innerHTML = ''; document.body.classList.remove('dressing'); hallPage.model = covered?.model; hallPage.then = covered?.then; covered = null; }
+function closeCloset() { shutCloset(); paintTabs(); if (view === 'home') home(); else if (view === 'phone') { party.seen = ''; phoneView(); } else if ($('.hall.porch', app)) porchAgain(); if (!$('.hall', app)) leaveStage(); }
 function putOn(id) {
   const x = closetThings().find(x => x.id === id); if (!x?.got) return;
-  const look = wearing(me.look?.[x.slot] === x.n ? { ...x, n: 0 } : x); setLook(look); const at = $('.racks').scrollTop; drawCloset(look[x.slot] ? 'love' : 'idle'); $('.racks').scrollTop = at;
+  const look = wearing(me.look?.[x.slot] === x.n ? { ...x, n: 0 } : x); setLook(look); if (look[x.slot]) glad++; drawCloset(true);
   Sound.play(look[x.slot] ? 'love' : 'tap', me.cat); if (party) publishMine(); Store.sync?.();
 }
 // The buttons that yesterday's puzzle brought, shown once on the front page. The server pays them the day after.
@@ -101,7 +108,7 @@ function earned() {
 // The great moment: a padlock fills the screen, opens, and the companion wears what it hid.
 let prizes = [];
 const wearing = x => [0, 1, 2, 3, 4, 5].map(i => i === x.slot ? x.n : me.look?.[i] || 0);
-function showPrizes(list) { prizes = list; $('#closet').hidden || shutCloset(); prizeNow(); }
+function showPrizes(list) { prizes = list; $('#closet').hidden || closeCloset(); prizeNow(); }
 function prizeNow() {
   const x = prizes[0], tier = x?.price ? x.price < 6000 ? 1 : 2 : x?.tier, box = $('#prize'); if (!x) { box.hidden = true; box.innerHTML = ''; document.body.classList.remove('prizing'); return; }
   box.innerHTML = `<div class="rays" aria-hidden="true"></div><p class="kick">${T(x.price ? 'Bought!' : 'A surprise!')}</p><div class="hidden-thing"><div class="shown">${tryOn(x)}</div>${x.price ? `<span class="lock">${Art.button()}</span>` : Art.lock(x.tier)}</div>

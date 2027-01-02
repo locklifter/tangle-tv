@@ -42,7 +42,7 @@ const Remote = (() => {
   }
   // On these pages a tab or a face opens as soon as it is chosen, without OK.
   let opening = 0;
-  function openSoon(b) { clearTimeout(opening); if (b.matches('.tvp .pages button, .tvs>.topline .faces button') && b.ariaPressed !== 'true') opening = setTimeout(() => { if (b.isConnected && chosen() === b) b.click(); }, 160); }
+  function openSoon(b) { clearTimeout(opening); if (b.matches('.tvp .pages button, .house .pages button, .tvs>.topline .faces button') && b.ariaPressed !== 'true') opening = setTimeout(() => { if (b.isConnected && chosen() === b) b.click(); }, 160); }
   function move(dir) {
     const from = chosen(); if (!from) return settle();
     if (!drawn() && mixer.hidden && app.querySelector('.tvs')) { const b = floors(from, dir); if (b) { moved = true; choose(b); openSoon(b); Sound.play('letter', 0); } return; }

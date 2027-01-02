@@ -12,15 +12,12 @@
 /* the phone */
 /* the points arrive: a thread runs from the word to the spool, and the companion hops */
 
-/* the household's spools wear the same linen label */
-.steps .pd,.tpod .sp{--seam1:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 250' preserveAspectRatio='none'%3E%3Cpath d='M13 15Q200 40 387 15V219Q200 244 13 219Z' fill='none' stroke='%23000' stroke-width='4' stroke-dasharray='12 7' stroke-linecap='round'/%3E%3C/svg%3E") 0 0/100% 100%;--round1:linear-gradient(90deg,#1a0a3e99,#1a0a3e33 11%,#fff0 24%,#fff4 33%,#fff0 45%,#1a0a3e22 66%,#1a0a3e88 91%,#ffd9a044 98%)}
-.linen{position:relative;box-sizing:border-box;width:81%;background:url(tag.webp) 0 0/100% 100%;display:grid;justify-items:center;align-content:center}.linen::after{content:"";position:absolute;inset:0;background:color-mix(in oklab,var(--k),#33245e 25%);-webkit-mask:var(--seam1);mask:var(--seam1);pointer-events:none}
-.steps .pd::after,.tpod .sp::after{background:var(--round1),url(spool-bronze.webp) 50% 0/100% auto;background-blend-mode:normal}.steps .p1 .pd::after,.tpod .p1 .sp::after{background-image:var(--round1),url(spool-gold.webp)}.steps .p2 .pd::after,.tpod .p2 .sp::after{background-image:var(--round1),url(spool-silver.webp)}
-.steps .pd::before{background:url(rim.webp) 0 0/100% 25px no-repeat,url(foot.webp) 0 100%/100% 27px no-repeat}.tpod .sp::before{background:url(rim.webp) 0 0/100% calc(27*var(--u)) no-repeat,url(foot.webp) 0 100%/100% calc(29*var(--u)) no-repeat}
-.tpod .linen{flex:1;margin-bottom:calc(21*var(--u))}.tpod .linen b{color:#33245e;-webkit-text-stroke:0;line-height:.95}.tpod .linen em{background:none;padding:0;margin-top:calc(2*var(--u));width:94%;color:#33245e;position:relative;z-index:1}
-.steps.steps .pd{padding:23px 0 0!important}.steps.steps .p1 .pd{padding-top:24px!important}.steps.steps .p3 .pd{padding-top:22px!important}.steps .linen{height:62px}.steps .p1 .linen{height:96px}.steps .p3 .linen{height:52px}
-.steps.steps .linen b{color:#33245e;-webkit-text-stroke:0}.steps.steps .linen small{background:none;padding:0;width:92%;margin:0!important;color:#33245e}.steps.steps .p1 .linen i{color:#a3155a;-webkit-text-stroke:0}
-.steps.steps .p3 .linen b{font-size:25px!important}
+/* the spools of two bragging at once (brag.js): the same wound thread as in the count */
+.tpod .sp{--seam1:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 250' preserveAspectRatio='none'%3E%3Cpath d='M13 15Q200 40 387 15V219Q200 244 13 219Z' fill='none' stroke='%23000' stroke-width='4' stroke-dasharray='12 7' stroke-linecap='round'/%3E%3C/svg%3E") 0 0/100% 100%;--round1:linear-gradient(90deg,#1a0a3e99,#1a0a3e33 11%,#fff0 24%,#fff4 33%,#fff0 45%,#1a0a3e22 66%,#1a0a3e88 91%,#ffd9a044 98%)}
+
+.tpod .sp::after{background:var(--round1),url(spool-bronze.webp) 50% 0/100% auto;background-blend-mode:normal}.tpod .p1 .sp::after{background-image:var(--round1),url(spool-gold.webp)}.tpod .p2 .sp::after{background-image:var(--round1),url(spool-silver.webp)}
+.tpod .sp::before{background:url(rim.webp) 0 0/100% calc(27*var(--u)) no-repeat,url(foot.webp) 0 100%/100% calc(29*var(--u)) no-repeat}
+
 .spoolicon:after{background-image:url(foot.webp)}.spoolicon.sp4:after{background-image:url(foot-gold.webp)}
 /* under the word there is one short line, and the points land on the spool's rim, clear of the face */
 .got{display:flex;justify-content:center;align-items:center}.got>span{grid-area:auto;justify-self:auto;max-width:none;white-space:nowrap;text-align:center;font:400 1.35em/1 var(--round)!important;display:flex;align-items:center;gap:.4em}
@@ -29,7 +26,6 @@
 /* skipping sits at the end of the thread it skips; the corner above the frames stays empty */
 @media(min-width:761px) and (min-height:501px){.tv.tv .reveal.reveal .row.row{top:auto;bottom:.1em;height:2.3em;right:0;display:flex;align-items:center;justify-content:flex-end;opacity:1;z-index:3}.tv.tv .reveal.reveal .row.row .btn{width:auto;min-width:7.6em;padding:.42em 1.3em .5em;font-size:.95em}body:has(main .tv:is(.at-tally,.at-reveal)) header .icon{visibility:hidden}}
 /* The week's points and the names stay on the linen label, however long they are (--n: characters). */
-.linen{container-type:inline-size}.steps.steps .linen b{white-space:nowrap;font-size:min(29px,calc(88cqw/(var(--n)*.57)))!important}.steps.steps .p1 .linen b{font-size:min(40px,calc(88cqw/(var(--n)*.57)))!important}.steps.steps .p3 .linen b{font-size:min(25px,calc(88cqw/(var(--n)*.57)))!important}
-.steps.steps .linen small{font-size:min(14px,calc(88cqw/(var(--n)*.66)))!important}.steps.steps .p1 .linen small{font-size:min(16px,calc(88cqw/(var(--n)*.66)))!important}.tpod .linen b{white-space:nowrap;font-size:min(var(--v),calc(88cqw/(var(--n)*.57)))}
+
 /* The count's three panels on a wide screen are framed by the board's own cord (cord-d, cord-n: the tray without its knit), at its height. The fireworks show through.
    The frame keeps a layer of its own, so that a new word in the list does not draw it again. */
