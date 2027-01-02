@@ -79,8 +79,8 @@ const Fx = (() => {
       const s = b.size * Math.min(1, b.life * 4) * dpr, flip = b.kind === 'scrap' ? Math.cos(now / 160 + b.ph) : 1;
       g.setTransform(Math.cos(b.a) * s / 64, Math.sin(b.a) * s / 64, -Math.sin(b.a) * s / 64 * flip, Math.cos(b.a) * s / 64 * flip, b.x * dpr, b.y * dpr); g.drawImage(b.img, -32, -32);
     }
-    drawBalls(dt);
-    if (bits.length || balls.length) requestAnimationFrame(frame); else on = false;
+    const flew = balls.length; drawBalls(dt); // a ball that has just arrived is still on the picture: one more image wipes it
+    if (bits.length || flew) requestAnimationFrame(frame); else on = false;
   }
   function add(list) { if (still.matches) return; bits.push(...list); if (bits.length > 420) bits.splice(0, bits.length - 420); if (!on) { on = true; last = performance.now(); requestAnimationFrame(frame); } }
   const make = (x, y, a, v, kind, color, o = {}) => ({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, kind, img: sprite(kind, color), size: rnd(14, 30), g: 900, drag: 1.2, sway: 0, a: rnd(0, 6), spin: rnd(-6, 6), life: rnd(.7, 1.3), ph: rnd(0, 6), ...o });
