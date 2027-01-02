@@ -153,7 +153,6 @@ const Live = (app, mood) => {
     const out = [], best = (f, least) => players.filter(p => !out.some(a => a.pid === p.pid)).map(p => [f(p, notes[p.pid] || {}), p.pid]).filter(x => x[0] >= least).sort((a, b) => b[0] - a[0])[0];
     const give = (title, text, f, least, n = v => v) => { const b = out.length < 3 && players.length > 1 && best(f, least); if (b) out.push({ pid: b[1], title, text, n: n(b[0]) }); };
     const kinds = [
-      () => give('Longest word', '{0} letters', p => Math.max(0, ...p.words.map(w => w.length)), 5),
       () => give('Quickest paw', 'first word after {0} s', (p, n) => n.first === undefined ? -1 : 1000 - (secs - n.first), 985, v => 1000 - v),
       () => give('At the last second', 'a word {0} s before the end', (p, n) => n.last === undefined ? -1 : 100 - n.last, 92, v => 100 - v),
       () => secret || give('On fire', '{0} words in a flash', (p, n) => n.runs || 0, 4),
