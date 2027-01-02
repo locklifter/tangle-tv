@@ -24,10 +24,13 @@ async function openLook() {
 document.addEventListener('visibilitychange', () => { if (!document.hidden) openLook(); });
 
 /* ---------- Party: player's phone ---------- */
+let codeAsked = false; // someone who has a code although a party is open
+const soleParty = () => !codeAsked && openList.length === 1 && !openOf(openList[0]).full ? openList[0].code : ''; // the one party that the big button joins
+const folded = () => { const e = $('#joincode'); return !!soleParty() && !e?.value && document.activeElement !== e; }; // the field for a code stays while somebody uses it
 function joinForm(code = '', name = me.name) {
-  leaveParty(); view = 'join'; scene('day', 'lobby');
+  codeAsked = false; leaveParty(); view = 'join'; scene('day', 'lobby');
   const known = /^[a-z]{4}$/i.test(code), turn = (d, at, name) => `<button type="button" data-act="cat-next" data-d="${d}" data-at="${at}" aria-label="${name}"></button>`; joinSay('');
-  hallPage(() => { app.innerHTML = `<form id="joinform" class="hall porch join"><h1>${T('Who’s coming?')}</h1>${known ? `<p class="roomcode" aria-label="${T('Party code')} ${esc(code)}">${esc(code.toUpperCase())}</p><input type="hidden" id="joincode" value="${esc(code)}">` : `<div id="open"></div><input class="code" type="text" id="joincode" data-at="code" aria-label="${T('Party code')}" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="····" value="${esc(code)}">`}
+  hallPage(() => { app.innerHTML = `<form id="joinform" class="hall porch join"><h1>${T('Who’s coming?')}</h1>${known ? `<p class="roomcode" aria-label="${T('Party code')} ${esc(code)}">${esc(code.toUpperCase())}</p><input type="hidden" id="joincode" value="${esc(code)}">` : `<div id="open"></div><input class="code" type="text" id="joincode" data-at="code" aria-label="${T('Party code')}" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="····" value="${esc(code)}"><button type="button" data-act="askcode" data-at="havecode">${T('I have a code')}</button>`}
     ${turn(-1, 'before', T('Previous companion'))}${ghostMe('happy')}<input type="text" id="joinname" data-at="name" aria-label="${T('Your name')}" maxlength="14" autocomplete="nickname" placeholder="${T('Your name')}" value="${esc(name)}">${turn(1, 'after', T('Next companion'))}
     ${myChoice().map((c, i) => `<button type="button" data-cat="${c}" data-at="p${i}" aria-label="${T(Art.cats[c].name)}" aria-pressed="${c === me.cat}"></button>`).join('')}<p id="joinsay" role="alert"></p><button class="btn hot huge" data-at="go">${T('Hop in!')}</button></form>`; openPaint(false); }, () => joinOf(known ? code : ''));
   if (!known && !openList.length) $('#joincode').focus(); else if (!name) $('#joinname').focus(); // otherwise the keyboard would hide the list and the companion
@@ -35,7 +38,7 @@ function joinForm(code = '', name = me.name) {
 }
 function joinOf(code) {
   const list = myChoice(), at = Math.max(0, list.indexOf(me.cat)), near = d => list[(at + d + list.length) % list.length];
-  return { kind: 'join', title: T('Who’s coming?'), code, open: code ? [] : openList.map(openOf), openTitle: openTitle(), codeSay: T('Party code'), cat: me.cat, look: me.look, near: [near(-1), near(1)], picks: list, alert: $('#joinsay')?.textContent || '', go: T('Hop in!') };
+  const sole = !code && folded(); return { kind: 'join', sole, have: T('I have a code'), title: T('Who’s coming?'), code, open: code ? [] : openList.map(openOf).map(o => sole ? { ...o, go: '' } : o), openTitle: openTitle(), codeSay: T('Party code'), cat: me.cat, look: me.look, near: [near(-1), near(1)], picks: list, alert: $('#joinsay')?.textContent || '', go: T('Hop in!') };
 }
 // What is wrong with the form.
 function joinSay(text) { const p = $('#joinsay'); if (!p || p.textContent === text) return; p.textContent = text; porchAgain(); }
@@ -150,7 +153,7 @@ function afterOf(g) {
       nums: [words(party.last.w.length), ...coin(several ? Shop.of(party.last, me.pid) : 0)], left: icon('list', several ? 'The words' : 'My words'), go: last ? T(several ? 'The big reveal' : 'Reveal the scores') : T('Next round') };
   }
   const won = !g.coop && rank === 1 && my > 0, lost = !won && !g.coop && wore > 0 && !crowns && party.bared !== g.t0, side = g.sides[i] ? 1 : 0, n = num(mine[3], 0, 1e4, 0);
-  return { ...m, wins: crowns || (won ? 1 : lost ? wore : 0), lost, mood: won || g.coop ? 'love' : 'happy', flag: g.teams ? { name: T(teams[side].name), color: teams[side].color } : null,
+  return { ...m, win: won, wins: crowns || (won ? 1 : lost ? wore : 0), lost, mood: won || g.coop ? 'love' : 'happy', flag: g.teams ? { name: T(teams[side].name), color: teams[side].color } : null,
     title: g.coop ? g.reached.level ? T('{0} done together!', plural(g.reached.level, 'level')) : T('Next time you’ll make it!') : g.duel ? won ? new Set(totals).size === 1 ? T('The two teams tie') : T('Your team wins!') : T('The other team wins') : won ? totals.filter(t => t === my).length > 1 ? T('A tie for first') : T('You win') : T('You came {0}', lang === 'fr' ? rank === 1 ? '1er' : rank + 'e' : rank + (['th', 'st', 'nd', 'rd'][rank] || 'th')),
     say: g.coop ? g.reached.record ? T('A new record for the house!') : '' : won ? crownText(crowns || 1) : wore ? T('Your crown has a new owner. Win it back!') : '', c: g.coop || rank > 3 || !my ? '#63c5b5' : ['', '#ffc02e', '#b9c4ea', '#f0915a'][rank], medal: g.coop ? 0 : rank,
     nums: [...(g.coop ? [] : [points(my)]), words(n), ...coin(bought)], left: icon('bars', 'My stats'), more: party.last ? icon('list', 'The words') : null, go: T('Play again') };

@@ -77,7 +77,7 @@ const praise = { 2: 'Nice', 3: 'Lovely', 5: 'Purrfect', 11: 'Unreal' };
 function repeat(word, path) {
   const shownWord = Core.show(word).toUpperCase();
   round.chain = 0; streak(0); Sound.play('again'); navigator.vibrate?.([45, 60, 45]); mood($('.buddy .cat'), 'shock', 900);
-  pen?.release(path, 'dupe'); say(T('{0} already found', shownWord), 'dupe'); pen?.float.stamp(shownWord, T('Already found!')); pen?.words.again(shownWord);
+  pen?.release(path, 'dupe'); say(T('{0} already found', shownWord), 'dupe'); pen?.words.again(shownWord);
 }
 const hush = () => pen?.float.hush();
 function submit(word, path) {

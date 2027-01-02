@@ -81,7 +81,7 @@ const acts = {
     round.words.forEach(w => { w[2] = w[2].map(turn); }); if (round.mal) round.mal.cells = round.mal.cells.map(turn); if (round.tip) round.tip.cell = turn(round.tip.cell);
     round.sel = []; typed = ''; Local.set('live', live()); turnBoard();
   },
-  host: () => host(), resume: () => host(Local.get('host', null)), join: () => joinForm(), recode: () => { Local.del('joined'); joinForm(); },
+  host: () => host(), resume: () => host(Local.get('host', null)), join: () => joinForm(), askcode: () => { codeAsked = true; porchAgain(); $('#joincode')?.focus(); }, recode: () => { Local.del('joined'); joinForm(); },
   next: () => hostNext(), tune: () => { party.tune = !party.tune; party.more = false; hostPaint(); }, more: () => { party.more = !party.more; hostPaint(); },
   leave: () => { const out = () => { const was = party?.h; if (!was && party?.g && party.g.phase !== 'final') Local.set('left', { code: party.code, at: Date.now() }); go('home', true); if (was) { Local.del('host'); home(); } }; if (!Net.tv && busyNow()) ask(out); else out(); },
   quit: () => { closeMixer(); if (party) acts.leave(); else go('home'); }, stay: () => closeAsk(), quityes: () => { const f = onYes; closeAsk(); f?.(); }, rejoin: () => { const l = Local.get('left', null); Local.del('left'); if (l && me.name) join(l.code); else joinForm(l?.code || ''); },
@@ -151,7 +151,7 @@ addEventListener('change', e => {
 });
 addEventListener('submit', e => {
   e.preventDefault();
-  const code = $('#joincode').value.trim().toLowerCase(), name = clean($('#joinname').value);
+  const code = ($('#joincode').value.trim() || soleParty()).toLowerCase(), name = clean($('#joinname').value);
   if (!/^[a-z]{4}$/.test(code)) return joinSay(T('The code is the four letters on the big screen.'));
   if (!name) return joinSay(T('Enter a name for the scoreboard.'));
   me.name = name; Local.set('me', me); join(code);
