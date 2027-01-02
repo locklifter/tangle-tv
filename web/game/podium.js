@@ -89,7 +89,7 @@ const Podium = (() => {
     const t0 = performance.now(); await need(m); if (!still()) return null;
     const holder = document.createElement('div'); holder.id = 'stage'; holder.className = 'getting'; document.getElementById('room').after(holder); let S; try { S = await Knit.open(holder, { lost }); } catch (e) { holder.remove(); throw e; }
     const leave = () => { S.close(); holder.remove(); if (!document.querySelector('#stage')) document.body.classList.remove('drawn'); }; if (!still()) { leave(); return null; }
-    const at = layout(m, innerWidth, innerHeight, edges()), had = S.painted(), d = build(S, m, at), made = S.painted() - had, quick = Fx.still.matches, kings = new Set(m.winners), one = pid => d.cats.get(pid);
+    const sure = f => { try { return f(); } catch (e) { leave(); throw e; } }, at = sure(() => layout(m, innerWidth, innerHeight, edges())), had = S.painted(), d = sure(() => build(S, m, at)), made = S.painted() - had, quick = Fx.still.matches, kings = new Set(m.winners), one = pid => d.cats.get(pid);
     // Where a crown sits on a companion, and how big it is there.
     const spot = (c, wins) => { const [x, y] = c.at(), k = c.w / 120; return { x, y: y - 111 * k, k: k * Art.hatSize(wins) }; };
     const ribbon = (i, pop) => { d.ribbons.forEach((o, j) => { o.visible = i === j; }); const o = d.ribbons[i]; if (o && pop && !quick) { o.scale.set(1.25); S.to(o, { scale: 1 }, 300); } S.draw(); };

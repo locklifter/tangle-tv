@@ -210,7 +210,7 @@ const Knit = (() => {
     }
     // A few thousandths of a second in each image, so that what moves goes on moving. Behind the closed curtain nothing does: there it takes nearly all the time there is.
     const share = () => typeof drapes !== 'undefined' && drapes?.still ? 60 : 4;
-    const drain = (jobs, wanted) => new Promise(ok => { const next = () => { if (over || resting || !wanted()) return ok(false); const t = performance.now(), n = painted; while (jobs.length && performance.now() - t < share()) jobs.shift()(); ahead += painted - n; if (!jobs.length) return ok(true); requestAnimationFrame(next); }; requestAnimationFrame(next); });
+    const drain = (jobs, wanted) => new Promise(ok => { const next = () => { if (over || resting || !wanted()) return ok(false); const t = performance.now(), n = painted; while (jobs.length && performance.now() - t < share()) try { jobs.shift()(); } catch (e) { console.warn('warm', e); } /* one that fails must not hold up the others, nor who waits for them */ ahead += painted - n; if (!jobs.length) return ok(true); requestAnimationFrame(next); }; requestAnimationFrame(next); });
     // The same for a screen that is made step by step: between enter and leave nothing is painted or shown, it all goes to a place of its own. done: what it lacked is painted, little by little.
     const aside = wanted => {
       const jobs = [], mine = turn, at = { box: new P.Container(), ui: document.createElement('div') }; let own = { root: at, moves: [], later: [], off: [] }, was = null, shut = false; const swap = to => { const old = { root, moves, later, off }; ({ root, moves, later, off } = to); S.root = root; return old; };

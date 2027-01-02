@@ -119,7 +119,7 @@ const Hall = (() => {
         box.querySelectorAll('.seat').forEach(d.troupe.bind);
       },
       show() { document.body.classList.add('drawn'); holder.className = ''; me.took ??= Math.round(performance.now() - t0); }, close() { if (gone) return; gone = true; leave(); }, give() { if (gone) return null; gone = true; holder.remove(); return S; },
-    }; make(m); return me;
+    }; try { make(m); } catch (e) { me.close(); throw e; } return me; // a stage that is left open weighs on the TV
   }
   return { open, edges, prepare, layout, row, label, add(kinds, maker) { for (const k of kinds) others[k] = maker; } };
 })();

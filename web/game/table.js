@@ -91,7 +91,7 @@ const Table = (() => {
   async function open(m, { lost, still, from }) {
     const t0 = performance.now(); await need(m); if (!still()) return null; const holder = hold(); let S; try { S = await Knit.open(holder, { lost, from }); } catch (e) { holder.remove(); throw e; }
     const leave = () => { clean(); S.close(); holder.remove(); if (!document.querySelector('#stage')) document.body.classList.remove('drawn'); }; if (!still()) { leave(); return null; }
-    const at = layout(m, S.W, S.H, edges()), had = S.painted(), d = build(S, m, at), made = S.painted() - had, mine = off; off = []; let late = false, beat = null, over = '', gone = false, ended = false; const was = S.painted();
+    const sure = f => { try { return f(); } catch (e) { leave(); throw e; } }, at = sure(() => layout(m, S.W, S.H, edges())), had = S.painted(), d = sure(() => build(S, m, at)), made = S.painted() - had, mine = off; off = []; let late = false, beat = null, over = '', gone = false, ended = false; const was = S.painted();
     const me = {
       S, at, made, /* how many pieces had to be painted */ parts: { title: d.title, clock: d.dial.box, board: d.slab, glow: d.glow }, troupe: d.troupe, took: Math.round(performance.now() - t0), late: () => S.painted() - was, ink: d.troupe.ink, fight: d.fight, coop: d.coop, says: d.says, say: d.say, deal() { d.board.deal(); },
       finish(i) { if (ended) return; ended = true; beat?.stop?.(); beat = null; d.troupe.shiver(false); d.garland.light(1); S.turnTo('late', 400); d.finish(i); },

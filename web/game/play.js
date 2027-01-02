@@ -25,10 +25,11 @@ const Play = (() => {
   const TONE = { 4: '#4fc78f', 5: '#43b4ea', 6: '#a17cf2' }, RAIN = ['#ff6f8e', '#ffae42', '#ffe066', '#4fc78f', '#43b4ea', '#a17cf2'], soft = c => `color-mix(in oklab, ${c} 76%, #fff)`, deep = c => `color-mix(in oklab, ${c} 65%, #2a1c4d)`;
 
   const starOn = (g, x, y, s, on) => { const p = new Path2D(STAR); g.save(); g.translate(x, y); g.scale(s / 24, s / 24); g.lineJoin = 'round'; g.lineWidth = 3; g.strokeStyle = on ? '#b5740a' : '#00000030'; g.stroke(p); g.fillStyle = on ? '#ffc83d' : '#ffffffb0'; g.fill(p); g.restore(); };
-  async function open(m, { lost, still }) {
+  async function open(m, o) { const left = {}; try { return await make(m, o, left); } catch (e) { left.shut?.(); throw e; } } // a stage that is left open weighs on the device
+  async function make(m, { lost, still }, left) {
     const t0 = performance.now(); await Knit.load(); await Knit.need(...files(m)); await document.fonts.ready; if (!still()) return null;
     const holder = document.createElement('div'); holder.id = 'stage'; holder.className = 'getting'; document.getElementById('room').after(holder); const W = innerWidth, H = innerHeight;
-    let S; try { S = await Knit.open(holder, { lost }); } catch (e) { holder.remove(); throw e; } const shut = () => { S.close(); holder.remove(); }; if (!still()) { shut(); return null; }
+    let S; try { S = await Knit.open(holder, { lost }); } catch (e) { holder.remove(); throw e; } const shut = left.shut = () => { S.close(); holder.remove(); }; if (!still()) { shut(); return null; }
     const probe = Object.assign(document.createElement('i'), { style: 'position:fixed;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)' }); document.body.append(probe); const safe = getComputedStyle(probe), up = parseFloat(safe.paddingTop) || 0, low = parseFloat(safe.paddingBottom) || 0; probe.remove();
     const at = layout(m, W, H, up + 54, low), { k } = at, C = Knit.day() ? DAY : NIGHT, still0 = () => calm.matches, root = S.root.box, shape = (...a) => P().shape(...a), F = (size, kind) => P().font(size, kind);
     const body = s => F(s, 800), run = (ms, f, o = {}) => { if (!calm.matches || o.held === undefined) return S.run(ms, f, o); f(o.held); S.draw(); const t = setTimeout(() => { o.done?.(); S.draw(); }, ms); return { stop: () => clearTimeout(t) }; }, // held: without movements, how it stands for as long as it would have moved
